@@ -102,6 +102,7 @@ const aiPlugin = definePlugin({
 	},
 	deactivate() {
 		resetResourceIndex();
+		getAssistantUiStore().closePanel();
 	}
 });
 

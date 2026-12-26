@@ -342,9 +342,30 @@
 						<p class="extensions-hint">
 							{{ t('components.extensions.settings-hint') }}
 						</p>
-						<p v-if="selectedSettingRecords.length === 0" class="extensions-hint">
+						<p
+							v-if="
+								selectedSettingRecords.length === 0 &&
+								selectedSectionRecords.length === 0
+							"
+							class="extensions-hint"
+						>
 							{{ t('components.extensions.no-settings') }}
 						</p>
+						<div
+							v-for="record in selectedSectionRecords"
+							:key="record.pluginId + ':' + record.id"
+							class="extensions-setting"
+						>
+							<div class="extensions-setting-head">
+								<span class="extensions-row-title">
+									{{ sectionTitle(record.contribution) }}
+								</span>
+								<span class="extensions-row-meta">
+									{{ pluginName(record.pluginId) }} · {{ record.id }}
+								</span>
+							</div>
+							<ExtensionSettingsSection :contribution="record.contribution" />
+						</div>
 						<div
 							v-for="record in selectedSettingRecords"
 							:key="record.pluginId + ':' + record.id"
@@ -463,6 +484,7 @@ import type {
 	InspectorField,
 	SettingsContribution,
 	SettingsPropertySchema,
+	SettingsSectionContribution,
 	ViewContribution
 } from '@open-yami/plugin-sdk';
 import type {
@@ -479,6 +501,7 @@ import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
 import PluginFieldRenderer from '@app/components/plugins/PluginFieldRenderer.vue';
 import PluginSandboxComponent from '@app/components/plugins/PluginSandboxComponent.vue';
+import ExtensionSettingsSection from '@app/components/plugins/ExtensionSettingsSection.vue';
 import RuntimePluginsPanel from '@app/components/plugins/RuntimePluginsPanel.vue';
 import { Toast } from '@app/components/toast';
 import { ensureEditorPluginHost, refreshInstalledPlugins } from '@app/plugins/editor-plugin-host';
@@ -490,7 +513,7 @@ import { Layout } from '@app/engine/layout/layout.ts';
 
 type TabId = 'overview' | 'views' | 'commands' | 'fields' | 'settings' | 'runtime';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const host = shallowRef<PluginHost | null>(null);
 const plugins = ref<PluginRecordSnapshot[]>([]);
@@ -500,6 +523,7 @@ const viewRecords = ref<ContributionRecord<ViewContribution>[]>([]);
 const commandRecords = ref<ContributionRecord<CommandContribution>[]>([]);
 const fieldRecords = ref<ContributionRecord<InspectorField>[]>([]);
 const settingRecords = ref<ContributionRecord<SettingsContribution>[]>([]);
+const sectionRecords = ref<ContributionRecord<SettingsSectionContribution>[]>([]);
 const settingValues = reactive<Record<string, Record<string, unknown>>>({});
 const activeViewId = ref('');
 const activeViewTitle = ref('');
@@ -539,6 +563,15 @@ const selectedFieldRecords = computed(() =>
 const selectedSettingRecords = computed(() =>
 	settingRecords.value.filter((record) => record.pluginId === selectedId.value)
 );
+const selectedSectionRecords = computed(() =>
+	sectionRecords.value.filter((record) => record.pluginId === selectedId.value)
+);
+
+function sectionTitle(contribution: SettingsSectionContribution): string {
+	if (contribution.title) return contribution.title;
+	const key = `components.setting-title-${contribution.id}.content`;
+	return te(key) ? t(key) : contribution.id;
+}
 
 function selectPlugin(pluginId: string): void {
 	if (selectedId.value === pluginId) return;
@@ -678,6 +711,7 @@ function refresh(): void {
 	commandRecords.value = current.registry.list('commands');
 	fieldRecords.value = current.registry.list('inspector.fields');
 	settingRecords.value = current.registry.list('settings');
+	sectionRecords.value = current.registry.list('settings.sections');
 	if (!selectedId.value || !plugins.value.some((plugin) => plugin.id === selectedId.value)) {
 		selectedId.value = plugins.value[0]?.id ?? '';
 	}
@@ -773,7 +807,14 @@ async function toggleEnabled(plugin: PluginRecordSnapshot): Promise<void> {
 	const current = host.value;
 	if (!current) return;
 	try {
-		await current.setEnabled(plugin.id, !plugin.enabled);
+		const nextEnabled = !plugin.enabled;
+		await current.setEnabled(plugin.id, nextEnabled);
+		if (
+			nextEnabled &&
+			(plugin.activationEvents.includes('onStartup') || plugin.activationEvents.includes('*'))
+		) {
+			await current.activate(plugin.id);
+		}
 	} catch (error) {
 		Toast.error(messageOf(error));
 	}

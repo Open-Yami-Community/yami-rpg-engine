@@ -81,4 +81,21 @@ describe('builtin AI extension', () => {
 			'components.ai-assistant-window.title'
 		);
 	});
+
+	it('restores overlay and settings section after disabling, enabling and activating again', async () => {
+		const host = await createHost();
+		await host.fireActivationEvent('onStartup');
+		expect(host.registry.get('settings.sections', 'ai')).toBeTruthy();
+		await host.setEnabled(AI_PLUGIN_ID, false);
+		expect(host.registry.get('settings.sections', 'ai')).toBeUndefined();
+		await host.setEnabled(AI_PLUGIN_ID, true);
+		expect(
+			host.registry.get('overlays', AI_OVERLAY_ID)?.contribution.component
+		).toBeUndefined();
+		await host.activate(AI_PLUGIN_ID);
+		expect(host.registry.get('overlays', AI_OVERLAY_ID)?.contribution.component).toBeTypeOf(
+			'function'
+		);
+		expect(host.registry.get('settings.sections', 'ai')).toBeTruthy();
+	});
 });
