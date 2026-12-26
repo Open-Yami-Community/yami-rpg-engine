@@ -12,18 +12,19 @@
 ## 开发
 
 ```shell
-# 在仓库根目录安装依赖后，直接使用插件脚本（ymext 来自 @open-yami/plugin-cli）
-pnpm -F yami-plugin-basic dev
-pnpm -F yami-plugin-basic build
-pnpm -F yami-plugin-basic verify
-pnpm -F yami-plugin-basic pack
-pnpm -F yami-plugin-basic typecheck
+cd examples/basic-plugin
+pnpm install
+pnpm build
+pnpm verify
+pnpm pack
+pnpm typecheck
 
-# 或在仓库根目录直接通过快捷脚本启动
+# 启动编辑器并挂载本插件（需要在本仓库内）
+cd ../..
 pnpm dev:plugin --dir examples/basic-plugin
 ```
 
-本示例是 pnpm workspace 成员，`@open-yami/plugin-cli` 与 `@open-yami/plugin-sdk` 通过工作区链接安装，脚本里的 `ymext` 来自该依赖的 bin。复制到仓库外使用时，把这两个依赖改成已发布版本（如 `^1.0.0`）并执行 `pnpm install` 即可。
+依赖 `@open-yami/plugin-cli` 与 `@open-yami/plugin-sdk` 来自 npm 已发布版本，脚本里的 `ymext` 来自 `@open-yami/plugin-cli` 的 bin。插件源码修改后支持热更新。
 
 打开编辑器「窗口 → 扩展」，选中 **Example: Basic Extension**：
 
@@ -34,9 +35,10 @@ pnpm dev:plugin --dir examples/basic-plugin
 ## 构建、校验与打包
 
 ```shell
-pnpm -F yami-plugin-basic build
-pnpm -F yami-plugin-basic verify
-pnpm -F yami-plugin-basic pack
+cd examples/basic-plugin
+pnpm build
+pnpm verify
+pnpm pack
 ```
 
 ## 文件结构

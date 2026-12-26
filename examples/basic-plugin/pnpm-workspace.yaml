@@ -1,0 +1,3 @@
+minimumReleaseAgeExclude:
+  - '@open-yami/plugin-cli@1.0.0'
+  - '@open-yami/plugin-sdk@1.0.0'
