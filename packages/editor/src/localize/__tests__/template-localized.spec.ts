@@ -39,6 +39,23 @@ const readModules = (): { f: string; src: string }[] => {
 
 const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const findPluginLocaleFiles = (root: string, langKey: string): string[] => {
+	if (!existsSync(root)) return [];
+	const files: string[] = [];
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
+		const full = join(root, entry.name);
+		if (!entry.isDirectory()) continue;
+		if (entry.name === 'locales') {
+			const candidate = join(full, `${langKey}.json`);
+			if (existsSync(candidate)) files.push(candidate);
+			continue;
+		}
+		files.push(...findPluginLocaleFiles(full, langKey));
+	}
+	return files;
+};
+
 /** 入口 + 命名空间分片聚合后的组件表（语言包按 `components.<ns>.json` 拆分）。 */
 const loadLocaleComponents = (entryName: string): Record<string, Record<string, unknown>> => {
 	const localesDir = join(ROOT, 'Project/Locales');
@@ -46,7 +63,8 @@ const loadLocaleComponents = (entryName: string): Record<string, Record<string, 
 		components?: Record<string, Record<string, unknown>>;
 	};
 	const components = { ...entry.components };
-	const chunkDir = join(localesDir, entryName.split('.')[0]);
+	const langKey = entryName.split('.')[0];
+	const chunkDir = join(localesDir, langKey);
 	if (existsSync(chunkDir)) {
 		for (const name of readdirSync(chunkDir).filter((n) => n.endsWith('.json'))) {
 			const chunk = JSON.parse(readFileSync(join(chunkDir, name), 'utf8')) as {
@@ -54,6 +72,12 @@ const loadLocaleComponents = (entryName: string): Record<string, Record<string, 
 			};
 			Object.assign(components, chunk.components ?? {});
 		}
+	}
+	for (const pluginFile of findPluginLocaleFiles(join(SRC, 'plugins'), langKey)) {
+		const chunk = JSON.parse(readFileSync(pluginFile, 'utf8')) as {
+			components?: Record<string, Record<string, unknown>>;
+		};
+		Object.assign(components, chunk.components ?? {});
 	}
 	return components;
 };

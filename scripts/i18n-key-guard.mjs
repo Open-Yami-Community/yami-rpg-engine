@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'packages/editor/src');
 const LOCALES_DIR = join(ROOT, 'packages/editor/Project/Locales');
+const PLUGINS_DIR = join(ROOT, 'packages/editor/src/plugins');
 const NAMESPACES = ['components.', 'properties.'];
 const CHUNK_FILE_RE = /^components\.([A-Za-z0-9_]+)\.json$/;
 const ENTRY_FORMAT = 2;
@@ -90,6 +91,23 @@ function listSourceFiles(dir) {
 }
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+
+function findPluginLocaleFiles(root, langKey) {
+	if (!existsSync(root)) return [];
+	const files = [];
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
+		const full = join(root, entry.name);
+		if (!entry.isDirectory()) continue;
+		if (entry.name === 'locales') {
+			const candidate = join(full, `${langKey}.json`);
+			if (existsSync(candidate)) files.push(candidate);
+			continue;
+		}
+		files.push(...findPluginLocaleFiles(full, langKey));
+	}
+	return files;
+}
 
 /**
  * 读一种语言：入口 + 分片按 key 聚合；同时收集布局问题。
@@ -158,6 +176,10 @@ export function loadLocaleBundle(localesDir, entryName) {
 	}
 
 	for (const key of flattenKeys({ components })) keys.add(key);
+	for (const pluginFile of findPluginLocaleFiles(PLUGINS_DIR, langKey)) {
+		const chunk = readJson(pluginFile);
+		for (const key of flattenKeys({ components: chunk.components ?? {} })) keys.add(key);
+	}
 	return { name: entryName, langKey, keys, chunks, layout };
 }
 

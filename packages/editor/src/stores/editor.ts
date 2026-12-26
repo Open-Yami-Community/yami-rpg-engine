@@ -27,10 +27,6 @@ export interface EditorConfigShape {
 		export?: string;
 	};
 	scriptEditor?: { mode?: string; path?: string };
-	assistant?: {
-		ball?: { side: 'left' | 'right'; top: number };
-		panel?: { left: number; top: number };
-	};
 	[key: string]: unknown;
 }
 

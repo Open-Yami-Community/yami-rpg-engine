@@ -33,11 +33,6 @@ export const YamiIpc: YamiBridgeApi = {
 		cancelDownload: (id: string) => bridge.invoke.cancelDownload(id),
 		fetchJson: (options: { url: string; headers?: Record<string, string> }) =>
 			bridge.invoke.fetchJson(options),
-		aiChatStart: (request: import('./ai-api.ts').AiChatRequest) =>
-			bridge.invoke.aiChatStart(request),
-		aiChatAbort: (streamId: string) => bridge.invoke.aiChatAbort(streamId),
-		aiChatTest: (request: { config: import('./ai-api.ts').AiChatConfig }) =>
-			bridge.invoke.aiChatTest(request),
 		relaunchApp: () => bridge.invoke.relaunchApp(),
 		updaterGetState: () => bridge.invoke.updaterGetState(),
 		updaterCheck: () => bridge.invoke.updaterCheck(),
@@ -91,5 +86,10 @@ export const YamiIpc: YamiBridgeApi = {
 	},
 	files: {
 		getPathForFile: (file: File) => bridge.files.getPathForFile(file)
+	},
+	pluginIpc: {
+		invoke: (pluginId, method, payload) => bridge.pluginIpc.invoke(pluginId, method, payload),
+		on: (pluginId, event, listener) => bridge.pluginIpc.on(pluginId, event, listener),
+		off: (pluginId, event, listener) => bridge.pluginIpc.off(pluginId, event, listener)
 	}
 };

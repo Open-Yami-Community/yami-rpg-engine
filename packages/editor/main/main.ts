@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import { createEditorWindow } from './window-manager.ts';
 import { promises } from './ipc-handlers.ts';
-import { registerAiHandlers } from './ai/chat.ts';
+import { registerBuiltinMainExtensions } from './builtin-plugin-main.ts';
 import { logBoot, setDebugMode } from './log.ts';
 import { initAutoUpdater } from './updater.ts';
 import { pluginProtocolResponse } from './services/plugin-protocol.ts';
@@ -134,7 +134,7 @@ app.on('ready', () => {
 
 	registerPluginProtocol();
 	createEditorMenu();
-	registerAiHandlers();
+	registerBuiltinMainExtensions();
 	createEditorWindow(debug, dirname, useViteDev, VITE_DEV_URL);
 	logBoot('window-created');
 	initAutoUpdater();

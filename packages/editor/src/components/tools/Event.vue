@@ -57,7 +57,7 @@ onUnmounted(dispose);
 const { t } = useI18n();
 
 const onContextChange = () => {
-	emitCustom('assistant-context-change');
+	emitCustom('editor-context-change');
 };
 
 const nodeClass = (item: unknown): string[] => {

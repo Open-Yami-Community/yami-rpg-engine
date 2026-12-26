@@ -4,7 +4,7 @@ import { particlePanelNodes } from '@app/composables/particle-nodes';
 import { Particle } from './particle-window.ts';
 import type { ParticleHistoryData } from './particle-window.ts';
 import { getListConfig } from '@open-yami/ui-kit';
-import { objectDragRef, writeObjectDrag } from '@app/services/ai/object-drag.ts';
+import { objectDragRef, writeObjectDrag } from '@app/services/object-drag.ts';
 import type { ParticleLayerShape } from './particle-window.ts';
 import { addSetScrollMethod, hide, on } from '@app/utils/element-utils.ts';
 import { History } from '@app/tools/history.ts';

@@ -16,6 +16,13 @@
 			"consumers": "Extensions.vue、PluginViewHost.vue、PluginViewsNav/Pages、layout"
 		},
 		{
+			"id": "overlays",
+			"title": "全局浮层",
+			"contribution": "OverlayContribution",
+			"description": "编辑器全局浮层组件，由插件在 activate 中注册；随插件启用/停用挂载与卸载，不进入布局页签。",
+			"consumers": "PluginOverlayHost.vue、AppShell.vue"
+		},
+		{
 			"id": "menus",
 			"title": "菜单",
 			"contribution": "MenuContribution",
@@ -56,6 +63,13 @@
 			"contribution": "SettingsContribution",
 			"description": "JSON Schema 风格的设置项：string/number/boolean/select/custom；按插件持久化并广播 settings:changed。",
 			"consumers": "Extensions.vue、PluginHost.getSettingValues/setSettingValue"
+		},
+		{
+			"id": "settings.sections",
+			"title": "设置分区",
+			"contribution": "SettingsSectionContribution",
+			"description": "向主设置窗口注入自定义设置分区：可携带与核心设置相同的 options 字段，以及追加渲染的 component 组件；停用插件后分区移除。",
+			"consumers": "Setting.vue、PluginComponentHost.vue"
 		},
 		{
 			"id": "themes",

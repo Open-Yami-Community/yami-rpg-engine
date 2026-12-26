@@ -14,6 +14,7 @@ import { Editor } from '@app/services/project/editor';
 let locale = 'en-US';
 const flatMessages: Record<string, FlatMessages> = {};
 const loadedLocaleData: Record<string, LocaleData> = {};
+const localeContributions = new Map<string, Record<string, LocaleData>>();
 let loadPromise: Promise<string> | null = null;
 
 /**
@@ -68,12 +69,46 @@ const options = {
 
 const i18n = createI18n<false, typeof options>(options);
 
+function mergeLocaleContributions(lang: string, base: LocaleData): LocaleData {
+	const properties: Record<string, unknown> = { ...base.properties };
+	const components: Record<string, Record<string, unknown>> = { ...base.components };
+	for (const contribution of localeContributions.values()) {
+		const extra = contribution[lang];
+		if (!extra) continue;
+		Object.assign(properties, extra.properties ?? {});
+		Object.assign(components, extra.components ?? {});
+	}
+	return { properties, components };
+}
+
+function rebuildLocaleMessages(lang: string): void {
+	const base = loadedLocaleData[lang];
+	if (!base) return;
+	const messages = convertLocaleData(mergeLocaleContributions(lang, base));
+	flatMessages[lang] = messages;
+	i18n.global.setLocaleMessage(lang, messages);
+}
+
+export function registerLocaleContribution(
+	id: string,
+	data: Record<string, LocaleData>
+): () => void {
+	localeContributions.set(id, data);
+	for (const lang of Object.keys(loadedLocaleData)) rebuildLocaleMessages(lang);
+	let disposed = false;
+	return () => {
+		if (disposed) return;
+		disposed = true;
+		if (localeContributions.get(id) !== data) return;
+		localeContributions.delete(id);
+		for (const lang of Object.keys(loadedLocaleData)) rebuildLocaleMessages(lang);
+	};
+}
+
 export function applyLocaleData(lang: string, data: LocaleData): void {
 	if (!i18n) return;
 	loadedLocaleData[lang] = data;
-	const messages = convertLocaleData(data);
-	flatMessages[lang] = messages;
-	i18n.global.setLocaleMessage(lang, messages);
+	rebuildLocaleMessages(lang);
 	i18n.global.locale.value = lang;
 	locale = lang;
 }

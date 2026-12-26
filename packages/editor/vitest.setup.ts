@@ -48,9 +48,6 @@ window.yami = {
 		downloadFile: vi.fn(),
 		cancelDownload: vi.fn(),
 		fetchJson: vi.fn(),
-		aiChatStart: vi.fn(() => Promise.resolve({ streamId: '' })),
-		aiChatAbort: vi.fn(() => Promise.resolve(true)),
-		aiChatTest: vi.fn(() => Promise.resolve({ ok: true, message: '' })),
 		relaunchApp: vi.fn(),
 		updaterGetState: vi.fn(),
 		updaterCheck: vi.fn(),
@@ -100,6 +97,11 @@ window.yami = {
 	},
 	files: {
 		getPathForFile: vi.fn(() => '')
+	},
+	pluginIpc: {
+		invoke: vi.fn(() => Promise.resolve(undefined)),
+		on: vi.fn(),
+		off: vi.fn()
 	}
 };
 

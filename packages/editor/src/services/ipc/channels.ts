@@ -21,9 +21,6 @@ export const CHANNELS = {
 		downloadFile: 'download-file',
 		cancelDownload: 'cancel-download',
 		fetchJson: 'fetch-json',
-		aiChatStart: 'ai-chat-start',
-		aiChatAbort: 'ai-chat-abort',
-		aiChatTest: 'ai-chat-test',
 		relaunchApp: 'relaunch-app',
 		updaterGetState: 'updater-get-state',
 		updaterCheck: 'updater-check',
@@ -74,9 +71,6 @@ export const CHANNELS = {
 		tscLog: 'tsc-log',
 		playerWindowClosed: 'player-window-closed',
 		resourceDownloadProgress: 'resource-download-progress',
-		aiChatDelta: 'ai-chat-delta',
-		aiChatDone: 'ai-chat-done',
-		aiChatError: 'ai-chat-error',
 		updaterState: 'updater-state'
 	}
 } as const;

@@ -33,7 +33,7 @@ import { GL } from '@app/engine/webgl/webgl-init.ts';
 import { getAnimationStore } from '@app/stores/animation';
 import type { YamiElement } from '@app/types/element-api';
 import { roundTo } from '@app/utils/math';
-import { objectDragRef, writeObjectDrag } from '@app/services/ai/object-drag.ts';
+import { objectDragRef, writeObjectDrag } from '@app/services/object-drag.ts';
 import { controlApiOfElement } from '@app/utils/control-instance';
 
 Animation.initialize = function (this: typeof Animation) {

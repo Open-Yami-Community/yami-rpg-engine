@@ -16,10 +16,30 @@ export function listLocaleEntryFiles(): string[] {
 		.sort();
 }
 
+const PLUGINS_DIR = join(process.cwd(), 'src/plugins');
+
+function findPluginLocaleFiles(root: string, langKey: string): string[] {
+	if (!existsSync(root)) return [];
+	const files: string[] = [];
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
+		const full = join(root, entry.name);
+		if (!entry.isDirectory()) continue;
+		if (entry.name === 'locales') {
+			const candidate = join(full, `${langKey}.json`);
+			if (existsSync(candidate)) files.push(candidate);
+			continue;
+		}
+		files.push(...findPluginLocaleFiles(full, langKey));
+	}
+	return files;
+}
+
 export function loadLocaleBundle(entryFile: string): LocaleData {
 	const entry = JSON.parse(readFileSync(join(LOCALES_DIR, entryFile), 'utf8')) as LocaleData;
 	const components = { ...entry.components };
-	const chunkDir = join(LOCALES_DIR, entryFile.split('.')[0]);
+	const langKey = entryFile.split('.')[0];
+	const chunkDir = join(LOCALES_DIR, langKey);
 	if (existsSync(chunkDir)) {
 		for (const name of readdirSync(chunkDir).filter((item) => item.endsWith('.json'))) {
 			const chunk = JSON.parse(readFileSync(join(chunkDir, name), 'utf8')) as {
@@ -27,6 +47,12 @@ export function loadLocaleBundle(entryFile: string): LocaleData {
 			};
 			Object.assign(components, chunk.components ?? {});
 		}
+	}
+	for (const pluginFile of findPluginLocaleFiles(PLUGINS_DIR, langKey)) {
+		const chunk = JSON.parse(readFileSync(pluginFile, 'utf8')) as {
+			components?: Record<string, Record<string, unknown>>;
+		};
+		Object.assign(components, chunk.components ?? {});
 	}
 	return { properties: entry.properties ?? {}, components };
 }

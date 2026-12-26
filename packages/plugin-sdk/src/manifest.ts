@@ -310,7 +310,9 @@ export function validateManifest(raw: unknown): ManifestValidationResult {
 						issue(issues, `${path}.slot`, 'menus 贡献必须声明 slot');
 					}
 					if (
-						point === 'views' &&
+						(point === 'views' ||
+							point === 'overlays' ||
+							point === 'settings.sections') &&
 						contribution.component !== undefined &&
 						typeof contribution.component !== 'string'
 					) {

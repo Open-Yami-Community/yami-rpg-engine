@@ -38,6 +38,13 @@ export interface ViewContribution extends LocalizableContribution {
 	[key: string]: unknown;
 }
 
+export interface OverlayContribution extends LocalizableContribution {
+	id: string;
+	order?: number;
+	component?: unknown;
+	[key: string]: unknown;
+}
+
 export interface MenuContribution extends LocalizableContribution {
 	id?: string;
 	slot?: string;
@@ -124,6 +131,16 @@ export interface SettingsContribution extends LocalizableContribution {
 	description?: string;
 	scope?: 'application' | 'profile' | 'project';
 	schema: SettingsSchema;
+	[key: string]: unknown;
+}
+
+export interface SettingsSectionContribution extends LocalizableContribution {
+	id: string;
+	title?: string;
+	group?: string;
+	order?: number;
+	options?: Array<Record<string, unknown>>;
+	component?: unknown;
 	[key: string]: unknown;
 }
 

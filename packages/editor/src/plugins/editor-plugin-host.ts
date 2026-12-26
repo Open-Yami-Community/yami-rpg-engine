@@ -20,6 +20,7 @@ import {
 import { attachRuntimeBridge } from './runtime-bridge';
 import { setHmrSessionProjectPath } from './hmr-session';
 import { loadSandboxedPlugin } from './sandbox-host';
+import { getBuiltinPluginSources } from './builtin';
 
 const PLUGIN_HOT_EVENT = 'yami:plugin-hot';
 const PLUGIN_MANIFEST_EVENT = 'yami:plugin-manifest';
@@ -201,6 +202,15 @@ async function createEditorPluginHost(): Promise<PluginHost> {
 		}
 	});
 
+	const builtinSources = getBuiltinPluginSources();
+	for (const source of builtinSources) {
+		try {
+			await host.addSource(source);
+		} catch (error) {
+			console.warn('[yami] failed to register builtin plugin:', error);
+		}
+	}
+
 	let devPlugins: Awaited<ReturnType<typeof loadDevPluginSources>> = [];
 	try {
 		devPlugins = await loadDevPluginSources();
@@ -211,6 +221,10 @@ async function createEditorPluginHost(): Promise<PluginHost> {
 	for (const dev of devPlugins) allowedDevPluginDirs.add(dev.dir);
 	const devIds = new Set(devPlugins.map((plugin) => plugin.id));
 	const builtinIds = new Set<string>();
+	for (const source of builtinSources) {
+		const id = (source.manifest as { id?: unknown } | undefined)?.id;
+		if (typeof id === 'string') builtinIds.add(id);
+	}
 	await registerInstalledSources(host, devIds, builtinIds);
 	for (const dev of devPlugins) {
 		try {
@@ -356,5 +370,9 @@ export async function refreshInstalledPlugins(): Promise<void> {
 	for (const dev of devPlugins) allowedDevPluginDirs.add(dev.dir);
 	const devIds = new Set(devPlugins.map((plugin) => plugin.id));
 	const builtinIds = new Set<string>();
+	for (const source of getBuiltinPluginSources()) {
+		const id = (source.manifest as { id?: unknown } | undefined)?.id;
+		if (typeof id === 'string') builtinIds.add(id);
+	}
 	await registerInstalledSources(host, devIds, builtinIds);
 }

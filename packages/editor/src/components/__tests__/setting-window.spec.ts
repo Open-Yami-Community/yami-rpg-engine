@@ -5,6 +5,7 @@ import Setting from '@app/components/tools/Setting.vue';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import NumberBox from '@app/components/common/NumberBox.vue';
 import SelectBox from '@app/components/common/SelectBox.vue';
+import { ensureEditorPluginHost } from '@app/plugins/editor-plugin-host';
 import { SettingConfig } from '@app/services/project/setting-config';
 import { applyLocaleData, getYamiI18n, initYamiI18n } from '@app/i18n';
 import { loadLocaleBundle } from '@app/i18n/__tests__/locale-bundle';
@@ -13,7 +14,7 @@ vi.mock('@app/module/resource.ts', () => ({ Resources: {} }));
 vi.mock('@app/module/apkbuilder.ts', () => ({
 	ApkBuilder: { processPathOnly: (line: string) => line }
 }));
-vi.mock('@app/services/ai/resource-index/index.ts', () => ({
+vi.mock('@app/plugins/builtin/ai/services/resource-index/index.ts', () => ({
 	resourceIndexStatus: { state: 'idle' },
 	rebuildResourceIndex: vi.fn()
 }));
@@ -26,6 +27,7 @@ const openWindow = async (): Promise<void> => {
 	const frame = wrapper!.findComponent(WindowFrame);
 	frame.vm.$emit('open');
 	await wrapper!.vm.$nextTick();
+	await ensureEditorPluginHost();
 	await flushPromises();
 	await wrapper!.vm.$nextTick();
 };

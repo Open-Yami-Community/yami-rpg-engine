@@ -41,16 +41,41 @@ walk(join(ROOT, 'packages/editor/src'));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** 入口 + 命名空间分片聚合后的组件表（语言包按 `components.<ns>.json` 拆分）。 */
+const findPluginLocaleFiles = (root, langKey) => {
+	if (!existsSync(root)) return [];
+	const files = [];
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
+		const full = join(root, entry.name);
+		if (!entry.isDirectory()) continue;
+		if (entry.name === 'locales') {
+			const candidate = join(full, `${langKey}.json`);
+			if (existsSync(candidate)) files.push(candidate);
+			continue;
+		}
+		files.push(...findPluginLocaleFiles(full, langKey));
+	}
+	return files;
+};
+
 const loadLocaleComponents = (entryName) => {
 	const localesDir = join(ROOT, 'packages/editor/Project/Locales');
 	const entry = JSON.parse(readFileSync(join(localesDir, entryName), 'utf8'));
 	const components = { ...entry.components };
-	const chunkDir = join(localesDir, entryName.split('.')[0]);
+	const langKey = entryName.split('.')[0];
+	const chunkDir = join(localesDir, langKey);
 	if (existsSync(chunkDir)) {
 		for (const name of readdirSync(chunkDir).filter((n) => n.endsWith('.json'))) {
 			const chunk = JSON.parse(readFileSync(join(chunkDir, name), 'utf8'));
 			Object.assign(components, chunk.components ?? {});
 		}
+	}
+	for (const pluginFile of findPluginLocaleFiles(
+		join(ROOT, 'packages/editor/src/plugins'),
+		langKey
+	)) {
+		const chunk = JSON.parse(readFileSync(pluginFile, 'utf8'));
+		Object.assign(components, chunk.components ?? {});
 	}
 	return components;
 };

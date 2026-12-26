@@ -5,7 +5,9 @@ import type {
 	InspectorField,
 	InspectorSectionContribution,
 	MenuContribution,
+	OverlayContribution,
 	SettingsContribution,
+	SettingsSectionContribution,
 	StatusBarContribution,
 	ThemeContribution,
 	ViewContribution
@@ -21,12 +23,14 @@ import type {
 export interface ExtensionPointMap {
 	commands: CommandContribution;
 	views: ViewContribution;
+	overlays: OverlayContribution;
 	menus: MenuContribution;
 	statusBar: StatusBarContribution;
 	icons: IconContribution;
 	'inspector.fields': InspectorField;
 	'inspector.sections': InspectorSectionContribution;
 	settings: SettingsContribution;
+	'settings.sections': SettingsSectionContribution;
 	themes: ThemeContribution;
 	'data.types': IdentifiedContribution;
 	'file.editors': IdentifiedContribution;
@@ -49,12 +53,14 @@ export type ContributionOf<K extends ExtensionPointId> = ExtensionPointMap[K];
 export const EXTENSION_POINTS: readonly ExtensionPointId[] = [
 	'commands',
 	'views',
+	'overlays',
 	'menus',
 	'statusBar',
 	'icons',
 	'inspector.fields',
 	'inspector.sections',
 	'settings',
+	'settings.sections',
 	'themes',
 	'data.types',
 	'file.editors',

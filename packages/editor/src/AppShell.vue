@@ -58,8 +58,7 @@
 		<FileBrowser />
 	</Teleport>
 	<SearchHistoryDropdown />
-	<AssistantPanel />
-	<AssistantBall />
+	<PluginOverlayHost />
 	<Teleport to="body">
 		<component
 			:is="comp"
@@ -90,8 +89,7 @@ import TabBar from './components/common/TabBar.vue';
 import { shellNodes } from '@app/composables/shell-nodes';
 import FileBrowser from './components/file-browser/FileBrowser.vue';
 import SearchHistoryDropdown from './components/file-browser/SearchHistoryDropdown.vue';
-import AssistantPanel from './components/assistant/AssistantPanel.vue';
-import AssistantBall from './components/assistant/AssistantBall.vue';
+import PluginOverlayHost from './components/plugins/PluginOverlayHost.vue';
 import LayoutPanel from './components/layout/LayoutPanel.vue';
 import StatusBar from './components/StatusBar.vue';
 import CommandSuggestions from './components/tools/CommandSuggestions.vue';

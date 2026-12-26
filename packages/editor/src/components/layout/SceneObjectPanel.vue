@@ -26,7 +26,7 @@ import { sceneNodes } from '@app/composables/scene-nodes';
 import TreeList from '@app/components/common/TreeList.vue';
 import { treeListOf } from '@app/components/tree-list.ts';
 import { getListConfig } from '@open-yami/ui-kit';
-import { objectDragRef, writeObjectDrag } from '@app/services/ai/object-drag.ts';
+import { objectDragRef, writeObjectDrag } from '@app/services/object-drag.ts';
 import {
 	callSetRecursiveStates,
 	callUpdateFolderState,

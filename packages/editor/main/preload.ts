@@ -4,6 +4,7 @@ import { SEND_CHANNELS } from '../src/services/ipc/preload-api.ts';
 import type { DirLocation, ServerConfig, ToExcelBody } from '../src/services/ipc/channels.ts';
 import type {
 	DisplayMode,
+	PluginIpcBridgeApi,
 	SendChannel,
 	YamiBridgeApi,
 	YamiEventApi,
@@ -12,6 +13,7 @@ import type {
 	YamiSendApi,
 	YamiSyncApi
 } from '../src/services/ipc/preload-api.ts';
+import { PLUGIN_IPC_CHANNELS } from '../src/services/ipc/plugin-ipc-channels.ts';
 import { installPluginSandboxBridge } from './plugin-sandbox-bridge.ts';
 import { installNodeFacade } from './node-facade.ts';
 import { installZipBridge } from './zip-bridge.ts';
@@ -48,11 +50,6 @@ const invoke: YamiInvokeApi = {
 	cancelDownload: (id: string) => ipcRenderer.invoke(CHANNELS.invoke.cancelDownload, id),
 	fetchJson: (options: { url: string; headers?: Record<string, string> }) =>
 		ipcRenderer.invoke(CHANNELS.invoke.fetchJson, options),
-	aiChatStart: (request: import('../src/services/ipc/ai-api.ts').AiChatRequest) =>
-		ipcRenderer.invoke(CHANNELS.invoke.aiChatStart, request),
-	aiChatAbort: (streamId: string) => ipcRenderer.invoke(CHANNELS.invoke.aiChatAbort, streamId),
-	aiChatTest: (request: { config: import('../src/services/ipc/ai-api.ts').AiChatConfig }) =>
-		ipcRenderer.invoke(CHANNELS.invoke.aiChatTest, request),
 	relaunchApp: () => ipcRenderer.invoke(CHANNELS.invoke.relaunchApp),
 	updaterGetState: () => ipcRenderer.invoke(CHANNELS.invoke.updaterGetState),
 	updaterCheck: () => ipcRenderer.invoke(CHANNELS.invoke.updaterCheck),
@@ -138,7 +135,36 @@ const files: YamiFilesApi = {
 	}
 };
 
-const api: YamiBridgeApi = { invoke, sync, send, events, files };
+const pluginIpcListeners = new Map<string, Set<(payload: unknown) => void>>();
+const pluginIpcKey = (pluginId: string, event: string): string => `${pluginId}\u0000${event}`;
+
+ipcRenderer.on(PLUGIN_IPC_CHANNELS.event, (_event, envelope: unknown) => {
+	const data = envelope as { pluginId?: unknown; event?: unknown; payload?: unknown } | null;
+	if (!data || typeof data.pluginId !== 'string' || typeof data.event !== 'string') return;
+	const listeners = pluginIpcListeners.get(pluginIpcKey(data.pluginId, data.event));
+	if (!listeners) return;
+	for (const listener of Array.from(listeners)) listener(data.payload);
+});
+
+const pluginIpc: PluginIpcBridgeApi = {
+	invoke: (pluginId, method, payload) =>
+		ipcRenderer.invoke(PLUGIN_IPC_CHANNELS.invoke, { pluginId, method, payload }),
+	on: (pluginId, event, listener) => {
+		const key = pluginIpcKey(pluginId, event);
+		const listeners = pluginIpcListeners.get(key) ?? new Set();
+		listeners.add(listener);
+		pluginIpcListeners.set(key, listeners);
+	},
+	off: (pluginId, event, listener) => {
+		const key = pluginIpcKey(pluginId, event);
+		const listeners = pluginIpcListeners.get(key);
+		if (!listeners) return;
+		listeners.delete(listener);
+		if (listeners.size === 0) pluginIpcListeners.delete(key);
+	}
+};
+
+const api: YamiBridgeApi = { invoke, sync, send, events, files, pluginIpc };
 
 if (process.contextIsolated) {
 	contextBridge.exposeInMainWorld('yami', api);

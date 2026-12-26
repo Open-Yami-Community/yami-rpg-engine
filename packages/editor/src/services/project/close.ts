@@ -11,7 +11,6 @@ import { getLazyWindow } from '@app/tools/window-registry';
 import { Editor } from './editor.ts';
 import { WebServer } from '@app/services/ipc/webserver.ts';
 import { GL } from '@app/engine/webgl/webgl-init.ts';
-import { resetResourceIndex } from '@app/services/ai/resource-index/index.ts';
 
 const loadCluster = () => import('@app/tools/window-cluster');
 const Layout = getLazyWindow('layout', () => loadCluster().then((m) => m.Layout));
@@ -43,7 +42,6 @@ function close(this: typeof Editor, save = true) {
 		Editor.hooks.onTitleChanged();
 		GL.textureManager.clear();
 		WebServer.stop();
-		resetResourceIndex();
 		void import('@app/plugins/editor-plugin-host')
 			.then((module) => module.notifyProjectClosed())
 			.catch(() => undefined);

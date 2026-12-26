@@ -7,7 +7,7 @@ import type { MenuItem } from '@open-yami/ui-kit';
 import type { GlobalClipboardHost } from '@app/utils/clipboard';
 import { GlobalClipboard } from '@app/utils/clipboard';
 import { getYamiI18n } from '@app/i18n';
-import { objectDragRef, writeObjectDrag } from '@app/services/ai/object-drag.ts';
+import { objectDragRef, writeObjectDrag } from '@app/services/object-drag.ts';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
