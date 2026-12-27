@@ -1,9 +1,24 @@
+/**
+ * 严格语义化版本正则，匹配可选的 `v` 前缀、主/次/修订号以及预发布和构建元数据。
+ */
 export const SEMVER_VERSION =
 	/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$/;
 
-export function parseVersion(
-	input: string
-): { major: number; minor: number; patch: number; prerelease: string } | null {
+/**
+ * 将语义化版本字符串解析为各组成部分。
+ * @param input 待解析的版本字符串，可带 `v` 前缀
+ * @returns 解析后的版本对象；格式不合法时返回 `null`
+ */
+export function parseVersion(input: string): {
+	/** 主版本号。 */
+	major: number;
+	/** 次版本号。 */
+	minor: number;
+	/** 修订版本号。 */
+	patch: number;
+	/** 预发布标识，例如 `beta.1`；没有预发布标识时为空字符串。 */
+	prerelease: string;
+} | null {
 	const match = SEMVER_VERSION.exec(input.trim());
 	if (!match) return null;
 	return {
@@ -42,9 +57,33 @@ function comparePrerelease(left: string, right: string): number {
 	return 0;
 }
 
+/**
+ * 比较两个解析后的语义化版本，遵循 SemVer 优先级规则。
+ * @param left 左侧版本
+ * @param right 右侧版本
+ * @returns 左侧小于右侧返回 `-1`，相等返回 `0`，大于返回 `1`
+ */
 export function compareVersions(
-	left: { major: number; minor: number; patch: number; prerelease: string },
-	right: { major: number; minor: number; patch: number; prerelease: string }
+	left: {
+		/** 主版本号。 */
+		major: number;
+		/** 次版本号。 */
+		minor: number;
+		/** 修订版本号。 */
+		patch: number;
+		/** 预发布标识。 */
+		prerelease: string;
+	},
+	right: {
+		/** 主版本号。 */
+		major: number;
+		/** 次版本号。 */
+		minor: number;
+		/** 修订版本号。 */
+		patch: number;
+		/** 预发布标识。 */
+		prerelease: string;
+	}
 ): number {
 	for (const key of ['major', 'minor', 'patch'] as const) {
 		const diff = left[key] - right[key];
@@ -141,6 +180,14 @@ function matchComparator(
 	}
 }
 
+/**
+ * 判断版本是否满足版本范围。
+ * 支持 `||` 连接多个备选范围，空格连接多个比较条件；
+ * 比较运算符支持 `*` / `x` / `X`、`=`、`>`、`>=`、`<`、`<=`、`^` 与 `~`。
+ * @param version 待检查的版本号
+ * @param range 版本范围表达式，例如 `^1.0.0` 或 `>=1.0.0 <2.0.0`
+ * @returns 版本满足范围时返回 `true`
+ */
 export function satisfiesVersion(version: string, range: string): boolean {
 	const current = parseVersion(version);
 	if (!current) return false;

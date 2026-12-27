@@ -15,6 +15,15 @@ import {
 } from './extension-points.js';
 import { SEMVER_VERSION, satisfiesVersion } from './semver.js';
 
+/**
+ * 插件激活事件：
+ * - `onStartup`：编辑器启动时激活
+ * - `onProjectOpen`：打开工程后激活
+ * - `onTemplate:<templateId>`：打开指定模板的工程时激活
+ * - `onView:<viewId>`：打开指定视图时激活
+ * - `onCommand:<commandId>`：执行指定命令时激活
+ * - 其他以 `on` 开头的字符串：由宿主或扩展点自定义的激活事件
+ */
 export type ActivationEvent =
 	| 'onStartup'
 	| 'onProjectOpen'
@@ -23,6 +32,9 @@ export type ActivationEvent =
 	| `onCommand:${string}`
 	| (string & {});
 
+/**
+ * 插件运行环境兼容范围，对应编辑器、引擎核心与插件 API 的版本要求。
+ */
 export interface PluginEngines {
 	/** 编辑器版本兼容范围（semver range，例如 `^1.0.0`）。 */
 	editor?: string;
@@ -32,6 +44,9 @@ export interface PluginEngines {
 	pluginApi?: string;
 }
 
+/**
+ * 插件 manifest v2 的完整结构，用于描述插件元信息、依赖、权限、激活事件与贡献点。
+ */
 export interface PluginManifest {
 	/** Manifest 版本，固定为 `2`；旧版 `1` 不再兼容。 */
 	manifestVersion: number;
@@ -75,17 +90,43 @@ export interface PluginManifest {
 	[key: string]: unknown;
 }
 
+/**
+ * manifest 校验过程中发现的一条问题。
+ */
 export interface ManifestIssue {
+	/**
+	 * 出问题的字段路径，根级问题为空字符串。
+	 */
 	path: string;
+	/**
+	 * 问题的可读说明。
+	 */
 	message: string;
+	/**
+	 * 问题严重级别；`error` 会导致校验失败，`warning` 仅作提示。
+	 */
 	severity: 'error' | 'warning';
 }
 
+/**
+ * manifest 校验结果。
+ */
 export interface ManifestValidationResult {
+	/**
+	 * 是否存在阻止插件加载的错误；仅包含 warning 时为 `true`。
+	 */
 	ok: boolean;
+	/**
+	 * 校验发现的全部错误与警告。
+	 */
 	issues: ManifestIssue[];
 }
 
+/**
+ * 从 `package.json` 内容的 `yami.plugin` 字段读取 manifest。
+ * @param pkg 解析后的 `package.json` 对象
+ * @returns manifest 对象；字段不存在或格式无效时返回 `undefined`
+ */
 export function readManifestFromPackage(pkg: unknown): unknown {
 	if (!pkg || typeof pkg !== 'object') return undefined;
 	const yami = (pkg as { yami?: unknown }).yami;
@@ -95,14 +136,27 @@ export function readManifestFromPackage(pkg: unknown): unknown {
 	return holder.plugin;
 }
 
+/**
+ * 读取 manifest 中声明的 `manifestVersion`。
+ * @param manifest 待读取的 manifest 值
+ * @returns 数值类型的版本号；未声明或不是数字时返回 `undefined`
+ */
 export function pluginManifestVersion(manifest: unknown): number | undefined {
 	if (!manifest || typeof manifest !== 'object') return undefined;
 	const value = (manifest as { manifestVersion?: unknown }).manifestVersion;
 	return typeof value === 'number' ? value : undefined;
 }
 
+/**
+ * 插件 id 的合法格式：以小写字母或数字开头，只包含小写字母、数字、点、下划线和短横线。
+ */
 export const PLUGIN_IDS = /^[a-z0-9][a-z0-9._-]*$/;
 
+/**
+ * 判断一个值是否为合法的插件 id。
+ * @param value 待判断的值
+ * @returns 值是否为长度不超过 100 且符合插件 id 格式的字符串
+ */
 export function isPluginId(value: unknown): value is string {
 	return (
 		typeof value === 'string' &&
@@ -136,6 +190,11 @@ function validateStringRecord(value: unknown, path: string, issues: ManifestIssu
 	}
 }
 
+/**
+ * 校验 manifest 的字段、类型、权限、激活事件与贡献项结构。
+ * @param raw 待校验的 manifest（通常来自 `ymext.config`、`package.json` 或安装包）
+ * @returns 校验结果，包含全部错误与警告
+ */
 export function validateManifest(raw: unknown): ManifestValidationResult {
 	const issues: ManifestIssue[] = [];
 	if (!isRecord(raw)) {
@@ -331,6 +390,13 @@ export function validateManifest(raw: unknown): ManifestValidationResult {
 	return { ok: !issues.some((entry) => entry.severity === 'error'), issues };
 }
 
+/**
+ * 提取贡献项在所属扩展点内的唯一键。
+ * `inspector.fields` 使用 `type`，其余扩展点使用 `id`；允许省略 id 的扩展点返回 `null`。
+ * @param point 扩展点 id
+ * @param contribution 待提取的贡献项
+ * @returns 唯一键；无法提取时返回 `null`
+ */
 export function contributionKey(point: ExtensionPointId, contribution: unknown): string | null {
 	if (!isRecord(contribution)) return null;
 	if (point === 'inspector.fields') {
@@ -343,6 +409,12 @@ export function contributionKey(point: ExtensionPointId, contribution: unknown):
 	return null;
 }
 
+/**
+ * 按当前编辑器、核心与插件 API 版本校验 manifest 的 `engines` 兼容范围。
+ * @param manifest 插件 manifest
+ * @param versions 当前运行环境的版本信息
+ * @returns 不满足兼容范围时产生的 issue 列表
+ */
 export function validateEngines(
 	manifest: PluginManifest,
 	versions: { editor?: string; core?: string; pluginApi?: string }
