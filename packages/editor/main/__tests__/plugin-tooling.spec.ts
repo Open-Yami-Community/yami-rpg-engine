@@ -227,18 +227,23 @@ describe('plugin tooling', () => {
 	});
 
 	it('prints version and rejects invalid ids', () => {
+		const cliVersion = (
+			JSON.parse(
+				fs.readFileSync(path.join(repoRoot, 'packages/plugin-cli/package.json'), 'utf8')
+			) as { version: string }
+		).version;
 		const createVersion = spawnSync(process.execPath, [createCli, '--version'], {
 			cwd: repoRoot,
 			encoding: 'utf8'
 		});
 		expect(createVersion.status).toBe(0);
-		expect(createVersion.stdout).toContain('1.0.0');
-		const cliVersion = spawnSync(process.execPath, [pluginCli, '--version'], {
+		expect(createVersion.stdout).toContain(cliVersion);
+		const versionCheck = spawnSync(process.execPath, [pluginCli, '--version'], {
 			cwd: repoRoot,
 			encoding: 'utf8'
 		});
-		expect(cliVersion.status).toBe(0);
-		expect(cliVersion.stdout).toContain('1.0.0');
+		expect(versionCheck.status).toBe(0);
+		expect(versionCheck.stdout).toContain(cliVersion);
 		const directory = path.join(repoRoot, `.tmp-invalid-${Date.now()}`);
 		pendingCleanup.push(directory);
 		const invalid = spawnSync(
