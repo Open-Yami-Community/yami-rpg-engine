@@ -2,6 +2,11 @@
 	"name": "@open-yami/ui-kit",
 	"version": "0.2.0",
 	"description": "Yami RPG Editor 通用组件库（纯 Vue 契约，CSS Module + design tokens）",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/xiaoxustudio/yami-rpg-engine.git",
+		"directory": "packages/ui-kit"
+	},
 	"files": [
 		"dist"
 	],
