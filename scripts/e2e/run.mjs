@@ -290,7 +290,9 @@ try {
 			const installed = await cdp.evaluate(`window.yami.invoke.pluginListInstalled()`);
 			assert(
 				Array.isArray(installed) &&
-					installed.some((item) => item.id === 'demo.hello' && item.version === '1.0.0'),
+					installed.some(
+						(item) => item.id === 'example.basic' && item.version === '1.0.0'
+					),
 				'安装后插件列表中没有 example.basic@1.0.0'
 			);
 			return `${result.pluginId}@${result.version} updated=${Boolean(result.updated)}`;

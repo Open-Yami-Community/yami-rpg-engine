@@ -77,7 +77,7 @@ describe('plugin tooling', () => {
 		expect(verified.status, verified.stderr || verified.stdout).toBe(0);
 	});
 
-	it('loads plugin manifests from ymex.config files and prefers config over package.json', async () => {
+	it('loads plugin manifests from ymext.config files and prefers config over package.json', async () => {
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'yami-plugin-config-'));
 		pendingCleanup.push(directory);
 		fs.writeFileSync(
@@ -151,7 +151,7 @@ describe('plugin tooling', () => {
 		fs.rmSync(tsFile);
 	});
 
-	it('builds and verifies a plugin whose manifest is defined in ymex.config.ts', () => {
+	it('builds and verifies a plugin whose manifest is defined in ymext.config.ts', () => {
 		const directory = path.join(repoRoot, `.tmp-config-plugin-${Date.now()}`);
 		pendingCleanup.push(directory);
 		fs.mkdirSync(path.join(directory, 'src'), { recursive: true });

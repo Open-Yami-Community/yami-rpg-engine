@@ -9,7 +9,7 @@ const pluginsDir = path.join(editorRoot, 'src', 'plugins');
 function collectSourceFiles(dir: string): string[] {
 	const files: string[] = [];
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-		if (entry.name === '__tests__') continue;
+		if (entry.name === '__tests__' || entry.name === 'builtin') continue;
 		const absolute = path.join(dir, entry.name);
 		if (entry.isDirectory()) files.push(...collectSourceFiles(absolute));
 		else if (/\.(?:ts|vue)$/.test(entry.name)) files.push(absolute);

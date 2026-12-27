@@ -69,6 +69,7 @@ describe('preload IPC 桥（安全边界）', () => {
 		vi.resetModules();
 		await import('../preload.ts');
 		const api = getExposedApi();
+		electronMock.ipcRenderer.on.mockClear();
 		const listener = () => {};
 		for (const channel of SEND_CHANNELS) {
 			api.events.on(channel, listener);

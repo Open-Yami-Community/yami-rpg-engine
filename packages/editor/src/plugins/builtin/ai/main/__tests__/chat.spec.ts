@@ -91,7 +91,7 @@ beforeEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe('main/ai/chat', () => {
+describe('builtin/ai/main/chat', () => {
 	it('解析 SSE 增量并广播 delta / done', async () => {
 		vi.stubGlobal(
 			'fetch',

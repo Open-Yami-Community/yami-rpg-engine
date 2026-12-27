@@ -55,7 +55,7 @@ describe('yami-dev-plugins vite plugin', () => {
 		expect(result?.code).toContain('"entryUrl"');
 	});
 
-	it('discovers plugins whose manifest lives in ymex.config.ts and reloads on config change', async () => {
+	it('discovers plugins whose manifest lives in ymext.config.ts and reloads on config change', async () => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yami-dev-plugin-config-'));
 		const previous = process.env.YAMI_PLUGIN_DIRS;
 		let configServer: ViteDevServer | null = null;
@@ -140,12 +140,21 @@ describe('yami-dev-plugins vite plugin', () => {
 	it('emits a manifest update event when package.json changes', async () => {
 		const send = vi.spyOn(server.ws, 'send');
 		server.watcher.emit('change', path.join(demoDir, 'package.json'));
-		await new Promise((resolve) => setTimeout(resolve, 50));
-		const call = send.mock.calls.find((args) => {
-			const payload = args[0] as { type?: string; event?: string; data?: { id?: string } };
-			return payload?.type === 'custom' && payload.event === 'yami:plugin-manifest';
-		});
-		expect(call).toBeTruthy();
+		let call: unknown[] | undefined;
+		await vi.waitFor(
+			() => {
+				call = send.mock.calls.find((args) => {
+					const payload = args[0] as {
+						type?: string;
+						event?: string;
+						data?: { id?: string };
+					};
+					return payload?.type === 'custom' && payload.event === 'yami:plugin-manifest';
+				});
+				expect(call).toBeTruthy();
+			},
+			{ timeout: 5000 }
+		);
 		const payload = call?.[0] as { data?: { id?: string } } | undefined;
 		expect(payload?.data?.id).toBe('example.basic');
 		send.mockRestore();
