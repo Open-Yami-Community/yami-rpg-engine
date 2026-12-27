@@ -4,12 +4,17 @@
 
 ## [Unreleased]
 
-### Fixed
+## [1.1.0] - 2026-12-27
 
-- 修复 CI：补齐 ui-kit `paramList` 控件类型夹具与 `param-list` 类型注册测试、修正开发插件测试跨平台 `/@fs` 路径断言、E2E 扩展宿主/命令面板用例改用已安装示例插件，并修复沙箱组件在布局停靠移动时挂载目标尚未连接的竞态
+### Added
+
+- 新增通用扩展主进程 IPC 机制（`PluginMainIpc` 与 preload `pluginIpc` 桥），内置扩展可通过 `src/plugins/builtin/*/main/index.ts` 自动注册主进程方法；新增 `overlays` 与 `settings.sections` 扩展点
+- 新增基础扩展插件示例 `examples/basic-plugin`，插件 CLI 与 SDK 以 `@open-yami/plugin-cli`、`@open-yami/plugin-sdk` 发布
 
 ### Changed
 
+- AI 助手抽离为默认启用的内置扩展 `open-yami.builtin.ai`，AI 组件、服务、设置分区、文案、编辑器位置配置与主进程请求处理迁入扩展目录；扩展设置页支持展示 `settings.sections` 贡献
+- 插件 npm 作用域由 `@yami` 迁移为 `@open-yami`
 - 插件支持在项目根目录使用 `ymext.config.ts`（优先）及 `.mts`/`.cts`/`.js`/`.mjs`/`.cjs`/`.json` 定义 manifest（直接默认导出对象并用 `satisfies PluginManifest` 获得完整 `PluginManifest` 与扩展点贡献类型提示，也支持 `definePluginConfig` / `{ manifest }` / `{ plugin }`），配置文件优先于 `package.json` 的 `yami.plugin`；`ymext build`/`dev`/`verify`/`pack`、编辑器开发插件发现与模板插件组装统一读取配置并支持配置变更热更新；`ymext create` 各模板及仓库 `plugins/` 下全部插件统一改为类型化的 `ymext.config.ts`，插件源码直接导入配置 manifest
 - 移除内置示例插件 `yami.builtin.welcome` 及其欢迎页、示例设置/检查器字段、状态栏与主题贡献；原来的「网络」指令组迁移到独立插件 `plugins/network`（`runtime.commandGroups` + 7 个运行时脚本指令），核心引擎与编辑器移除网络指令实现、命令窗口、表单 composable 与默认命令组，并支持插件指令组在指令建议列表中显示为分组、`repeatable-group` 参数字段；修复插件指令组文件夹与组内指令被命令建议列表本地化逻辑覆盖成 `command.group:*` / `command.<guid>` 键名的问题
 - 编辑器扩展系统融合重构：manifest v2 引入 `kind`（editor / runtime / command / script）与 `template` 联动，模板插件可贡献 `runtime.plugins` / `runtime.commands` / `runtime.commandGroups` / `runtime.scripts`；新增运行时指令组贡献点，支持组内嵌套指令或 `groupId` 归组，并在编辑器运行时页、命令面板、模板组装与部署导出中统一管理
@@ -33,6 +38,9 @@
 
 ### Fixed
 
+- 修复 AI 扩展停用后重新启用不恢复悬浮球与设置分区的问题
+- 修复覆盖率台账并补充 ui-kit 工具覆盖率测试
+- 修复 CI：补齐 ui-kit `paramList` 控件类型夹具与 `param-list` 类型注册测试、修正开发插件测试跨平台 `/@fs` 路径断言、E2E 扩展宿主/命令面板用例改用已安装示例插件，并修复沙箱组件在布局停靠移动时挂载目标尚未连接的竞态
 - 编辑器开发模式 `local-file` 代理兼容带小数的时间戳版本参数，修复 Windows 复制模板工程后图片路径 `?ver=<mtimeMs>` 无法去除、加载 404 的问题
 - 插件运行时指令新增 `param-list` 参数类型：编辑器通用参数面板改用 Yami `ParamList` 渲染并恢复键值编辑窗口，网络插件 RequestURL / DownloadFile / UploadFile / HttpRequest 的 headers 与 data 参数改用 ParamList；修复 WebSocketSend 的 data 被误标为列表的问题
 
