@@ -59,13 +59,14 @@ jobs:
               shell: bash
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  npm_config_registry: https://registry.npmjs.org
               run: |
                   set -euo pipefail
                   TAG="${{ github.event.inputs.tag || github.ref_name }}"
                   VER="${TAG#ui-kit-v}"
                   DIST_TAG=latest
                   case "$VER" in *-*) DIST_TAG=next ;; esac
-                  pnpm -F @open-yami/ui-kit publish --access public --provenance --no-git-checks --tag "$DIST_TAG"
+                  pnpm -F @open-yami/ui-kit publish --registry https://registry.npmjs.org --access public --provenance --no-git-checks --tag "$DIST_TAG"
 
             - name: 生成 tgz 与校验和
               shell: bash
