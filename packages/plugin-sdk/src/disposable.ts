@@ -46,6 +46,15 @@ export function disposeSafely(disposable: Disposable | DisposeFn): void {
 /**
  * 资源作用域：统一收集插件注册得到的 `Disposable`，并在 `dispose()` 时
  * 按注册的逆序释放。作用域释放后再加入的资源会被立即清理。
+ *
+ * @example
+ * ```ts
+ * import { Scope } from '@open-yami/plugin-sdk';
+ *
+ * const scope = new Scope();
+ * scope.add(() => console.log('cleanup'));
+ * scope.dispose();
+ * ```
  */
 export class Scope {
 	private _disposed = false;

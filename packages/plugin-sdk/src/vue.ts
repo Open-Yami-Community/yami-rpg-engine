@@ -64,6 +64,18 @@ export interface VueInspectorSectionContribution extends Omit<
 
 /**
  * 定义 Vue 视图贡献项并提供类型检查。
+ *
+ * @example
+ * ```ts
+ * import { defineView } from '@open-yami/plugin-sdk/vue';
+ *
+ * export const panelView = defineView({
+ *   id: 'my-plugin.panel',
+ *   title: 'My Panel',
+ *   location: 'rightSidebar',
+ *   component: () => import('./Panel.vue')
+ * });
+ * ```
  * @param contribution 视图贡献项
  * @returns 原样返回的视图贡献项
  */
@@ -73,6 +85,17 @@ export function defineView(contribution: VueViewContribution): VueViewContributi
 
 /**
  * 定义 Vue 检查器字段贡献项并提供类型检查。
+ *
+ * @example
+ * ```ts
+ * import { defineInspectorField } from '@open-yami/plugin-sdk/vue';
+ *
+ * export const colorField = defineInspectorField({
+ *   type: 'my-plugin.color',
+ *   title: 'Color',
+ *   component: () => import('./ColorField.vue')
+ * });
+ * ```
  * @param contribution 检查器字段贡献项
  * @returns 原样返回的字段贡献项
  */
@@ -84,6 +107,18 @@ export function defineInspectorField(
 
 /**
  * 定义 Vue 检查器区块贡献项并提供类型检查。
+ *
+ * @example
+ * ```ts
+ * import { defineInspectorSection } from '@open-yami/plugin-sdk/vue';
+ *
+ * export const actorSection = defineInspectorSection({
+ *   id: 'my-plugin.actor-section',
+ *   title: 'Actor Info',
+ *   target: 'fileActor',
+ *   component: () => import('./ActorSection.vue')
+ * });
+ * ```
  * @param contribution 检查器区块贡献项
  * @returns 原样返回的区块贡献项
  */

@@ -22,6 +22,19 @@ export interface LocalizableContribution {
 
 /**
  * 命令贡献项，可在命令面板、扩展窗口或菜单中触发。
+ *
+ * @example
+ * ```ts
+ * import type { CommandContribution } from '@open-yami/plugin-sdk';
+ *
+ * const command = {
+ *   id: 'my-plugin.hello',
+ *   title: 'Say Hello',
+ *   category: 'My Plugin',
+ *   keybindings: ['Mod+Shift+H'],
+ *   run: () => console.log('hello')
+ * } satisfies CommandContribution;
+ * ```
  */
 export interface CommandContribution extends LocalizableContribution {
 	/**
@@ -417,6 +430,30 @@ export interface SettingsSchema {
 
 /**
  * 插件设置贡献项，由扩展窗口设置页渲染并持久化。
+ *
+ * @example
+ * ```ts
+ * import type { SettingsContribution } from '@open-yami/plugin-sdk';
+ *
+ * const settings = {
+ *   id: 'my-plugin.settings',
+ *   title: 'My Plugin',
+ *   schema: {
+ *     properties: {
+ *       apiKey: { type: 'string', title: 'API Key', default: '' },
+ *       mode: {
+ *         type: 'select',
+ *         title: 'Mode',
+ *         default: 'auto',
+ *         options: [
+ *           { label: 'Auto', value: 'auto' },
+ *           { label: 'Manual', value: 'manual' }
+ *         ]
+ *       }
+ *     }
+ *   }
+ * } satisfies SettingsContribution;
+ * ```
  */
 export interface SettingsContribution extends LocalizableContribution {
 	/**

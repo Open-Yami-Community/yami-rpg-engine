@@ -282,6 +282,18 @@ export interface RuntimePluginSchema {
 
 /**
  * 运行时指令 Schema，描述一个可由事件或面板调用的模板指令。
+ *
+ * @example
+ * ```ts
+ * import type { RuntimeCommandSchema } from '@open-yami/plugin-sdk';
+ *
+ * const command = {
+ *   id: 'my-plugin.spawn',
+ *   title: 'Spawn Actor',
+ *   parameters: [{ key: 'name', type: 'string', title: 'Name', required: true }],
+ *   run: (args) => console.log(args?.name)
+ * } satisfies RuntimeCommandSchema;
+ * ```
  */
 export interface RuntimeCommandSchema {
 	/**

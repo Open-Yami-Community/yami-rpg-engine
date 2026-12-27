@@ -126,6 +126,12 @@ export interface SettingsApi {
 
 /**
  * 插件持久化存储 API，按插件隔离数据。
+ *
+ * @example
+ * ```ts
+ * await ctx.storage.set('lastFile', 'Data/a.json');
+ * const lastFile = await ctx.storage.get<string>('lastFile');
+ * ```
  */
 export interface PluginStorage {
 	/**
@@ -154,6 +160,12 @@ export interface PluginStorage {
 
 /**
  * 插件国际化 API。
+ *
+ * @example
+ * ```ts
+ * ctx.i18n.addMessages('zh-CN', { 'my-plugin.greeting': '你好' });
+ * ctx.i18n.t('my-plugin.greeting');
+ * ```
  */
 export interface PluginI18n {
 	/**
@@ -416,6 +428,30 @@ export interface PluginDefinition {
 
 /**
  * 定义插件对象并提供类型推断。
+ *
+ * @example
+ * ```ts
+ * import { definePlugin } from '@open-yami/plugin-sdk';
+ * import { defineView } from '@open-yami/plugin-sdk/vue';
+ *
+ * export default definePlugin({
+ *   activate(ctx) {
+ *     ctx.commands.register({
+ *       id: 'my-plugin.hello',
+ *       title: 'Say Hello',
+ *       run: () => ctx.ui.notify('Hello!', 'success')
+ *     });
+ *     ctx.views.register(
+ *       defineView({
+ *         id: 'my-plugin.panel',
+ *         title: 'My Panel',
+ *         component: () => import('./Panel.vue')
+ *       })
+ *     );
+ *     ctx.on('project:opened', ({ name }) => ctx.log.info('Opened project:', name));
+ *   }
+ * });
+ * ```
  * @param definition 插件生命周期定义
  * @returns 原样返回的插件定义
  */

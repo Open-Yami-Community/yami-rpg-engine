@@ -46,6 +46,23 @@ export interface PluginEngines {
 
 /**
  * 插件 manifest v2 的完整结构，用于描述插件元信息、依赖、权限、激活事件与贡献点。
+ *
+ * @example
+ * ```ts
+ * import type { PluginManifest } from '@open-yami/plugin-sdk';
+ *
+ * export default {
+ *   manifestVersion: 2,
+ *   id: 'my-plugin',
+ *   kind: 'editor',
+ *   version: '1.0.0',
+ *   displayName: 'My Plugin',
+ *   activationEvents: ['onStartup'],
+ *   contributes: {
+ *     commands: [{ id: 'my-plugin.hello', title: 'Say Hello' }]
+ *   }
+ * } satisfies PluginManifest;
+ * ```
  */
 export interface PluginManifest {
 	/** Manifest 版本，固定为 `2`；旧版 `1` 不再兼容。 */
@@ -124,6 +141,17 @@ export interface ManifestValidationResult {
 
 /**
  * 从 `package.json` 内容的 `yami.plugin` 字段读取 manifest。
+ *
+ * @example
+ * ```ts
+ * import { readManifestFromPackage } from '@open-yami/plugin-sdk';
+ *
+ * const manifest = readManifestFromPackage({
+ *   yami: {
+ *     plugin: { manifestVersion: 2, id: 'my-plugin', kind: 'editor', version: '1.0.0' }
+ *   }
+ * });
+ * ```
  * @param pkg 解析后的 `package.json` 对象
  * @returns manifest 对象；字段不存在或格式无效时返回 `undefined`
  */
@@ -192,6 +220,16 @@ function validateStringRecord(value: unknown, path: string, issues: ManifestIssu
 
 /**
  * 校验 manifest 的字段、类型、权限、激活事件与贡献项结构。
+ *
+ * @example
+ * ```ts
+ * import { validateManifest } from '@open-yami/plugin-sdk';
+ *
+ * const result = validateManifest(manifest);
+ * if (!result.ok) {
+ *   console.error(result.issues);
+ * }
+ * ```
  * @param raw 待校验的 manifest（通常来自 `ymext.config`、`package.json` 或安装包）
  * @returns 校验结果，包含全部错误与警告
  */
@@ -411,6 +449,16 @@ export function contributionKey(point: ExtensionPointId, contribution: unknown):
 
 /**
  * 按当前编辑器、核心与插件 API 版本校验 manifest 的 `engines` 兼容范围。
+ *
+ * @example
+ * ```ts
+ * import { validateEngines } from '@open-yami/plugin-sdk';
+ *
+ * const issues = validateEngines(manifest, { editor: '1.1.0', pluginApi: '2.0.0' });
+ * if (issues.length > 0) {
+ *   console.warn(issues);
+ * }
+ * ```
  * @param manifest 插件 manifest
  * @param versions 当前运行环境的版本信息
  * @returns 不满足兼容范围时产生的 issue 列表

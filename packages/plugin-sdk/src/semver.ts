@@ -6,6 +6,12 @@ export const SEMVER_VERSION =
 
 /**
  * 将语义化版本字符串解析为各组成部分。
+ *
+ * @example
+ * ```ts
+ * parseVersion('v1.2.3-beta.1');
+ * // { major: 1, minor: 2, patch: 3, prerelease: 'beta.1' }
+ * ```
  * @param input 待解析的版本字符串，可带 `v` 前缀
  * @returns 解析后的版本对象；格式不合法时返回 `null`
  */
@@ -59,6 +65,15 @@ function comparePrerelease(left: string, right: string): number {
 
 /**
  * 比较两个解析后的语义化版本，遵循 SemVer 优先级规则。
+ *
+ * @example
+ * ```ts
+ * const current = parseVersion('1.2.3');
+ * const next = parseVersion('1.3.0');
+ * if (current && next) {
+ *   compareVersions(current, next); // -1
+ * }
+ * ```
  * @param left 左侧版本
  * @param right 右侧版本
  * @returns 左侧小于右侧返回 `-1`，相等返回 `0`，大于返回 `1`
@@ -184,6 +199,13 @@ function matchComparator(
  * 判断版本是否满足版本范围。
  * 支持 `||` 连接多个备选范围，空格连接多个比较条件；
  * 比较运算符支持 `*` / `x` / `X`、`=`、`>`、`>=`、`<`、`<=`、`^` 与 `~`。
+ *
+ * @example
+ * ```ts
+ * satisfiesVersion('1.2.3', '^1.1.0'); // true
+ * satisfiesVersion('2.0.0', '^1.1.0'); // false
+ * satisfiesVersion('1.5.0', '>=1.0.0 <2.0.0'); // true
+ * ```
  * @param version 待检查的版本号
  * @param range 版本范围表达式，例如 `^1.0.0` 或 `>=1.0.0 <2.0.0`
  * @returns 版本满足范围时返回 `true`
