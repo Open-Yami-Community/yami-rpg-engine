@@ -5,7 +5,7 @@ import { compareSemver, isValidSemver } from '@app/utils/semver';
 // `release-export.yml` 打 tag 的仓库一致：workflow 只在 tag 所在仓库建 Release，
 // 而这里的地址是编辑器唯一的发现入口，不一致就是「发了但没人看到」。
 export const RESOURCE_REPO = {
-	owner: 'xiaoxustudio',
+	owner: 'Open-Yami-Community',
 	repo: 'yami-rpg-engine'
 } as const;
 

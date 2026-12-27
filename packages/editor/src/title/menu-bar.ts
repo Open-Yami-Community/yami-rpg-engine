@@ -710,7 +710,7 @@ Menubar.popupHelpMenu = function (this: typeof Menubar, target: HTMLElement) {
 								label: 'Yami RPG Editor',
 								click: () => {
 									File.openURL!(
-										'https://github.com/xiaoxustudio/yami-rpg-engine'
+										'https://github.com/Open-Yami-Community/yami-rpg-engine'
 									);
 								}
 							},

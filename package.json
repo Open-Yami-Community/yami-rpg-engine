@@ -6,7 +6,7 @@
 	"author": "Yami",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/xiaoxustudio/yami-rpg-engine.git"
+		"url": "https://github.com/Open-Yami-Community/yami-rpg-engine.git"
 	},
 	"scripts": {
 		"prepare": "husky && node scripts/patch-husky-hooks.mjs && pnpm run build:cli && pnpm run build:template-runtime",

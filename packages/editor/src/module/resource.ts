@@ -111,7 +111,7 @@ export const Resources = new (class {
 
 	async updateFastGithubArray() {
 		const url =
-			'https://cdn.jsdelivr.net/gh/xiaoxustudio/yami-rpg-engine@main/packages/editor/jsons/fastGithubArray.json';
+			'https://cdn.jsdelivr.net/gh/Open-Yami-Community/yami-rpg-engine@main/packages/editor/jsons/fastGithubArray.json';
 		try {
 			const response = await fetch(url, {
 				cache: 'no-cache',
@@ -194,7 +194,7 @@ export const Resources = new (class {
 	async getRemoteAnnouncement() {
 		try {
 			const response = await fetch(
-				'https://api.github.com/repos/xiaoxustudio/yami-rpg-engine/releases'
+				'https://api.github.com/repos/Open-Yami-Community/yami-rpg-engine/releases'
 			);
 			if (!response.ok) throw new Error('Failed to fetch announcement');
 			const jj = await response.json();

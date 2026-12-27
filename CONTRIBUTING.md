@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你为 [yami-rpg-editor 社区版](https://github.com/xiaoxustudio/yami-rpg-engine) 贡献代码。
+感谢你为 [yami-rpg-editor 社区版](https://github.com/Open-Yami-Community/yami-rpg-engine) 贡献代码。
 
 本仓库是 **pnpm workspace monorepo**：根目录只负责脚本转发与工程配置，真正的代码都在 `packages/` 下。
 

@@ -4,7 +4,7 @@
 	"description": "Yami 编辑器扩展插件 SDK：manifest、扩展点契约、权限与生命周期类型（无框架依赖）",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/xiaoxustudio/yami-rpg-engine.git",
+		"url": "https://github.com/Open-Yami-Community/yami-rpg-engine.git",
 		"directory": "packages/plugin-sdk"
 	},
 	"files": [
