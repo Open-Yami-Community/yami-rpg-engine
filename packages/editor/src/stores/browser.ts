@@ -8,8 +8,6 @@ import { File } from '@app/file/file-system-core.ts';
 import { FSP } from '@app/services/file-system/fs-bridge.ts';
 import { GUID } from '@app/services/file-system/guid.ts';
 import { getDataStore } from '@app/stores/data';
-import { Path } from '@app/utils/config';
-import { TemplatesPath } from '@app/module/global.ts';
 import { Menu } from '@app/components/menu-list.ts';
 import type { MenuItem } from '@open-yami/ui-kit';
 import { ctrl } from '@app/utils/event-accessors';
@@ -448,41 +446,6 @@ export const useBrowserStore = defineStore('browser', () => {
 			});
 	}
 
-	function createScript(filename: string) {
-		const Browser = getBrowser();
-		if (!Browser) return;
-		const Directory = getDirectoryTree();
-		let guid: string;
-		do {
-			guid = GUID.generate64bit();
-		} while (getDataStore().data.manifest!.guidMap[guid]);
-		const { body } = Browser;
-		const [basename, extname] = filename.split('.');
-		const fullname = `${basename}.${guid}.${extname}`;
-		const dirname = body?.getDirName?.() ?? '';
-		const path = `${dirname}/${fullname}`;
-		const route = File.path!(path);
-		const source = Path.resolve(TemplatesPath, 'script', filename);
-		FSP.copyFile(source, route)
-			.then(() => Directory?.update?.() ?? Promise.resolve(false))
-			.then((changed: unknown) => {
-				if (changed) {
-					const folder = Directory?.getFolder?.(dirname);
-					if (folder?.path === dirname) {
-						Browser.nav?.load?.(folder);
-					}
-					const file = Directory?.getFile?.(path);
-					if (file?.path === path) {
-						body?.select?.(file);
-						body?.rename?.(file);
-					}
-				}
-			})
-			.catch((error: unknown) => {
-				console.warn(error);
-			});
-	}
-
 	function updateNavVisibility() {
 		const Browser = getBrowser();
 		const el = Browser?.el;
@@ -542,7 +505,6 @@ export const useBrowserStore = defineStore('browser', () => {
 		unselect,
 		openScript,
 		createFile,
-		createScript,
 		updateNavVisibility,
 		saveToProject,
 		loadFromProject,

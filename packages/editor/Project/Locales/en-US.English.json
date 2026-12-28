@@ -454,7 +454,6 @@
 				"script": {
 					"name": "Script",
 					"global-command": "Command",
-					"global-plugin": "Plugin",
 					"global-event": "Global Event",
 					"object-equipment": "Object - Equipment",
 					"object-item": "Object - Item",

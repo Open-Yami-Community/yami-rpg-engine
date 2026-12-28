@@ -454,7 +454,6 @@
 				"script": {
 					"name": "脚本",
 					"global-command": "指令",
-					"global-plugin": "插件",
 					"global-event": "全局事件",
 					"object-equipment": "对象 - 装备",
 					"object-item": "对象 - 物品",
