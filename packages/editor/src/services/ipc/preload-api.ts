@@ -26,7 +26,6 @@ export const SEND_CHANNELS = [
 	'leave-full-screen',
 	'before-close-window',
 	'apk-log',
-	'tsc-log',
 	'player-window-closed',
 	'resource-download-progress',
 	'updater-state'
@@ -47,6 +46,7 @@ export interface YamiInvokeApi {
 	buildApk(config: Record<string, unknown>): Promise<unknown>;
 	stopBuildApk(): Promise<unknown>;
 	tscFile(code: string): Promise<{ error?: unknown; res?: string }>;
+	compileProject(projectDir: string): Promise<{ error?: string }>;
 	validateJavaScript(code: string): Promise<{ error?: string }>;
 	minifyJavaScript(code: string): Promise<{ code?: string; error?: string }>;
 	updateMaxMinIcon(): Promise<MaxMinState>;
@@ -103,8 +103,6 @@ export interface YamiSendApi {
 	setDevicePixelRatio(ratio: number): void;
 	openDevTools(): void;
 	setDisplayMode(display: DisplayMode): void;
-	startTsc(projectDir: string): void;
-	stopTsc(): void;
 	addCommandLineSwitch(name: string, value?: string): void;
 	removeCommandLineSwitch(name: string): void;
 }

@@ -14,29 +14,17 @@ export const Project = {
 	get languages() {
 		return useProjectSettingsWindow().languages;
 	},
-	get tscStarted() {
-		return useProjectSettingsWindow().tscStarted;
-	},
 	get initialize() {
 		return useProjectSettingsWindow().initialize;
 	},
 	get open() {
 		return useProjectSettingsWindow().open;
 	},
-	get startTSC() {
-		return useProjectSettingsWindow().startTSC;
-	},
-	get stopTSC() {
-		return useProjectSettingsWindow().stopTSC;
-	},
 	get windowClose() {
 		return useProjectSettingsWindow().windowClose;
 	},
 	get windowClosed() {
 		return useProjectSettingsWindow().windowClosed;
-	},
-	get projectChange() {
-		return useProjectSettingsWindow().projectChange;
 	},
 	get dataChange() {
 		return useProjectSettingsWindow().dataChange;

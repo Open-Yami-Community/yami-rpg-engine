@@ -111,9 +111,7 @@ function updateConfig(verNum: number) {
 		if (config!.webgl === undefined) {
 			config!.webgl = { desynchronized: false };
 		}
-		delete config!.script.language;
-		delete config!.script.outDir;
-		config!.script.autoCompile = true;
+		delete (config as unknown as Record<string, unknown>).script;
 		config!.save = {
 			location: 'local',
 			subdir: config!.gameId

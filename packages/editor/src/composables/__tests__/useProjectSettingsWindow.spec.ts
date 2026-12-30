@@ -97,7 +97,6 @@ const makeConfig = () => ({
 	animation: { frameRate: 60 },
 	soundAttenuation: { distance: 50, easingId: 'linear' },
 	webgl: { desynchronized: true, textureMagFilter: 'nearest', textureMinFilter: 'linear' },
-	script: { autoCompile: true },
 	save: { location: 'app-data', subdir: '' },
 	localization: { languages: [{ name: 'zh', font: '', scale: 1 }], default: 'zh' },
 	preload: 'never',
@@ -125,9 +124,6 @@ describe('useProjectSettingsWindow（项目设置窗口 composable：表单填�
 		vi.mocked(File.planToSave!).mockClear();
 		vi.mocked(Log.clear!).mockClear();
 		vi.mocked(Title.updateTitleName!).mockClear();
-		vi.mocked(window.yami!.send.startTsc).mockClear();
-		vi.mocked(window.yami!.send.stopTsc).mockClear();
-		useProjectSettingsWindow().stopTSC();
 	});
 
 	it('open 克隆配置、填充 45 控件与 store 并打开窗口', async () => {
@@ -141,7 +137,6 @@ describe('useProjectSettingsWindow（项目设置窗口 composable：表单填�
 		expect(store.target).toBe(store.data);
 		expect(settings.form.window.title).toBe('YAMI');
 		expect(settings.form.window.width).toBe(960);
-		expect(settings.form.script.autoCompile).toBe(true);
 		expect(settings.form.localization.languages).toEqual([{ name: 'zh', font: '', scale: 1 }]);
 		wrapper.unmount();
 	});
@@ -162,7 +157,6 @@ describe('useProjectSettingsWindow（项目设置窗口 composable：表单填�
 			'config-webgl-desynchronized',
 			'config-webgl-textureMagFilter',
 			'config-webgl-textureMinFilter',
-			'config-script-autoCompile',
 			'config-save-location',
 			'config-localization-default',
 			'config-preload'
@@ -184,8 +178,6 @@ describe('useProjectSettingsWindow（项目设置窗口 composable：表单填�
 		settings.open();
 		settings.form.window.title = 'Edited';
 		expect(getProjectStore().data?.window.title).toBe('Edited');
-		settings.form.script.autoCompile = false;
-		expect(getProjectStore().data?.script.autoCompile).toBe(false);
 		getControl('config-window-title').write('From DOM');
 		document
 			.getElementById('config-window-title')!
@@ -255,27 +247,7 @@ describe('useProjectSettingsWindow（项目设置窗口 composable：表单填�
 		wrapper.unmount();
 	});
 
-	it('projectChange 在 autoCompile 变化时启停 TSC', async () => {
-		const settings = useProjectSettingsWindow();
-		vi.mocked(Data).config = { script: { autoCompile: true } } as never;
-		settings.projectChange({
-			key: 'config',
-			last: { script: { autoCompile: false } }
-		} as never);
-		expect(window.yami!.send.startTsc).toHaveBeenCalledWith('/mock/project');
-		vi.mocked(Data).config = { script: { autoCompile: false } } as never;
-		settings.projectChange({
-			key: 'config',
-			last: { script: { autoCompile: true } }
-		} as never);
-		expect(window.yami!.send.stopTsc).toHaveBeenCalled();
-		expect(Log.clear).toHaveBeenCalled();
-		vi.mocked(window.yami!.send.startTsc).mockClear();
-		settings.projectChange({ key: 'other', last: {} } as never);
-		expect(window.yami!.send.startTsc).not.toHaveBeenCalled();
-	});
-
-	it('legacy Project 入口 open/confirm/startTSC/stopTSC 转发 composable', async () => {
+	it('legacy Project 入口 open/confirm 转发 composable', async () => {
 		const { Project: ProjectController } = await import('@app/data/project-settings-window.ts');
 		const { wrapper, settings } = await mountAndInit();
 		vi.mocked(Data).config = makeConfig() as never;
@@ -284,10 +256,6 @@ describe('useProjectSettingsWindow（项目设置窗口 composable：表单填�
 		expect(Window.open).toHaveBeenCalledWith('project-settings');
 		expect(getProjectStore().state).toBe('open');
 		expect(settings.form.window.title).toBe('YAMI');
-		ProjectController.startTSC();
-		expect(window.yami!.send.startTsc).toHaveBeenCalledWith('/mock/project');
-		ProjectController.stopTSC();
-		expect(window.yami!.send.stopTsc).toHaveBeenCalled();
 		ProjectController.confirm(new Event('click'));
 		expect(Window.close).toHaveBeenCalledWith('project-settings');
 		wrapper.unmount();

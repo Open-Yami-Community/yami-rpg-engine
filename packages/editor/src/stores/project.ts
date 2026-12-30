@@ -24,14 +24,6 @@ export const useProjectStore = defineStore('project', () => {
 		Project?.close?.();
 	}
 
-	function startTSC() {
-		Project?.startTSC?.();
-	}
-
-	function stopTSC() {
-		Project?.stopTSC?.();
-	}
-
 	function confirm(event?: Event) {
 		Project?.confirm?.(event!);
 	}
@@ -43,8 +35,6 @@ export const useProjectStore = defineStore('project', () => {
 		initialize,
 		open,
 		close,
-		startTSC,
-		stopTSC,
 		confirm
 	};
 });

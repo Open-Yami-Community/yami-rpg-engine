@@ -52,10 +52,6 @@ export const useLogStore = defineStore('log', () => {
 		Log?.catchRejection?.(...args);
 	}
 
-	function logTscLog(...args: unknown[]) {
-		Log?.tscLog?.(...args);
-	}
-
 	function updateLogInitialize() {
 		UpdateLog?.initialize?.();
 	}
@@ -173,7 +169,6 @@ export const useLogStore = defineStore('log', () => {
 		logTick,
 		logCatchError,
 		logCatchRejection,
-		logTscLog,
 		updateLogInitialize,
 		updateLogOpen,
 		updateLogUpdate,

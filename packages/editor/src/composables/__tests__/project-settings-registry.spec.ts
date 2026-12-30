@@ -102,7 +102,6 @@ const makeConfig = () => ({
 	animation: { frameRate: 60 },
 	soundAttenuation: { distance: 50, easingId: 'linear' },
 	webgl: { desynchronized: true, textureMagFilter: 'nearest', textureMinFilter: 'linear' },
-	script: { autoCompile: true },
 	save: { location: 'app-data', subdir: '' },
 	localization: { languages: [{ name: 'zh', font: '', scale: 1 }], default: 'zh' },
 	preload: 'never',

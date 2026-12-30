@@ -14,7 +14,7 @@ import path from 'path';
 import { spawn } from 'node:child_process';
 import { getServerState, startServer, toQrcode, getLocalIp } from './services/server.ts';
 import { toExcel, fromExcel } from './services/excel.ts';
-import { startTSC, stopTSC, compileTscFile } from './services/tsc.ts';
+import { compileProject, compileTscFile } from './services/tsc.ts';
 import { getWindowFromEvent, createPlayerWindow } from './window-manager.ts';
 import * as apkProcessor from './apk.ts';
 import uglifyJs from 'uglify-js';
@@ -569,16 +569,15 @@ handleInvoke(CHANNELS.invoke.stopBuildApk, () => {
 	apkProcessor.abortBuild();
 });
 
-handleEvent(CHANNELS.on.startTsc, (_event, projectDir) => {
-	startTSC(path.normalize(projectDir));
-});
-
-handleEvent(CHANNELS.on.stopTsc, () => {
-	stopTSC();
-});
-
 handleInvoke(CHANNELS.invoke.tscFile, async (_event, code) => {
 	return compileTscFile(code);
+});
+
+handleInvoke(CHANNELS.invoke.compileProject, async (_event, projectDir) => {
+	if (typeof projectDir !== 'string' || projectDir.length === 0) {
+		return { error: 'Invalid project directory' };
+	}
+	return compileProject(path.normalize(projectDir));
 });
 
 const validateJavaScript = (code: string): { error?: string } => {

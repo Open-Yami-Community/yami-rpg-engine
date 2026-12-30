@@ -79,8 +79,7 @@ vi.mock('../services/excel.ts', () => ({
 }));
 
 vi.mock('../services/tsc.ts', () => ({
-	startTSC: vi.fn(),
-	stopTSC: vi.fn(),
+	compileProject: vi.fn(),
 	compileTscFile: vi.fn()
 }));
 

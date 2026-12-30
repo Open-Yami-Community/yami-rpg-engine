@@ -146,7 +146,6 @@ export type GameConfigShape = {
 		textureMagFilter?: string;
 		textureMinFilter?: string;
 	};
-	script: { language?: unknown; outDir?: unknown; autoCompile: boolean };
 	save: { location: string; subdir: string | undefined };
 	event?: {
 		startup: string;

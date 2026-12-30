@@ -291,8 +291,6 @@ export const templateLocalizedKeys: ReadonlySet<string> = new Set([
 	'config-scene-animationInterval',
 	'config-scene-padding',
 	'config-scene-summary',
-	'config-script-autoCompile',
-	'config-script-summary',
 	'config-soundAttenuation-distance',
 	'config-soundAttenuation-easingId',
 	'config-soundAttenuation-summary',

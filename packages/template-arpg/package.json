@@ -4,13 +4,13 @@
 	"private": true,
 	"description": "ARPG TS 游戏项目模板（多语言）",
 	"type": "module",
-	"types": "./dist/index.d.ts",
+	"types": "./build/types/index.d.ts",
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts"
+			"types": "./build/types/index.d.ts"
 		},
 		"./runtime": {
-			"types": "./dist/index.d.ts"
+			"types": "./build/types/index.d.ts"
 		},
 		"./package.json": "./package.json"
 	},

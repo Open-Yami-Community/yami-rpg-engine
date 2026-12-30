@@ -1,4 +1,6 @@
 // @vitest-environment node
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +8,7 @@ vi.mock('electron', () => ({
 	app: { getAppPath: () => process.cwd(), getPath: () => '' }
 }));
 
-const { compileTscFile, buildTsgoExePath } = await import('../services/tsc.ts');
+const { compileProject, compileTscFile, buildTsgoExePath } = await import('../services/tsc.ts');
 
 describe('buildTsgoExePath（原生编译器可执行文件名）', () => {
 	it('Windows 追加 .exe 后缀', () => {
@@ -50,5 +52,41 @@ describe('compileTscFile 编译器回退链', () => {
 		const result = await compileTscFile('const = ;');
 		expect(result.res).toBeUndefined();
 		expect(result.error).toBeInstanceOf(Error);
+	});
+});
+
+describe('compileProject 一次性工程编译', () => {
+	it('按项目 tsconfig 输出 yami.js', async () => {
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'yami-compile-project-'));
+		try {
+			await fs.mkdir(path.join(dir, 'Script'), { recursive: true });
+			await fs.writeFile(
+				path.join(dir, 'tsconfig.json'),
+				JSON.stringify({
+					compilerOptions: {
+						target: 'ES2022',
+						module: 'ESNext',
+						outDir: './Dist',
+						rootDir: '.',
+						strict: true,
+						skipLibCheck: true
+					},
+					include: ['Script/**/*.ts']
+				}),
+				'utf8'
+			);
+			await fs.writeFile(
+				path.join(dir, 'Script', 'yami.ts'),
+				"enum VAR {\n  Test = 'abc',\n}\n",
+				'utf8'
+			);
+			const result = await compileProject(dir);
+			expect(result.error).toBeUndefined();
+			const output = await fs.readFile(path.join(dir, 'Dist', 'Script', 'yami.js'), 'utf8');
+			expect(output).toContain('var VAR;');
+			expect(output).toContain('"abc"');
+		} finally {
+			await fs.rm(dir, { recursive: true, force: true });
+		}
 	});
 });

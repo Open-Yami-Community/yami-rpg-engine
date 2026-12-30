@@ -7,11 +7,12 @@ import { Manifest, type FileMeta, type ProjectMeta } from './metadata-manifest.t
 import { EnumerationContext } from '@app/enum/enum-context.ts';
 import type { EnumItem } from '@app/enum/enum-window.ts';
 import type { LocalizationItem } from '@app/local/local-window.ts';
-import { FSP } from '@app/services/file-system/fs-bridge.ts';
+import { FS, FSP } from '@app/services/file-system/fs-bridge.ts';
 import { Log } from '@app/log/log-window.ts';
 import { Reference } from '@app/log/related-references.ts';
 
 import { dataKeys, getDataStore, type VariableNodeShape } from '@app/stores/data';
+import { Path } from '@app/utils/config';
 import { computeIndexDigits } from '@app/utils/number';
 import { clone as deepClone } from '@app/utils/object';
 import type { ProjectExtensionsFile } from '@app/plugins/project-extensions';
@@ -556,7 +557,23 @@ Data.generateVariableEnumScript = function (this: typeof Data) {
 		const code = contents.join('\n');
 		const path = 'Script/yami.ts';
 		const route = File.path!(path);
+		FS.mkdirSync(Path.dirname!(route), { recursive: true });
 		FSP.writeFile(route, code).catch((error: unknown) => {
+			console.warn(error);
+		});
+		const jsContents = [
+			'"use strict";',
+			'var VAR;',
+			'(function (VAR) {',
+			...validItems.map(
+				(item) => `    VAR[${JSON.stringify(item.name)}] = ${JSON.stringify(item.id)};`
+			),
+			'})(VAR || (VAR = {}));',
+			''
+		];
+		const jsRoute = File.path!('Script/yami.js');
+		FS.mkdirSync(Path.dirname!(jsRoute), { recursive: true });
+		FSP.writeFile(jsRoute, jsContents.join('\n')).catch((error: unknown) => {
 			console.warn(error);
 		});
 	}

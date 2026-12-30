@@ -1148,9 +1148,6 @@ type ConfigFile = {
     textureMagFilter: 'nearest' | 'linear'
     textureMinFilter: 'nearest' | 'linear'
   }
-  script: {
-    autoCompile: boolean
-  }
   save: {
     location: 'app-data' | 'documents' | 'local'
     subdir: string

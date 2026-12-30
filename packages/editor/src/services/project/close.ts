@@ -3,7 +3,6 @@ import { getAudioStore } from '@app/stores/audio.ts';
 import { getSelectorInstance } from '@app/stores/selector.ts';
 import { getBrowserInstance } from '@app/stores/browser.ts';
 import { getInspectorStore } from '@app/stores/inspector.ts';
-import { getProjectStore } from '@app/stores/project.ts';
 import { getUIStore } from '@app/stores/ui.ts';
 import { Data } from '@app/data/data-object.ts';
 import { getDirectoryTree } from '@app/services/file-system/directory-tree.ts';
@@ -38,7 +37,6 @@ function close(this: typeof Editor, save = true) {
 		Data.close!();
 		getAudioStore().close();
 		Printer.clearFonts();
-		getProjectStore().stopTSC();
 		Editor.hooks.onTitleChanged();
 		GL.textureManager.clear();
 		WebServer.stop();

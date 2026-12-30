@@ -29,18 +29,6 @@
 		v-tip="t('components.config-webgl-textureMinFilter.tip')"
 		v-model="form.webgl.textureMinFilter"
 	/>
-	<div class="text project-summary" id="config-script-summary">
-		{{ t('components.config-script-summary.content') }}
-	</div>
-	<div class="text project-label">
-		{{ t('components.config-script-autoCompile.label') }}
-	</div>
-	<SelectBox
-		id="config-script-autoCompile"
-		:ref="controlRef('config-script-autoCompile')"
-		v-tip="t('components.config-script-autoCompile.tip')"
-		v-model="form.script.autoCompile"
-	/>
 	<div class="text project-summary" id="config-save-summary">
 		{{ t('components.config-save-summary.content') }}
 	</div>
@@ -103,7 +91,6 @@ type Id =
 	| 'config-localization-languages'
 	| 'config-save-location'
 	| 'config-save-subdir'
-	| 'config-script-autoCompile'
 	| 'config-webgl-desynchronized'
 	| 'config-webgl-textureMagFilter'
 	| 'config-webgl-textureMinFilter';

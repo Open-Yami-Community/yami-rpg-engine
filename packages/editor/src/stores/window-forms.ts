@@ -45,7 +45,6 @@ export const useWindowFormsStore = defineStore('windowForms', () => {
 		animation: { frameRate: 30 },
 		soundAttenuation: { distance: 10, easingId: '' },
 		webgl: { desynchronized: true, textureMagFilter: 'nearest', textureMinFilter: 'linear' },
-		script: { autoCompile: true },
 		save: { location: 'app-data', subdir: '' },
 		localization: { languages: [], default: '' },
 		preload: 'never',

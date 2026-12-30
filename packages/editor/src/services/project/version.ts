@@ -40,6 +40,10 @@ async function checkForProjectUpdates(this: typeof Editor) {
 		Data.config.deadzone = 0.4;
 		Project.changed = true;
 	}
+	if ('script' in Data.config) {
+		delete (Data.config as unknown as Record<string, unknown>).script;
+		Project.changed = true;
+	}
 }
 
 function isProjectVersionSupported(this: typeof Editor) {

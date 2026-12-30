@@ -283,23 +283,6 @@
 				}
 			}
 		},
-		"config-script-summary": {
-			"content": "脚本"
-		},
-		"config-script-autoCompile": {
-			"label": "自动编译",
-			"tip": "是否在后台自动编译脚本文件",
-			"options": {
-				"true": {
-					"name": "启用",
-					"tip": "监视项目中的TypeScript文件，自动编译为JavaScript"
-				},
-				"false": {
-					"name": "禁用",
-					"tip": "关闭自动编译，使用代码编辑器提供的编译功能"
-				}
-			}
-		},
 		"config-save-summary": {
 			"content": "存档"
 		},

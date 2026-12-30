@@ -39,6 +39,7 @@ window.yami = {
 		buildApk: vi.fn(),
 		stopBuildApk: vi.fn(),
 		tscFile: vi.fn(),
+		compileProject: vi.fn(() => Promise.resolve({})),
 		validateJavaScript: vi.fn(() => Promise.resolve({})),
 		minifyJavaScript: vi.fn(() => Promise.resolve({ code: '' })),
 		updateMaxMinIcon: vi.fn(),
@@ -85,8 +86,6 @@ window.yami = {
 		setDevicePixelRatio: vi.fn(),
 		openDevTools: vi.fn(),
 		setDisplayMode: vi.fn(),
-		startTsc: vi.fn(),
-		stopTsc: vi.fn(),
 		addCommandLineSwitch: vi.fn(),
 		removeCommandLineSwitch: vi.fn()
 	},

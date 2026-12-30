@@ -29,6 +29,7 @@ import { DynamicShape } from '@app/types/shapes.ts';
 import { getYamiI18n } from '@app/i18n';
 import { Deployment } from './deploy-project-window.ts';
 import { NewProject } from './new-project-window.ts';
+import { compileProjectScripts } from '@app/services/project/compile-scripts.ts';
 import type { YamiElement } from '@app/types/element-api';
 import type { YamiEvent, YamiMouseEvent } from '@app/types/editor-event';
 import { remove } from '@app/utils/array';
@@ -409,6 +410,7 @@ Title.playGame = async function (this: TitleShape) {
 		AudioManager.player?.stop();
 
 		await File.save!(false);
+		await compileProjectScripts();
 
 		YamiIpc.send.createPlayerWindow(File.root);
 

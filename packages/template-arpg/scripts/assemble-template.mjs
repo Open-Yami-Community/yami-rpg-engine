@@ -24,6 +24,19 @@ if (!target) {
 	process.exit(1);
 }
 
+function hasTypeScriptSources(directory) {
+	for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+		if (entry.name === 'Dist' || entry.name === 'node_modules') continue;
+		const target = path.join(directory, entry.name);
+		if (entry.isDirectory()) {
+			if (hasTypeScriptSources(target)) return true;
+		} else if (entry.name.endsWith('.ts')) {
+			return true;
+		}
+	}
+	return false;
+}
+
 function copyDir(source, destination) {
 	if (!fs.existsSync(source)) return;
 	fs.mkdirSync(destination, { recursive: true });
@@ -186,7 +199,7 @@ async function collectTemplatePlugin(extensionsDir, packages, name, templateId, 
 
 async function assemble() {
 	const dist = path.join(ROOT, 'dist');
-	if (!fs.existsSync(path.join(dist, 'Dist', 'Script', 'runtime.js'))) {
+	if (!fs.existsSync(path.join(dist, 'Script', 'runtime.js'))) {
 		throw new Error('template runtime is not built; run "vite build" first');
 	}
 	const assembleDir = path.join(ROOT, 'out', target.resource);
@@ -268,7 +281,7 @@ async function assemble() {
 	);
 	process.stdout.write(`assembled: ${target.resource} -> ${assembleDir}` + '\n');
 
-	if (compile) {
+	if (compile && hasTypeScriptSources(assembleDir)) {
 		const require = createRequire(import.meta.url);
 		const tsc = require.resolve('typescript/bin/tsc');
 		const result = spawnSync(

@@ -2,7 +2,6 @@ import { Editor } from '@app/services/project/editor.ts';
 import { getLogMessageBridge } from '@app/composables/log-message-bridge';
 
 import { YamiIpc } from '@app/services/ipc/bridge.ts';
-import { CHANNELS } from '@app/services/ipc/channels.ts';
 
 interface LogShape {
 	devmode: boolean;
@@ -15,7 +14,6 @@ interface LogShape {
 	warn: ((message: string, ...args: unknown[]) => void) | null;
 	catchError: ((...args: unknown[]) => void) | null;
 	catchRejection: ((...args: unknown[]) => void) | null;
-	tscLog: ((...args: unknown[]) => void) | null;
 	log: ((message: string) => void) | null;
 	error: ((message: string) => void) | null;
 	open: ((...args: unknown[]) => void) | null;
@@ -38,7 +36,6 @@ const log: Omit<LogShape, 'list'> = {
 	warn: null as ((message: string, ...args: unknown[]) => void) | null,
 	catchError: null as ((...args: unknown[]) => void) | null,
 	catchRejection: null as ((...args: unknown[]) => void) | null,
-	tscLog: null as ((...args: unknown[]) => void) | null,
 	log: null as ((message: string) => void) | null,
 	error: null as ((message: string) => void) | null,
 	open: null as ((...args: unknown[]) => void) | null,
@@ -59,7 +56,6 @@ Log.initialize = function () {
 
 	window.addEventListener('error', this.catchError!);
 	window.addEventListener('unhandledrejection', this.catchRejection!);
-	YamiIpc.events.on(CHANNELS.send.tscLog, this.tscLog!);
 };
 
 Log.throw = function (error: unknown) {
@@ -132,37 +128,6 @@ Log.catchRejection = function (event: unknown) {
 
 Log.openVSCode = function (file: string, line: number, column: number) {
 	YamiIpc.send.openVscode(file, line, column);
-};
-
-Log.tscLog = function (_event: unknown, tscMessage: unknown) {
-	let duration = 6;
-	let message = (tscMessage as string).replace('[2J[3J[H', '').trim();
-	if (message.includes('Starting')) {
-		Log.clear!();
-		duration = 6;
-	} else if (message.includes('Found 0 errors')) {
-		duration = 6;
-	} else if (message.includes('error TS')) {
-		message = message.replace(
-			/^([^\s]+\.ts)\((\d+),(\d+)\)/gm,
-			(_match: string, path: string, line: string, column: string) => {
-				const index = path.lastIndexOf('/');
-				if (index !== -1) {
-					path = `${path.slice(0, index + 1)}<span class="log-strong">${path.slice(index + 1)}</span>`;
-				}
-				return `<span class="log-path">${path}</span>(<span class="log-num">${line}</span>,<span class="log-num">${column}</span>)`;
-			}
-		);
-		message = message.replace(/(error TS\d+)/g, '<span class="log-weak">$1</span>');
-		duration = Infinity;
-	} else if (message.includes('Watching for file changes')) {
-		duration = Infinity;
-	}
-	Log.print!({
-		type: 'log',
-		message: message,
-		duration: duration
-	});
 };
 
 import { getLogStore } from '@app/stores/log';

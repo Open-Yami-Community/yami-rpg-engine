@@ -283,23 +283,6 @@
 				}
 			}
 		},
-		"config-script-summary": {
-			"content": "Script"
-		},
-		"config-script-autoCompile": {
-			"label": "Auto Compile",
-			"tip": "Enable or disable automatic compilation of script files in the background.",
-			"options": {
-				"true": {
-					"name": "Enable",
-					"tip": "Watch TypeScript files in the project and automatically compile them into JavaScript."
-				},
-				"false": {
-					"name": "Disable",
-					"tip": "Disable automatic compilation and use the code editor's compilation feature instead."
-				}
-			}
-		},
 		"config-save-summary": {
 			"content": "Save"
 		},

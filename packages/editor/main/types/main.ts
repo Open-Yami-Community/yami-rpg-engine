@@ -14,8 +14,7 @@ export type {
 	ToExcelBody,
 	DirLocation,
 	WriteFileCheck,
-	TscFileCode,
-	StartTscProjectDir
+	TscFileCode
 } from '../../src/services/ipc/channels.ts';
 
 export interface BrowserWindowExtension {

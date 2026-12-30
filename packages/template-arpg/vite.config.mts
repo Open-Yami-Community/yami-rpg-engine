@@ -278,10 +278,21 @@ function templateSkeletonPlugin(): Plugin {
 			const dist = resolve(ROOT, 'dist');
 			const scriptDir = resolve(dist, 'Script');
 			fs.mkdirSync(scriptDir, { recursive: true });
-			fs.copyFileSync(resolve(ROOT, 'src', 'yami.ts'), resolve(scriptDir, 'yami.ts'));
+			const yamiSource = fs.readFileSync(resolve(ROOT, 'src', 'yami.ts'), 'utf8');
+			fs.writeFileSync(
+				resolve(scriptDir, 'yami.js'),
+				ts.transpileModule(yamiSource, {
+					compilerOptions: {
+						target: ts.ScriptTarget.ES2022,
+						module: ts.ModuleKind.ESNext
+					}
+				}).outputText
+			);
 			const declarations = createRuntimeDeclarations();
-			fs.writeFileSync(resolve(scriptDir, 'runtime.d.ts'), declarations.ambient);
-			fs.writeFileSync(resolve(dist, 'index.d.ts'), declarations.module);
+			const typesDir = resolve(ROOT, 'build', 'types');
+			fs.mkdirSync(typesDir, { recursive: true });
+			fs.writeFileSync(resolve(typesDir, 'runtime.d.ts'), declarations.ambient);
+			fs.writeFileSync(resolve(typesDir, 'index.d.ts'), declarations.module);
 			fs.copyFileSync(resolve(ROOT, 'index.html'), resolve(dist, 'index.html'));
 		}
 	};
@@ -303,7 +314,7 @@ export default defineConfig({
 			external: ['electron', 'fs', 'fs/promises', 'path', 'os'],
 			output: {
 				format: 'es',
-				entryFileNames: 'Dist/Script/runtime.js'
+				entryFileNames: 'Script/runtime.js'
 			}
 		}
 	}

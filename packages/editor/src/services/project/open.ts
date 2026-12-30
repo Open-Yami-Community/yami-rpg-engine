@@ -15,13 +15,13 @@ import { showBootProgress } from '@app/main/boot-progress';
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
 import { Updater } from '@app/services/updater/updater.ts';
+import { compileProjectScripts } from './compile-scripts.ts';
 
 const loadCluster = () => import('@app/tools/window-cluster');
 const Animation = getLazyWindow('animation', () => loadCluster().then((m) => m.Animation));
 const File = getLazyWindow('file', () => loadCluster().then((m) => m.File));
 const Layout = getLazyWindow('layout', () => loadCluster().then((m) => m.Layout));
 const Printer = getLazyWindow('printer', () => loadCluster().then((m) => m.Printer));
-const Project = getLazyWindow('project', () => loadCluster().then((m) => m.Project));
 
 async function open(this: typeof Editor, path: string, agreed = false) {
 	path = Path.slash!(path ?? this.config!.project);
@@ -189,9 +189,7 @@ async function open(this: typeof Editor, path: string, agreed = false) {
 
 	this.switchHotkey!(true);
 
-	if (Data.config.script.autoCompile) {
-		Project.startTSC();
-	}
+	void compileProjectScripts();
 
 	Editor.hooks.onTitleChanged();
 

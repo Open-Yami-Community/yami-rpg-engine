@@ -30,6 +30,7 @@ import {
 	saveProjectExtensions,
 	syncProjectRuntimePlugins
 } from '@app/plugins/project-extensions';
+import { compileProjectScripts } from '@app/services/project/compile-scripts.ts';
 
 /** 弹窗警告文案：窗口自己渲染，单例经桥写（不再按 id 摸元素）。 */
 const setWarning = (text: string): void => {
@@ -266,6 +267,9 @@ Deployment.readFileList = async function (this: typeof Deployment, platform: Dep
 	if (!tsOutDir) {
 		throw new Error('Unable to get "outDir" from "tsconfig.json".');
 	}
+	const runtimeScriptDir = FS.existsSync!(File.path!('Script/runtime.js'))
+		? 'Script'
+		: `${tsOutDir}Script`;
 	let fileList: DeploymentFileItem[] = [];
 	switch (platform) {
 		case 'windows-x64':
@@ -298,7 +302,7 @@ Deployment.readFileList = async function (this: typeof Deployment, platform: Dep
 		},
 		{
 			folder: true,
-			path: `${tsOutDir}Script`
+			path: runtimeScriptDir
 		}
 	);
 	const fileIdMap = Data.createReferencedFileIDMap!();
@@ -412,7 +416,10 @@ Deployment.readFileList = async function (this: typeof Deployment, platform: Dep
 		if (!FS.existsSync!(File.path!(relativePath))) continue;
 		fileList.push({ srcPath: File.path!(relativePath), newPath: relativePath });
 	}
-	fileList.push({ path: `${tsOutDir}Script/yami.js` }, { path: `${tsOutDir}Script/runtime.js` });
+	fileList.push(
+		{ path: `${runtimeScriptDir}/yami.js` },
+		{ path: `${runtimeScriptDir}/runtime.js` }
+	);
 	const tsExtname = /\.ts$/;
 
 	for (let { guid, path, parameters } of Data.manifest.script) {
@@ -484,89 +491,94 @@ Deployment.copyFilesTo = function (this: typeof Deployment, dirPath: string) {
 	};
 	Window.openWith!('copyProgress', resetProgress);
 	const { extnameToTypeMap } = FolderItem;
-	return this.readFileList!(platform).then((list: DeploymentFileItem[]) => {
-		let total = 0;
-		let count = 0;
-		let info = '';
-		const dPath = `${dirPath}/`;
-		const promises: Promise<unknown>[] = [];
-		const length = list.length;
-		for (let i = 0; i < length; i++) {
-			const item = list[i];
-			const srcPath: string = item.srcPath ?? File.path!(item.path!);
-			const newPath: string = item.newPath ?? item.path!;
-			const gamedir = item.shell ? '' : this.gamedir;
-			const dstPath = dPath + gamedir + newPath;
-			switch (item.folder) {
-				case true:
-					FS.mkdirSync!(dstPath, { recursive: true });
-					continue;
-				default:
-					if (item.data) {
-						const json = JSON.stringify(item.data);
-						promises.push(
-							FSP.writeFile!(dstPath, json).then(() => {
-								count++;
-								info = newPath;
-							})
-						);
-					} else {
-						switch (
-							(extnameToTypeMap as Record<string, string>)[
-								Path.extname!(srcPath).toLowerCase()
-							]
-						) {
-							case 'image':
-								if (item.encrypt === false) {
-									break;
-								}
-								promises.push(
-									(async () => {
-										const buffer = await FSP.readFile!(srcPath);
-										await FSP.writeFile!(dstPath, Codec.encodeFile!(buffer));
-										count++;
-										info = newPath;
-									})()
-								);
-								continue;
-							case 'script':
-								if (this.compress && !srcPath.includes!('.min.')) {
+	return compileProjectScripts()
+		.then(() => this.readFileList!(platform))
+		.then((list: DeploymentFileItem[]) => {
+			let total = 0;
+			let count = 0;
+			let info = '';
+			const dPath = `${dirPath}/`;
+			const promises: Promise<unknown>[] = [];
+			const length = list.length;
+			for (let i = 0; i < length; i++) {
+				const item = list[i];
+				const srcPath: string = item.srcPath ?? File.path!(item.path!);
+				const newPath: string = item.newPath ?? item.path!;
+				const gamedir = item.shell ? '' : this.gamedir;
+				const dstPath = dPath + gamedir + newPath;
+				switch (item.folder) {
+					case true:
+						FS.mkdirSync!(dstPath, { recursive: true });
+						continue;
+					default:
+						if (item.data) {
+							const json = JSON.stringify(item.data);
+							promises.push(
+								FSP.writeFile!(dstPath, json).then(() => {
+									count++;
+									info = newPath;
+								})
+							);
+						} else {
+							switch (
+								(extnameToTypeMap as Record<string, string>)[
+									Path.extname!(srcPath).toLowerCase()
+								]
+							) {
+								case 'image':
+									if (item.encrypt === false) {
+										break;
+									}
 									promises.push(
-										this.compressJavaScript!(srcPath, dstPath).then(() => {
+										(async () => {
+											const buffer = await FSP.readFile!(srcPath);
+											await FSP.writeFile!(
+												dstPath,
+												Codec.encodeFile!(buffer)
+											);
 											count++;
 											info = newPath;
-										})
+										})()
 									);
-								} else {
-									promises.push(
-										FSP.copyFile!(srcPath, dstPath).then(() => {
-											count++;
-											info = newPath;
-										})
-									);
-								}
-								continue;
+									continue;
+								case 'script':
+									if (this.compress && !srcPath.includes!('.min.')) {
+										promises.push(
+											this.compressJavaScript!(srcPath, dstPath).then(() => {
+												count++;
+												info = newPath;
+											})
+										);
+									} else {
+										promises.push(
+											FSP.copyFile!(srcPath, dstPath).then(() => {
+												count++;
+												info = newPath;
+											})
+										);
+									}
+									continue;
+							}
+							promises.push(
+								FSP.copyFile!(srcPath, dstPath).then(() => {
+									count++;
+									info = newPath;
+								})
+							);
 						}
-						promises.push(
-							FSP.copyFile!(srcPath, dstPath).then(() => {
-								count++;
-								info = newPath;
-							})
-						);
-					}
-					total++;
-					continue;
+						total++;
+						continue;
+				}
 			}
-		}
-		this.timer = new Timer({
-			duration: Infinity,
-			update: () => {
-				const percent = Math.round((count / total) * 100);
-				getCopyProgressBridge()?.update(percent, info);
-			}
-		}).add();
-		return Promise.all(promises);
-	});
+			this.timer = new Timer({
+				duration: Infinity,
+				update: () => {
+					const percent = Math.round((count / total) * 100);
+					getCopyProgressBridge()?.update(percent, info);
+				}
+			}).add();
+			return Promise.all(promises);
+		});
 };
 
 Deployment.compressJavaScript = function (

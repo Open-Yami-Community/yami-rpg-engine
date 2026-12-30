@@ -36,6 +36,8 @@ const invoke: YamiInvokeApi = {
 		ipcRenderer.invoke(CHANNELS.invoke.buildApk, config),
 	stopBuildApk: () => ipcRenderer.invoke(CHANNELS.invoke.stopBuildApk),
 	tscFile: (code: string) => ipcRenderer.invoke(CHANNELS.invoke.tscFile, code),
+	compileProject: (projectDir: string) =>
+		ipcRenderer.invoke(CHANNELS.invoke.compileProject, projectDir),
 	validateJavaScript: (code: string) =>
 		ipcRenderer.invoke(CHANNELS.invoke.validateJavaScript, code),
 	minifyJavaScript: (code: string) => ipcRenderer.invoke(CHANNELS.invoke.minifyJavaScript, code),
@@ -99,8 +101,6 @@ const send: YamiSendApi = {
 		ipcRenderer.send(CHANNELS.on.setDevicePixelRatio, ratio),
 	openDevTools: () => ipcRenderer.send(CHANNELS.on.openDevTools),
 	setDisplayMode: (display: DisplayMode) => ipcRenderer.send(CHANNELS.on.setDisplayMode, display),
-	startTsc: (projectDir: string) => ipcRenderer.send(CHANNELS.on.startTsc, projectDir),
-	stopTsc: () => ipcRenderer.send(CHANNELS.on.stopTsc),
 	addCommandLineSwitch: (name: string, value?: string) =>
 		ipcRenderer.send(CHANNELS.on.addCommandLineSwitch, name, value),
 	removeCommandLineSwitch: (name: string) =>

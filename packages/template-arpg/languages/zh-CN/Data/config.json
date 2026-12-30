@@ -80,9 +80,6 @@
     "textureMagFilter": "nearest",
     "textureMinFilter": "linear"
   },
-  "script": {
-    "autoCompile": true
-  },
   "save": {
     "location": "local",
     "subdir": "99a4069cae2ce166"

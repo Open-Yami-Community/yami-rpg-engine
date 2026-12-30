@@ -3,14 +3,12 @@ import { getProjectSettingsControl } from '@app/composables/project-settings-con
 import type { ControlApi } from '@app/composables/control-refs';
 import { onToolWindowMounted } from '@app/tools/tool-window-host';
 import { getLanguage } from '@app/composables/language-window-bridge';
-import { YamiIpc } from '@app/services/ipc/bridge.ts';
 import { getSelectorInstance } from '@app/stores/selector.ts';
 import { getWindowStore } from '@app/stores/window';
 import { removeTextTags, parseFileName } from '@app/composables/useCommandParse.ts';
 import { Data } from '@app/data/data-object.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { Inspector } from '@app/inspector/inspector.ts';
-import { Log } from '@app/log/log-window.ts';
 import { Title } from '@app/title/title-bar.ts';
 import { getLoadedLocaleData, getYamiI18n } from '@app/i18n';
 
@@ -31,7 +29,7 @@ import '@app/utils/object';
 import { getProjectStore } from '@app/stores/project';
 import { watch } from 'vue';
 import { clone as deepClone } from '@app/utils/object';
-import { emitCustom, onCustomEvent } from '@app/events/custom-events';
+import { emitCustom } from '@app/events/custom-events';
 
 type ImportedFonts = {
 	fontId: string | null;
@@ -129,9 +127,6 @@ export interface ProjectSettingsForm {
 		textureMagFilter: string;
 		textureMinFilter: string;
 	};
-	script: {
-		autoCompile: boolean;
-	};
 	save: {
 		location: string;
 		subdir: string;
@@ -147,19 +142,13 @@ export interface ProjectSettingsForm {
 interface ProjectSettingsWindow {
 	form: ProjectSettingsForm;
 	changed: boolean;
-	tscStarted: boolean;
 	importedFonts: ImportedFonts;
 	languages: LanguagesInterface;
 	initialize: () => void;
 	open: () => void;
-	startTSC: () => void;
-	stopTSC: () => void;
 	windowClose: (event: Event) => void;
 	windowClosed: (event: Event) => void;
 	setChanged: (value: boolean) => void;
-	projectChange: (
-		event: Event & { key?: string; last: { script: { autoCompile?: boolean } } }
-	) => void;
 	dataChange: (event: Event) => void;
 	paramInput: (event: Event) => void;
 	confirm: (event?: Event) => void;
@@ -244,12 +233,6 @@ const form: ProjectSettingsForm = {
 	set webgl(value: ProjectSettingsForm['webgl']) {
 		getWindowFormsStore().projectSettingsForm.webgl = value;
 	},
-	get script(): ProjectSettingsForm['script'] {
-		return getWindowFormsStore().projectSettingsForm.script;
-	},
-	set script(value: ProjectSettingsForm['script']) {
-		getWindowFormsStore().projectSettingsForm.script = value;
-	},
 	get save(): ProjectSettingsForm['save'] {
 		return getWindowFormsStore().projectSettingsForm.save;
 	},
@@ -276,7 +259,6 @@ const form: ProjectSettingsForm = {
 	}
 };
 let changed = false;
-let tscStarted = false;
 let languageList: { inserting?: boolean } = {};
 let formWatchReady = false;
 let suppressChanges = false;
@@ -351,11 +333,6 @@ function initialize(): void {
 		{ name: 'Linear', value: 'linear' }
 	]);
 
-	control('config-script-autoCompile')?.loadItems?.([
-		{ name: 'Enabled', value: true },
-		{ name: 'Disabled', value: false }
-	]);
-
 	control('config-save-location')?.loadItems?.([
 		{ name: 'App Data', value: 'app-data' },
 		{ name: 'Documents', value: 'documents' },
@@ -375,8 +352,6 @@ function initialize(): void {
 		{ name: 'Always', value: 'always' },
 		{ name: 'Only on Deployment', value: 'deployed' }
 	]);
-
-	onCustomEvent('datachange', projectChange as EventListener);
 }
 
 function open(): void {
@@ -401,21 +376,6 @@ function open(): void {
 		write(control('config-virtualAxis-right'), current.virtualAxis.right);
 	});
 	suppressChanges = false;
-}
-
-function startTSC(): void {
-	if (!tscStarted) {
-		tscStarted = true;
-		YamiIpc.send.startTsc(File.root);
-	}
-}
-
-function stopTSC(): void {
-	if (tscStarted) {
-		tscStarted = false;
-		YamiIpc.send.stopTsc();
-		Log.clear!();
-	}
 }
 
 function windowClose(event: Event): void {
@@ -450,22 +410,6 @@ function windowClosed(_event: Event): void {
 
 function setChanged(value: boolean): void {
 	changed = value;
-}
-
-function projectChange(
-	event: Event & { key?: string; last: { script: { autoCompile?: boolean } } }
-): void {
-	if (event.key === 'config') {
-		const last = event.last.script;
-		const current = Data.config.script;
-		if (current.autoCompile !== last.autoCompile) {
-			if (current.autoCompile) {
-				startTSC();
-			} else {
-				stopTSC();
-			}
-		}
-	}
 }
 
 function dataChange(_event: Event): void {
@@ -615,19 +559,13 @@ export function useProjectSettingsWindow(): ProjectSettingsWindow {
 		get changed() {
 			return changed;
 		},
-		get tscStarted() {
-			return tscStarted;
-		},
 		importedFonts,
 		languages,
 		initialize,
 		open,
-		startTSC,
-		stopTSC,
 		windowClose,
 		windowClosed,
 		setChanged,
-		projectChange,
 		dataChange,
 		paramInput,
 		confirm

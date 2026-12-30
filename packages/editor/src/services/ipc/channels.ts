@@ -12,6 +12,7 @@ export const CHANNELS = {
 		buildApk: 'build-apk',
 		stopBuildApk: 'stop-build-apk',
 		tscFile: 'tsc-file',
+		compileProject: 'compile-project',
 		validateJavaScript: 'validate-javascript',
 		minifyJavaScript: 'minify-javascript',
 		updateMaxMinIcon: 'update-max-min-icon',
@@ -40,8 +41,6 @@ export const CHANNELS = {
 		clipboardWrite: 'clipboard-write',
 		clipboardWriteText: 'clipboard-write-text',
 		isBuildingApk: 'isBuilding-apk',
-		startTsc: 'start-tsc',
-		stopTsc: 'stop-tsc',
 		minimizeWindow: 'minimize-window',
 		maximizeWindow: 'maximize-window',
 		closeWindow: 'close-window',
@@ -68,7 +67,6 @@ export const CHANNELS = {
 		leaveFullScreen: 'leave-full-screen',
 		beforeCloseWindow: 'before-close-window',
 		apkLog: 'apk-log',
-		tscLog: 'tsc-log',
 		playerWindowClosed: 'player-window-closed',
 		resourceDownloadProgress: 'resource-download-progress',
 		updaterState: 'updater-state'
@@ -90,8 +88,6 @@ export type DirLocation = 'appData' | 'documents' | 'desktop' | 'appPath';
 export type WriteFileCheck = boolean | undefined;
 
 export type TscFileCode = string;
-
-export type StartTscProjectDir = string;
 
 export interface PluginInstallRequest {
 	path?: string;

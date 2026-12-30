@@ -22,6 +22,7 @@ export const YamiIpc: YamiBridgeApi = {
 		buildApk: (config: Record<string, unknown>) => bridge.invoke.buildApk(config),
 		stopBuildApk: () => bridge.invoke.stopBuildApk(),
 		tscFile: (code: string) => bridge.invoke.tscFile(code),
+		compileProject: (projectDir: string) => bridge.invoke.compileProject(projectDir),
 		validateJavaScript: (code: string) => bridge.invoke.validateJavaScript(code),
 		minifyJavaScript: (code: string) => bridge.invoke.minifyJavaScript(code),
 		updateMaxMinIcon: () => bridge.invoke.updateMaxMinIcon(),
@@ -73,8 +74,6 @@ export const YamiIpc: YamiBridgeApi = {
 		setDevicePixelRatio: (ratio: number) => bridge.send.setDevicePixelRatio(ratio),
 		openDevTools: () => bridge.send.openDevTools(),
 		setDisplayMode: (display: DisplayMode) => bridge.send.setDisplayMode(display),
-		startTsc: (projectDir: string) => bridge.send.startTsc(projectDir),
-		stopTsc: () => bridge.send.stopTsc(),
 		addCommandLineSwitch: (name: string, value?: string) =>
 			bridge.send.addCommandLineSwitch(name, value),
 		removeCommandLineSwitch: (name: string) => bridge.send.removeCommandLineSwitch(name)

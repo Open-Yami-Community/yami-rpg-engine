@@ -738,7 +738,7 @@ let Data = new class DataManager {
     const scripts: HashMap<ScriptWrap> = this.scripts = {}
     // 动态导入所有脚本文件
     for (const meta of this.manifest.script) {
-      const promise = import(`../../${meta.path}`) as LoadingScriptPromise
+      const promise = import(`../${meta.path}`) as LoadingScriptPromise
       promise.meta = meta
       promises.push(promise)
     }

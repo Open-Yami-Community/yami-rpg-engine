@@ -1,13 +1,9 @@
 import { app } from 'electron';
-import { CHANNELS } from '../../src/services/ipc/channels.ts';
 import fs from 'fs';
-import { fork, spawn, type ChildProcess } from 'child_process';
+import { spawn } from 'child_process';
 import path from 'path';
-import { getEditorWindow } from '../window-registry.ts';
 
 const __dirname = path.resolve(app.getAppPath(), 'dist-electron');
-
-let tscProcess: ChildProcess | null = null;
 
 export function buildTsgoExePath(exeDir: string, platform: string): string {
 	let exe = path.join(exeDir, 'tsc');
@@ -44,46 +40,6 @@ function getTsgoExePath(): string {
 		throw new Error('Executable not found: ' + exe);
 	}
 	return exe;
-}
-
-// 启动TSC
-function startTSC(projectDir: string) {
-	if (tscProcess) {
-		stopTSC(() => startTSC(projectDir));
-		return;
-	}
-	let tscExe = null;
-	try {
-		tscExe = getTsgoExePath();
-	} catch {
-		tscExe = require.resolve('typescript/lib/tsc');
-	}
-	const process = fork(tscExe, ['--watch'], {
-		stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-		cwd: projectDir
-	});
-	tscProcess = process;
-	process.stdout?.on('data', (data: Buffer | string) => {
-		const editor = getEditorWindow();
-		if (editor && !editor.isDestroyed()) editor.send(CHANNELS.send.tscLog, data.toString());
-	});
-	process.stderr?.on('data', (data: Buffer | string) => {
-		const editor = getEditorWindow();
-		if (editor && !editor.isDestroyed()) editor.send(CHANNELS.send.tscLog, data.toString());
-	});
-}
-
-// 停止TSC
-function stopTSC(callback?: () => void) {
-	if (tscProcess) {
-		tscProcess.kill();
-		tscProcess.on('close', () => {
-			tscProcess = null;
-			callback?.();
-		});
-	} else {
-		callback?.();
-	}
 }
 
 export type CompileTscFileResult = { res?: string; error?: unknown };
@@ -133,7 +89,7 @@ function compileWithTsgo(code: string): Promise<CompileTscFileResult> {
  * 与 tsgo 分支的**刻意差异**：`transpileModule` 只做语法转译、不做类型检查，
  * 因此类型错误不会在这里报出来。这是必要的取舍——`typescript@6.0.3` 并不声明
  * `@typescript/typescript-<platform>-<arch>` 这个可选依赖（`typescript@7` 才声明），
- * 所以只有 `startTSC` 单方面回退时，本函数会必抛「Executable not found」，
+ * 所以只有 `compileTscFile` 单方面回退时，本函数会必抛「Executable not found」，
  * 导致每次保存 TS 脚本都弹「编译错误」对话框。
  */
 function transpileWithTypescriptApi(ts: typeof import('typescript'), code: string): string {
@@ -181,4 +137,50 @@ export const compileTscFile = async (code: string): Promise<CompileTscFileResult
 	}
 };
 
-export { startTSC, stopTSC };
+export const compileProject = async (projectDir: string): Promise<{ error?: string }> => {
+	let tsgoExe: string | null = null;
+	try {
+		tsgoExe = getTsgoExePath();
+	} catch {
+		tsgoExe = null;
+	}
+	const args = ['-p', 'tsconfig.json', '--pretty', 'false'];
+	const child =
+		tsgoExe !== null
+			? spawn(tsgoExe, args, {
+					cwd: projectDir,
+					stdio: ['ignore', 'pipe', 'pipe']
+				})
+			: spawn(process.execPath, [require.resolve('typescript/lib/tsc'), ...args], {
+					cwd: projectDir,
+					stdio: ['ignore', 'pipe', 'pipe'],
+					env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
+				});
+
+	let output = '';
+	child.stdout?.on('data', (data: Buffer | string) => {
+		output += data.toString();
+	});
+	child.stderr?.on('data', (data: Buffer | string) => {
+		output += data.toString();
+	});
+
+	return new Promise((resolve) => {
+		let settled = false;
+		const finish = (error?: string): void => {
+			if (settled) return;
+			settled = true;
+			resolve(error ? { error } : {});
+		};
+		child.on('error', (error) => finish(error.message));
+		child.on('close', (exitCode) => {
+			if (exitCode === 0) {
+				finish();
+			} else {
+				finish(
+					output.trim() || `TypeScript compilation failed (exit code ${String(exitCode)})`
+				);
+			}
+		});
+	});
+};

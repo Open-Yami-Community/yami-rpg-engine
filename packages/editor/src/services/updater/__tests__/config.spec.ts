@@ -120,7 +120,7 @@ describe('updateConfig：老工程 config 升级链路', () => {
 			right: 'KeyD'
 		});
 		expect(config.save).toEqual({ location: 'local', subdir: 'game1' });
-		expect((config.script as { autoCompile: boolean }).autoCompile).toBe(true);
+		expect(config.script).toBeUndefined();
 		expect((config.actor as { playerTeam?: unknown }).playerTeam).toBeUndefined();
 
 		expect(legacy.events.e1.type).toBe('startup');
