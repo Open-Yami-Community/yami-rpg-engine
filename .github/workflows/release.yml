@@ -79,12 +79,6 @@ jobs:
                     - os: windows-latest
                       label: win-x64
                       script: build:winexe
-                    - os: macos-latest
-                      label: mac-x64
-                      script: build:macexe
-                    - os: macos-latest
-                      label: mac-arm64
-                      script: build:macArmexe
                     - os: ubuntu-latest
                       label: linux-x64
                       script: build:linuxexe

@@ -29,9 +29,6 @@ jobs:
                     - os: windows-latest
                       platform: win-x64
                       script: build:template
-                    - os: macos-latest
-                      platform: mac-universal
-                      script: build:template:mac
         steps:
             - uses: actions/checkout@v4
               with:
