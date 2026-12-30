@@ -152,7 +152,7 @@ const onUiScreenWheel = (event: Event) => {
 	UI?.screenWheel?.(event as WheelEvent);
 };
 
-useEventListener(() => uiNodes.pick('screen'), 'wheel', onUiScreenWheel, {
+useEventListener(() => uiNodes.pickHandle('screen')?.element() ?? null, 'wheel', onUiScreenWheel, {
 	native: { passive: false }
 });
 const onUiMarqueePointerdown = (event: PointerEvent) => {

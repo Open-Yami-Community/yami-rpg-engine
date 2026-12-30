@@ -222,9 +222,14 @@ const onSceneScreenWheel = (event: Event) => {
 	Scene?.screenWheel?.(event as WheelEvent);
 };
 
-useEventListener(() => sceneNodes.pick('screen'), 'wheel', onSceneScreenWheel, {
-	native: { passive: false }
-});
+useEventListener(
+	() => sceneNodes.pickHandle('screen')?.element() ?? null,
+	'wheel',
+	onSceneScreenWheel,
+	{
+		native: { passive: false }
+	}
+);
 const onSceneMarqueePointerdown = (event: PointerEvent) => {
 	Scene?.marqueePointerdown?.(event);
 };

@@ -156,9 +156,14 @@ const onScreenWheel = (event: Event) => {
 	Palette?.screenWheel?.(event as WheelEvent);
 };
 
-useEventListener(() => paletteNodes.pick('screen'), 'wheel', onScreenWheel, {
-	native: { passive: false }
-});
+useEventListener(
+	() => paletteNodes.pickHandle('screen')?.element() ?? null,
+	'wheel',
+	onScreenWheel,
+	{
+		native: { passive: false }
+	}
+);
 
 const onScreenBlur = (event: FocusEvent) => {
 	Palette?.screenBlur?.(event as never);

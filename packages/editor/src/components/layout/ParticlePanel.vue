@@ -130,9 +130,14 @@ const onParticleScreenWheel = (event: Event) => {
 	Particle?.screenWheel?.(event as WheelEvent);
 };
 
-useEventListener(() => particlePanelNodes.pick('screen'), 'wheel', onParticleScreenWheel, {
-	native: { passive: false }
-});
+useEventListener(
+	() => particlePanelNodes.pickHandle('screen')?.element() ?? null,
+	'wheel',
+	onParticleScreenWheel,
+	{
+		native: { passive: false }
+	}
+);
 const onParticleMarqueePointerdown = (event: PointerEvent) => {
 	Particle?.marqueePointerdown?.(event);
 };

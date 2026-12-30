@@ -172,9 +172,14 @@ const onAnimationScreenWheel = (event: Event) => {
 	Animation?.screenWheel?.(event as WheelEvent);
 };
 
-useEventListener(() => animationNodes.pick('screen'), 'wheel', onAnimationScreenWheel, {
-	native: { passive: false }
-});
+useEventListener(
+	() => animationNodes.pickHandle('screen')?.element() ?? null,
+	'wheel',
+	onAnimationScreenWheel,
+	{
+		native: { passive: false }
+	}
+);
 const onAnimationMarqueePointerdown = (event: PointerEvent) => {
 	Animation?.marqueePointerdown?.(event);
 };
