@@ -26,8 +26,8 @@ interface TooltipToken {
 
 const tooltip = getTooltipStore();
 const root = ref<HTMLElement | null>(null);
-const left = ref(0);
-const top = ref(0);
+const left = ref('0px');
+const top = ref('0px');
 
 const tokens = computed<TooltipToken[]>(() => {
 	const nodes: TooltipToken[] = [];
@@ -56,8 +56,8 @@ const updatePosition = (): void => {
 	const element = root.value;
 	if (!element) return;
 	const { width, height } = element.getBoundingClientRect();
-	left.value = Math.min(tooltip.clientX + 10, window.innerWidth - width);
-	top.value = Math.min(tooltip.clientY + 15, window.innerHeight - height);
+	left.value = `${Math.max(0, Math.min(tooltip.clientX + 10, window.innerWidth - width))}px`;
+	top.value = `${Math.max(0, Math.min(tooltip.clientY + 15, window.innerHeight - height))}px`;
 };
 
 watch(
