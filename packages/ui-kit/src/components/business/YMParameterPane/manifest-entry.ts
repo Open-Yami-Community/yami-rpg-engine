@@ -7,5 +7,5 @@ export interface ManifestEntry {
 		update(): { active: string; get(key: string | undefined): string };
 	};
 	manager: { states: Record<string, unknown> };
-	overview?: { deprecated?: string };
+	overview?: { deprecated?: string; plugin?: string };
 }

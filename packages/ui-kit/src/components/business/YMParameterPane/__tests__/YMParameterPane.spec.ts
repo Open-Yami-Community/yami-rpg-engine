@@ -99,10 +99,11 @@ const makeScriptList = (
 	return host;
 };
 
-const metaWith = (parameters: unknown[]) => ({
+const metaWith = (parameters: unknown[], overview?: Record<string, unknown>) => ({
 	parameters,
 	langMap: { update: () => new Map() },
-	manager: { states: {} }
+	manager: { states: {} },
+	overview
 });
 
 describe('YMParameterPane', () => {
@@ -279,6 +280,58 @@ describe('YMParameterPane', () => {
 		expect(save).toHaveBeenCalledWith(
 			expect.objectContaining({ type: 'script-parameter-change', key: 'a', value: 'A1' })
 		);
+	});
+
+	it('多个脚本有参数时在分组标题显示所属脚本名', async () => {
+		const wrapper = mount(YMParameterPane, {
+			props: makeProps({
+				localize: (key: string) => (key === 'parameter.param' ? 'Parameters' : key),
+				dataManifest: () => ({
+					guidMap: {
+						s1: metaWith([{ key: 'a', type: 'text-box', alias: 'alpha' }], {
+							plugin: 'Script A'
+						}),
+						s2: metaWith([{ key: 'b', type: 'number-box', alias: 'beta' }], {
+							plugin: 'Script B'
+						})
+					}
+				})
+			})
+		});
+		const vm = wrapper.vm as unknown as ParameterPaneElement;
+		vm.bind(
+			makeScriptList(
+				[
+					{ id: 's1', parameters: { a: 'A1' } },
+					{ id: 's2', parameters: { b: 2 } }
+				],
+				{ a: 'A1', b: 2 }
+			)
+		);
+		vm.update();
+		await nextTick();
+		const summaries = wrapper.findAll('.detail-summary').map((item) => item.text());
+		expect(summaries).toEqual(['Script A - Parameters', 'Script B - Parameters']);
+	});
+
+	it('单个脚本有参数时不重复脚本名', async () => {
+		const wrapper = mount(YMParameterPane, {
+			props: makeProps({
+				localize: (key: string) => (key === 'parameter.param' ? 'Parameters' : key),
+				dataManifest: () => ({
+					guidMap: {
+						s1: metaWith([{ key: 'a', type: 'text-box', alias: 'alpha' }], {
+							plugin: 'Only Script'
+						})
+					}
+				})
+			})
+		});
+		const vm = wrapper.vm as unknown as ParameterPaneElement;
+		vm.bind(makeScriptList([{ id: 's1', parameters: { a: 'A1' } }], { a: 'A1' }));
+		vm.update();
+		await nextTick();
+		expect(wrapper.find('.detail-summary').text()).toBe('Parameters');
 	});
 
 	it('clear removes rendered content', async () => {

@@ -555,9 +555,15 @@ const update = (): void => {
 	const blocks: ViewBlock[] = [];
 	const details: DetailModel[] = [];
 	const customTarget = getCustomTarget();
-	for (const script of scripts) {
-		const meta = map[script.id];
-		if (!meta) continue;
+	const scriptEntries = scripts
+		.map((script) => ({ script, meta: map[script.id] }))
+		.filter((entry): entry is { script: ScriptDef; meta: ManifestEntry } =>
+			Boolean(entry.meta)
+		);
+	const showScriptName =
+		scriptEntries.filter(({ meta }) => meta.parameters?.some((parameter) => !parameter.hidden))
+			.length > 1;
+	for (const { script, meta } of scriptEntries) {
 		self.metas.push(meta);
 		if (getPlugin()?.reconstruct(script)) {
 			changed = true;
@@ -566,6 +572,8 @@ const update = (): void => {
 		if (!paramList?.length) continue;
 		const langMap = meta.langMap.update();
 		const parameters = script.parameters;
+		const pluginKey = meta.overview?.plugin;
+		const scriptName = pluginKey ? (langMap.get(pluginKey) ?? pluginKey) : script.id;
 		if (meta.overview?.deprecated && paramList.length) {
 			blocks.push({
 				id: ++rowSeq,
@@ -576,7 +584,9 @@ const update = (): void => {
 		const { groupOrder, groupMap } = core.groupParameters(paramList);
 		for (const g of groupOrder) {
 			const isMain = g === '';
-			const summary = isMain ? getLocal('parameter.param') : (langMap.get(g) ?? g);
+			const groupSummary = isMain ? getLocal('parameter.param') : (langMap.get(g) ?? g);
+			const summary =
+				showScriptName && scriptName ? `${scriptName} - ${groupSummary}` : groupSummary;
 			const detail: DetailModel = {
 				id: ++rowSeq,
 				meta,
