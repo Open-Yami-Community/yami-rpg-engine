@@ -151,6 +151,7 @@ export const useSelectorStore = defineStore('selector', () => {
 		if (files.length === 1 && files[0].type === 'audio') {
 			Selector.audioPlayed = true;
 			audioPlayed.value = true;
+			if (!AudioManager.player) AudioManager.initialize?.();
 			AudioManager.player?.stop?.();
 			const path = files[0].path;
 			if (path) AudioManager.player?.play?.(path);

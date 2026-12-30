@@ -128,13 +128,6 @@ Editor.initialize = async function (this: typeof Editor) {
 			markBoot('workspace-auto-activated');
 		}
 
-		const initAudio = () => initSingleton('AudioManager', cluster.AudioManager);
-		if (typeof requestIdleCallback === 'function') {
-			requestIdleCallback(initAudio, { timeout: 2000 });
-		} else {
-			setTimeout(initAudio, 0);
-		}
-
 		void Promise.resolve()
 			.then(async () => {
 				await Promise.race([

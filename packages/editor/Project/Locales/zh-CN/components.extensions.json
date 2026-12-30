@@ -87,6 +87,10 @@
 			"runtime-registry-plugins": "模板运行时插件",
 			"runtime-commands": "模板指令",
 			"runtime-scripts": "模板脚本",
+			"runtime-script-role-scene": "场景脚本",
+			"runtime-script-role-ui": "界面脚本",
+			"runtime-scripts-filtered": "仅显示当前模板中符合角色筛选的脚本扩展。",
+			"runtime-scripts-empty": "当前模板没有匹配的脚本扩展。",
 			"runtime-systems": "运行时系统",
 			"runtime-run": "运行",
 			"runtime-running": "运行中…"

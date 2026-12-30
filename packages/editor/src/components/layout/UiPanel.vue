@@ -101,7 +101,6 @@
 				@keydown="onUiScreenKeydown"
 				@blur="onUiScreenBlur"
 				@userscroll="onUiScreenUserscroll"
-				@wheel="onUiScreenWheel"
 			>
 				<MarqueeArea
 					id="ui-marquee"
@@ -121,6 +120,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { uiNodes } from '@app/composables/ui-nodes';
 import { clearUiNode, setUiNode } from '@app/composables/ui-nodes';
+import { useEventListener } from '@app/composables/useEventListener';
 import { UIEngine } from '@app/engine/ui/ui-engine.ts';
 import SliderBox from '@app/components/common/SliderBox.vue';
 import MarqueeArea from '@app/components/common/MarqueeArea.vue';
@@ -148,9 +148,13 @@ const onUiZoomFocus = () => {
 const onUiScreenKeydown = (event: KeyboardEvent) => {
 	UI?.screenKeydown?.(event);
 };
-const onUiScreenWheel = (event: WheelEvent) => {
-	UI?.screenWheel?.(event);
+const onUiScreenWheel = (event: Event) => {
+	UI?.screenWheel?.(event as WheelEvent);
 };
+
+useEventListener(() => uiNodes.pick('screen'), 'wheel', onUiScreenWheel, {
+	native: { passive: false }
+});
 const onUiMarqueePointerdown = (event: PointerEvent) => {
 	UI?.marqueePointerdown?.(event);
 };

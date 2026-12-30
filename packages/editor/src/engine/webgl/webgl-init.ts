@@ -59,6 +59,18 @@ const initializeCanvas = (canvas: HTMLCanvasElement): void => {
 		console.error('[webgl] 无法创建 WebGL 上下文，渲染功能不可用');
 		return;
 	}
+
+	const nativeClear = GL.clear.bind(GL);
+	GL.clear = (mask: number) => {
+		const gl = GL;
+		if (gl.binding == null) {
+			if (gl.drawingBufferWidth === 0 || gl.drawingBufferHeight === 0) return;
+		} else if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+			return;
+		}
+		nativeClear(mask);
+	};
+
 	if (!webgl2) {
 		GL.getExtension('OES_element_index_uint');
 

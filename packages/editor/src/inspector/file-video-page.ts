@@ -87,7 +87,7 @@ import { Inspector } from '@app/inspector/inspector.ts';
 
 	FileVideo.play = function (this: typeof FileVideo) {
 		if (this.target !== null) {
-			AudioManager.player!.stop();
+			AudioManager.player?.stop();
 			const video = this.video!;
 			if (video.paused) {
 				void video.play();

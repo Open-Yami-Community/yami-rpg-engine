@@ -104,15 +104,23 @@
 			<pre v-if="commandOutput" class="runtime-command-output">{{ commandOutput }}</pre>
 		</template>
 
-		<template v-if="runtimeScripts.length > 0">
+		<template v-if="runtimeScripts.length > 0 || scriptRole">
 			<div class="runtime-section-title">
 				{{ t('components.extensions.runtime-scripts') }}
+				<template v-if="scriptRole"> · {{ scriptRoleLabel(scriptRole) }} </template>
 			</div>
-			<ul class="runtime-system-list">
+			<p v-if="scriptRole && runtimeScripts.length > 0" class="runtime-hint">
+				{{ t('components.extensions.runtime-scripts-filtered') }}
+			</p>
+			<p v-if="runtimeScripts.length === 0" class="runtime-hint">
+				{{ t('components.extensions.runtime-scripts-empty') }}
+			</p>
+			<ul v-else class="runtime-system-list">
 				<li v-for="script in runtimeScripts" :key="script.id" class="runtime-system-row">
 					<span class="runtime-plugin-title">{{ script.title ?? script.id }}</span>
 					<span class="runtime-plugin-meta">
-						{{ script.role ?? 'script' }} · {{ script.id }}
+						{{ script.role ? scriptRoleLabel(script.role) : 'script' }} ·
+						{{ script.id }}
 					</span>
 				</li>
 			</ul>
@@ -163,8 +171,8 @@ import {
 	type RuntimeFieldDescriptor
 } from '@app/plugins/runtime-plugin-adapter';
 
-const props = defineProps<{ pluginId?: string }>();
-const { t } = useI18n();
+const props = defineProps<{ pluginId?: string; scriptRole?: string }>();
+const { t, te } = useI18n();
 const runtimePlugins = computed(() => {
 	const pluginId = props.pluginId ?? '';
 	return activeRuntimePlugins().filter((plugin) => !pluginId || plugin.pluginId === pluginId);
@@ -196,8 +204,14 @@ const commandEntries = computed(() => {
 });
 const runtimeScripts = computed(() => {
 	const pluginId = props.pluginId ?? '';
-	return activeRuntimeScripts().filter((script) => !pluginId || script.pluginId === pluginId);
+	const role = props.scriptRole || undefined;
+	return activeRuntimeScripts(role).filter((script) => !pluginId || script.pluginId === pluginId);
 });
+
+function scriptRoleLabel(role: string): string {
+	const key = `components.extensions.runtime-script-role-${role}`;
+	return te(key) ? t(key) : role;
+}
 const runtimeSystems = computed(() => {
 	const pluginId = props.pluginId ?? '';
 	return runtimeRegistryState.systems.filter(

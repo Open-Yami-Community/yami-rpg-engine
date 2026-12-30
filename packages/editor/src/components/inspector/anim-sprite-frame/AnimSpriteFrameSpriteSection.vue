@@ -29,7 +29,6 @@
 					tabindex="-1"
 					@keydown="onScreenKeydown"
 					@userscroll="onScreenUserscroll"
-					@wheel="onScreenWheel"
 				>
 					<MarqueeArea
 						id="sprite-marquee"
@@ -46,6 +45,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { spriteNodes, type SpriteNodeKey } from '@app/composables/sprite-nodes';
+import { useEventListener } from '@app/composables/useEventListener';
 import { Sprite } from '@app/engine/sprite/sprite.ts';
 import MarqueeArea from '@app/components/common/MarqueeArea.vue';
 import DetailBox from '@app/components/common/DetailBox.vue';
@@ -63,8 +63,8 @@ const onZoomFocus = (event: FocusEvent) => {
 const onScreenKeydown = (event: KeyboardEvent) => {
 	Sprite?.screenKeydown?.(event);
 };
-const onScreenWheel = (event: WheelEvent) => {
-	Sprite?.screenWheel?.(event);
+const onScreenWheel = (event: Event) => {
+	Sprite?.screenWheel?.(event as WheelEvent);
 };
 const onMarqueePointerdown = (event: PointerEvent) => {
 	Sprite?.marqueePointerdown?.(event);
@@ -83,8 +83,10 @@ const zoomRef = ref<{ root?: HTMLElement } | null>(null);
 const bodyRef = ref<HTMLElement | null>(null);
 const frameRef = ref<HTMLElement | null>(null);
 const canvasRef = ref<HTMLElement | null>(null);
-const screenRef = ref<{ root?: HTMLElement } | null>(null);
+const screenRef = ref<HTMLElement | null>(null);
 const marqueeRef = ref<{ root?: HTMLElement } | null>(null);
+
+useEventListener(screenRef, 'wheel', onScreenWheel, { native: { passive: false } });
 
 const rootsOf = (): Array<[SpriteNodeKey, unknown]> => [
 	['spriteDetail', spriteDetailRef.value],

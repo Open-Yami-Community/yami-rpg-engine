@@ -166,7 +166,6 @@
 				@dragleave="onSceneScreenDragleave"
 				@dragover="onSceneScreenDragover"
 				@drop="onSceneScreenDrop"
-				@wheel="onSceneScreenWheel"
 			>
 				<MarqueeArea
 					id="scene-marquee"
@@ -188,6 +187,7 @@ onUnmounted(dispose);
 import { onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { sceneNodes } from '@app/composables/scene-nodes';
+import { useEventListener } from '@app/composables/useEventListener';
 import SliderBox from '@app/components/common/SliderBox.vue';
 import MarqueeArea from '@app/components/common/MarqueeArea.vue';
 import { getLazyWindow } from '@app/tools/window-registry';
@@ -218,9 +218,13 @@ const onSceneZoomFocus = () => {
 const onSceneScreenKeydown = (event: KeyboardEvent) => {
 	Scene?.screenKeydown?.(event);
 };
-const onSceneScreenWheel = (event: WheelEvent) => {
-	Scene?.screenWheel?.(event);
+const onSceneScreenWheel = (event: Event) => {
+	Scene?.screenWheel?.(event as WheelEvent);
 };
+
+useEventListener(() => sceneNodes.pick('screen'), 'wheel', onSceneScreenWheel, {
+	native: { passive: false }
+});
 const onSceneMarqueePointerdown = (event: PointerEvent) => {
 	Scene?.marqueePointerdown?.(event);
 };

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
+import { useEventListener } from '@ui-kit/composables/useEventListener';
 
 interface Props {
 	id?: string;
@@ -84,6 +85,10 @@ const onWheel = (event: WheelEvent): void => {
 	}
 };
 
+useEventListener(inputEl, 'wheel', (event) => onWheel(event as WheelEvent), {
+	native: { passive: false }
+});
+
 watch(
 	() => props.modelValue,
 	(val) => write(val)
@@ -121,7 +126,6 @@ defineExpose({ root, bar, filler, input: inputEl, read, write, updateFiller });
 			@input="onInput"
 			@focus="emit('focus', $event)"
 			@blur="emit('blur', $event)"
-			@wheel="onWheel"
 		/>
 	</div>
 </template>

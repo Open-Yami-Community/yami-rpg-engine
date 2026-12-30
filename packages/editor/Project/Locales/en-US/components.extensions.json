@@ -87,6 +87,10 @@
 			"runtime-registry-plugins": "Template runtime plugins",
 			"runtime-commands": "Template commands",
 			"runtime-scripts": "Template scripts",
+			"runtime-script-role-scene": "Scene script",
+			"runtime-script-role-ui": "UI script",
+			"runtime-scripts-filtered": "Showing only script extensions matching the selected role for this template.",
+			"runtime-scripts-empty": "No matching script extensions for this template.",
 			"runtime-systems": "Runtime systems",
 			"runtime-run": "Run",
 			"runtime-running": "Running…"

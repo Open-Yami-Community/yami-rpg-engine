@@ -733,7 +733,8 @@ Animation.updateSoundContexts = function (this: typeof Animation) {
 			if (frame && frame.start === index && context.version !== index) {
 				context.version = index;
 				if (frame.sound) {
-					AudioManager.se!.play(frame.sound, frame.volume);
+					if (!AudioManager.se) AudioManager.initialize?.();
+					AudioManager.se?.play(frame.sound, frame.volume);
 				}
 			}
 		}

@@ -23,6 +23,15 @@ afterEach(() => {
 });
 
 describe('Inspector.refresh', () => {
+	it('动画声音与骨骼图层处理器在 inspector 初始化前完成注册', async () => {
+		await vi.importActual('@app/inspector/animation-sound-layer-page.ts');
+		await vi.importActual('@app/inspector/animation-sound-frame-page.ts');
+		await vi.importActual('@app/inspector/animation-bone-layer-page.ts');
+		expect(typeof Inspector.animSoundLayer?.initialize).toBe('function');
+		expect(typeof Inspector.animSoundFrame?.initialize).toBe('function');
+		expect(typeof Inspector.animJointLayer?.create).toBe('function');
+	});
+
 	it('重置页面 target 后重新打开', () => {
 		Inspector.type = 'probe';
 		Inspector.meta = meta;

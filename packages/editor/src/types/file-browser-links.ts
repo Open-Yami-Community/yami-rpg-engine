@@ -59,6 +59,7 @@ export interface FileBrowserBodyHandle {
 	updateContentSize?(): void;
 	updateFiles?(): void;
 	getDirName?(): string;
+	createFolder?(): void;
 	rename?(file?: unknown): void;
 	copyFiles?(cut?: boolean): void;
 	pasteFiles?(path?: string): void;

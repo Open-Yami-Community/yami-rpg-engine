@@ -17,6 +17,15 @@ export type RuntimeContribution<T> = T & {
 
 export const runtimeTemplate = ref('');
 
+export const runtimeScriptFocus = ref<{ role?: string; nonce: number }>({ nonce: 0 });
+
+export function openRuntimeScripts(role?: string): void {
+	runtimeScriptFocus.value = {
+		role: role || undefined,
+		nonce: runtimeScriptFocus.value.nonce + 1
+	};
+}
+
 export const runtimeRegistryState = reactive({
 	plugins: [] as RuntimeContribution<RuntimePluginSchema>[],
 	commands: [] as RuntimeContribution<RuntimeCommandSchema>[],
@@ -116,8 +125,10 @@ export function activeRuntimeCommandGroups(): RuntimeContribution<RuntimeCommand
 	return runtimeRegistryState.commandGroups.filter(matchesRuntimeTemplate);
 }
 
-export function activeRuntimeScripts(): RuntimeContribution<RuntimeScriptSchema>[] {
-	return runtimeRegistryState.scripts.filter(matchesRuntimeTemplate);
+export function activeRuntimeScripts(role?: string): RuntimeContribution<RuntimeScriptSchema>[] {
+	return runtimeRegistryState.scripts.filter(
+		(entry) => matchesRuntimeTemplate(entry) && (!role || entry.role === role)
+	);
 }
 
 export function isEditorRuntimeCommand(command: { pluginKind?: string }): boolean {

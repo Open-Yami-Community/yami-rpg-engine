@@ -117,6 +117,7 @@ import { getDevicePixelContentBoxSize } from '@app/utils/css';
 			};
 			this.update!();
 
+			if (!AudioManager.player) AudioManager.initialize?.();
 			this.writeParams!(AudioManager.player!.getParams());
 
 			const audio = AudioManager.player!.audio;
@@ -174,6 +175,7 @@ import { getDevicePixelContentBoxSize } from '@app/utils/css';
 
 	FileAudio.play = function (this: typeof FileAudio) {
 		if (this.target !== null) {
+			if (!AudioManager.player) AudioManager.initialize?.();
 			const { audio } = AudioManager.player!;
 			if (audio.paused) {
 				void audio.play();
@@ -188,6 +190,7 @@ import { getDevicePixelContentBoxSize } from '@app/utils/css';
 	};
 
 	FileAudio.updateParams = function (this: typeof FileAudio, params: AudioParams) {
+		if (!AudioManager.player) AudioManager.initialize?.();
 		AudioManager.player!.setVolume(params.volume);
 		AudioManager.player!.setPan(params.pan);
 		AudioManager.player!.setReverb(params.dry, params.wet);

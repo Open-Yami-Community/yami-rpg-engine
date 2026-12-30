@@ -12,7 +12,9 @@ import {
 	activeRuntimeScripts,
 	attachRuntimeBridge,
 	executeRuntimeCommand,
+	openRuntimeScripts,
 	runtimeRegistryState,
+	runtimeScriptFocus,
 	runtimeTemplate,
 	setRuntimeTemplate
 } from '@app/plugins/runtime-bridge';
@@ -164,6 +166,10 @@ describe('template-linked runtime extensions', () => {
 			'nested-command'
 		]);
 		expect(activeRuntimeScripts().map((script) => script.id)).toEqual(['script-runtime']);
+		expect(activeRuntimeScripts('scene').map((script) => script.id)).toEqual([
+			'script-runtime'
+		]);
+		expect(activeRuntimeScripts('ui')).toEqual([]);
 		const meta = buildRuntimeMetaMap();
 		expect(meta['command-runtime']?.parameters[0]).toMatchObject({
 			key: 'target',
@@ -176,6 +182,20 @@ describe('template-linked runtime extensions', () => {
 			type: 'boolean'
 		});
 		expect(runtimeTemplate.value).toBe('template-arpg');
+	});
+
+	it('records runtime script focus requests with role and nonce', () => {
+		const initialNonce = runtimeScriptFocus.value.nonce;
+		openRuntimeScripts('scene');
+		expect(runtimeScriptFocus.value).toEqual({
+			role: 'scene',
+			nonce: initialNonce + 1
+		});
+		openRuntimeScripts();
+		expect(runtimeScriptFocus.value).toEqual({
+			role: undefined,
+			nonce: initialNonce + 2
+		});
 	});
 
 	it('exports a versioned runtime extension package', () => {

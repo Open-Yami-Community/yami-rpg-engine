@@ -7,6 +7,8 @@ import { FileItem, FolderItem } from '@app/services/file-system/file-item.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { FSP } from '@app/services/file-system/fs-bridge.ts';
 import { GUID } from '@app/services/file-system/guid.ts';
+import '@app/inspector/file-particle-page.ts';
+import { Inspector } from '@app/inspector/inspector.ts';
 import { getDataStore } from '@app/stores/data';
 import { Menu } from '@app/components/menu-list.ts';
 import type { MenuItem } from '@open-yami/ui-kit';
@@ -17,6 +19,8 @@ import { getInspectorStore } from '@app/stores/inspector.ts';
 import { Reference } from '@app/log/related-references.ts';
 import { showInExplorerCommand } from '@app/utils/platform';
 import { getYamiI18n } from '@app/i18n';
+import { openRuntimeScripts } from '@app/plugins/runtime-bridge';
+import { getWindowStore } from '@app/stores/window';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
@@ -347,6 +351,121 @@ export const useBrowserStore = defineStore('browser', () => {
 			}
 		}
 		if (items.length !== 0) {
+			if (creatable) {
+				items.unshift({
+					label: get('create'),
+					submenu: [
+						{
+							label: get('create.folder'),
+							click: () => {
+								Browser.body?.createFolder?.();
+							}
+						},
+						{
+							label: get('create.actor'),
+							click: () => {
+								createFile('Actor.actor', Inspector.fileActor.create());
+							}
+						},
+						{
+							label: get('create.skill'),
+							click: () => {
+								createFile('Skill.skill', Inspector.fileSkill.create());
+							}
+						},
+						{
+							label: get('create.trigger'),
+							click: () => {
+								createFile('Trigger.trigger', Inspector.fileTrigger.create());
+							}
+						},
+						{
+							label: get('create.item'),
+							click: () => {
+								createFile('Item.item', Inspector.fileItem.create());
+							}
+						},
+						{
+							label: get('create.equipment'),
+							click: () => {
+								createFile('Equipment.equip', Inspector.fileEquipment.create());
+							}
+						},
+						{
+							label: get('create.state'),
+							click: () => {
+								createFile('State.state', Inspector.fileState.create());
+							}
+						},
+						{
+							label: get('create.scene'),
+							click: () => {
+								createFile('Scene.scene', Inspector.fileScene.create());
+							}
+						},
+						{
+							label: get('create.ui'),
+							click: () => {
+								createFile('UI.ui', Inspector.fileUI.create());
+							}
+						},
+						{
+							label: get('create.animation'),
+							click: () => {
+								createFile('Animation.anim', Inspector.fileAnimation.create());
+							}
+						},
+						{
+							label: get('create.particle'),
+							click: () => {
+								createFile('Particle.particle', Inspector.fileParticle.create());
+							}
+						},
+						{
+							label: get('create.normalTileset'),
+							click: () => {
+								createFile('Tileset.tile', Inspector.fileTileset.create('normal'));
+							}
+						},
+						{
+							label: get('create.autoTileset'),
+							click: () => {
+								createFile('Tileset.tile', Inspector.fileTileset.create('auto'));
+							}
+						},
+						{
+							label: get('create.event'),
+							click: () => {
+								createFile('Event.event', Inspector.fileEvent.create('global'));
+							}
+						},
+						{
+							label: get('create.script'),
+							submenu: [
+								{
+									label: get('create.script.scene'),
+									click: () => {
+										openScriptExtensions('scene');
+									}
+								},
+								{
+									label: get('create.script.ui'),
+									click: () => {
+										openScriptExtensions('ui');
+									}
+								},
+								{ type: 'separator' },
+								{
+									label: get('create.script.manage'),
+									click: () => {
+										openScriptExtensions();
+									}
+								}
+							]
+						}
+					]
+				});
+			}
 			Menu.popup?.({ x: event.clientX, y: event.clientY }, items);
 		}
 	}
@@ -438,6 +557,11 @@ export const useBrowserStore = defineStore('browser', () => {
 			.catch((error: unknown) => {
 				console.warn(error);
 			});
+	}
+
+	function openScriptExtensions(role?: string) {
+		openRuntimeScripts(role);
+		getWindowStore().openWith('extensions');
 	}
 
 	function updateNavVisibility() {

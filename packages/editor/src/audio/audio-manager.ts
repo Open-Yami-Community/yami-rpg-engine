@@ -48,6 +48,7 @@ export const AudioManager = audioManager as AudioManagerShape;
 
 AudioManager.initialize = function () {
 	getAudioStore().state = 'open';
+	if (this.player) return;
 
 	this.context = new AudioContext();
 
@@ -62,6 +63,7 @@ AudioManager.initialize = function () {
 };
 
 AudioManager.getWaveform = function (guid: string) {
+	if (!this.context) this.initialize?.();
 	const waveforms = this.waveforms;
 	const waveform = waveforms[guid];
 	switch (typeof waveform) {

@@ -72,7 +72,6 @@
 				@keydown="onAnimationScreenKeydown"
 				@blur="onAnimationScreenBlur"
 				@userscroll="onAnimationScreenUserscroll"
-				@wheel="onAnimationScreenWheel"
 			>
 				<MarqueeArea
 					id="animation-marquee"
@@ -100,6 +99,7 @@
 
 <script setup lang="ts">
 import { animationNodes, setAnimationDirList } from '@app/composables/animation-nodes';
+import { useEventListener } from '@app/composables/useEventListener';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NumberBox from '@app/components/common/NumberBox.vue';
@@ -168,9 +168,13 @@ const onAnimationZoomFocus = () => {
 const onAnimationScreenKeydown = (event: KeyboardEvent) => {
 	Animation?.screenKeydown?.(event);
 };
-const onAnimationScreenWheel = (event: WheelEvent) => {
-	Animation?.screenWheel?.(event);
+const onAnimationScreenWheel = (event: Event) => {
+	Animation?.screenWheel?.(event as WheelEvent);
 };
+
+useEventListener(() => animationNodes.pick('screen'), 'wheel', onAnimationScreenWheel, {
+	native: { passive: false }
+});
 const onAnimationMarqueePointerdown = (event: PointerEvent) => {
 	Animation?.marqueePointerdown?.(event);
 };

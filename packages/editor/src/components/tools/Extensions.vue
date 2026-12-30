@@ -457,7 +457,10 @@
 					</div>
 
 					<div v-else-if="tabId === 'runtime'" class="extensions-pane">
-						<RuntimePluginsPanel :plugin-id="selectedId" />
+						<RuntimePluginsPanel
+							:plugin-id="runtimeShowAllScripts ? '' : selectedId"
+							:script-role="runtimeScriptRole"
+						/>
 					</div>
 				</div>
 			</section>
@@ -475,6 +478,7 @@ import {
 	reactive,
 	ref,
 	shallowRef,
+	watch,
 	type Component
 } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -505,6 +509,7 @@ import ExtensionSettingsSection from '@app/components/plugins/ExtensionSettingsS
 import RuntimePluginsPanel from '@app/components/plugins/RuntimePluginsPanel.vue';
 import { Toast } from '@app/components/toast';
 import { ensureEditorPluginHost, refreshInstalledPlugins } from '@app/plugins/editor-plugin-host';
+import { runtimeScriptFocus } from '@app/plugins/runtime-bridge';
 import { startPluginMenuBridge } from '@app/plugins/menu-bridge';
 import { isSandboxComponentMarker } from '@app/plugins/sandbox/marker';
 import type { SandboxComponentMarker } from '@app/plugins/sandbox/protocol.ts';
@@ -534,9 +539,12 @@ const viewError = ref('');
 const commandRunning = ref('');
 const commandOutput = ref('');
 const installing = ref(false);
+const runtimeScriptRole = ref('');
+const runtimeShowAllScripts = ref(false);
 
 let unsubscribe: Disposable | null = null;
 let unmounted = false;
+let lastRuntimeScriptFocus = 0;
 
 const tabs = computed<Array<{ id: TabId; label: string }>>(() => [
 	{ id: 'overview', label: t('components.extensions.tab-overview') },
@@ -574,6 +582,8 @@ function sectionTitle(contribution: SettingsSectionContribution): string {
 }
 
 function selectPlugin(pluginId: string): void {
+	runtimeShowAllScripts.value = false;
+	runtimeScriptRole.value = '';
 	if (selectedId.value === pluginId) return;
 	selectedId.value = pluginId;
 	closeView();
@@ -699,9 +709,26 @@ function ensureCustomFieldRenderers(): void {
 }
 
 function selectTab(id: TabId): void {
+	if (id !== 'runtime') {
+		runtimeShowAllScripts.value = false;
+		runtimeScriptRole.value = '';
+	}
 	tabId.value = id;
 	if (id === 'settings') ensureCustomFieldRenderers();
 }
+
+watch(
+	() => runtimeScriptFocus.value,
+	(request) => {
+		if (request.nonce === lastRuntimeScriptFocus) return;
+		lastRuntimeScriptFocus = request.nonce;
+		if (request.nonce === 0) return;
+		runtimeShowAllScripts.value = true;
+		runtimeScriptRole.value = request.role ?? '';
+		tabId.value = 'runtime';
+	},
+	{ immediate: true }
+);
 
 function refresh(): void {
 	const current = host.value;

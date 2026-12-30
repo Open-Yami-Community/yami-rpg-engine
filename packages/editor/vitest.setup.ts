@@ -187,7 +187,10 @@ vi.mock('@app/inspector/element-container-page.ts', () => ({}));
 vi.mock('@app/inspector/element-reference-page.ts', () => ({}));
 vi.mock('@app/inspector/animation-action-page.ts', () => ({}));
 
+vi.mock('@app/inspector/animation-bone-layer-page.ts', () => ({}));
 vi.mock('@app/inspector/animation-bone-frame-page.ts', () => ({}));
+vi.mock('@app/inspector/animation-sound-layer-page.ts', () => ({}));
+vi.mock('@app/inspector/animation-sound-frame-page.ts', () => ({}));
 vi.mock('@app/inspector/animation-sprite-layer-page.ts', () => ({}));
 vi.mock('@app/inspector/animation-sprite-frame-page.ts', () => ({}));
 vi.mock('@app/inspector/animation-particle-layer-page.ts', () => ({}));

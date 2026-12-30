@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
+import { useEventListener } from '@ui-kit/composables/useEventListener';
 import { createNumberBoxCore } from './number-box-core';
 
 interface Props {
@@ -80,6 +81,10 @@ const onInputBlur = (event: FocusEvent): void => {
 const onInputWheel = (event: WheelEvent): void => {
 	inputWheel(event, decimalPlaces);
 };
+
+useEventListener(inputEl, 'wheel', (event) => onInputWheel(event as WheelEvent), {
+	native: { passive: false }
+});
 
 const measureText = (text: string, font: string): { width: number } => {
 	const canvas = document.createElement('canvas');
@@ -163,7 +168,6 @@ onMounted(() => {
 			@change="onInputChange"
 			@focus="onInputFocus"
 			@blur="onInputBlur"
-			@wheel="onInputWheel"
 		/>
 	</div>
 </template>

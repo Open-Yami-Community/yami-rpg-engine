@@ -73,7 +73,6 @@
 				@blur="onScreenBlur"
 				@scroll="onScreenScroll"
 				@userscroll="onScreenScroll"
-				@wheel="onScreenWheel"
 			>
 				<MarqueeArea
 					id="palette-marquee"
@@ -93,6 +92,7 @@
 import { computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { paletteNodes } from '@app/composables/palette-nodes';
+import { useEventListener } from '@app/composables/useEventListener';
 import { focus } from '@app/utils/element-utils';
 import { Palette } from '@app/palette/palette.ts';
 import { getPaletteStore } from '@app/stores/palette';
@@ -152,9 +152,13 @@ const onScreenKeydown = (event: KeyboardEvent) => {
 	Palette?.screenKeydown?.(event);
 };
 
-const onScreenWheel = (event: WheelEvent) => {
-	Palette?.screenWheel?.(event);
+const onScreenWheel = (event: Event) => {
+	Palette?.screenWheel?.(event as WheelEvent);
 };
+
+useEventListener(() => paletteNodes.pick('screen'), 'wheel', onScreenWheel, {
+	native: { passive: false }
+});
 
 const onScreenBlur = (event: FocusEvent) => {
 	Palette?.screenBlur?.(event as never);

@@ -406,7 +406,7 @@ Title.playGame = async function (this: TitleShape) {
 		(activeElement as HTMLElement | null)?.blur();
 		(activeElement as HTMLElement | null)?.focus();
 
-		AudioManager.player!.stop();
+		AudioManager.player?.stop();
 
 		await File.save!(false);
 

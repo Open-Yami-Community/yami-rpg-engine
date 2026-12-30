@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import FileBrowser from '@app/components/file-browser/FileBrowser.vue';
 import { getBrowserStore } from '@app/stores/browser';
+import { Menu } from '@app/components/menu-list.ts';
+import { Window } from '@app/tools/window-object.ts';
+import { runtimeScriptFocus } from '@app/plugins/runtime-bridge';
 
 vi.mock('electron', () => ({
 	ipcRenderer: {
@@ -52,5 +55,86 @@ describe('FileBrowser 初始化事件注册（时序回归保护）', () => {
 		wrapper.unmount();
 		container.remove();
 		page.remove();
+	});
+});
+
+describe('FileBrowser 右击创建菜单', () => {
+	it('creatable 文件夹右键菜单包含创建子菜单和脚本扩展入口', () => {
+		const popup = vi.spyOn(Menu, 'popup').mockImplementation(() => {});
+		const openWith = vi
+			.spyOn(
+				Window as {
+					openWith: (id: string, prepare?: (() => void) | null) => void;
+				},
+				'openWith'
+			)
+			.mockImplementation(() => {});
+		const initialNonce = runtimeScriptFocus.value.nonce;
+		const body = {
+			getDirName: () => 'Assets',
+			createFolder: vi.fn()
+		};
+		const store = getBrowserStore();
+		store.setComponent({
+			links: {
+				browser: { display: 'normal' },
+				nav: { getSelections: () => [{ path: 'Assets' }] },
+				body
+			},
+			body
+		} as never);
+		const pane = document.createElement('div');
+		pane.className = 'file-body-pane';
+		document.body.appendChild(pane);
+
+		store.bodyPopup({ raw: { target: pane }, clientX: 12, clientY: 34 } as never);
+
+		expect(popup).toHaveBeenCalledTimes(1);
+		const items = popup.mock.calls[0][1];
+		const createMenu = items.find((item) => item.submenu);
+		expect(createMenu?.label).toBe('menuFileBrowser.create');
+		const labels = createMenu!.submenu!.map((item) => item.label);
+		expect(labels).toContain('menuFileBrowser.create.folder');
+		expect(labels).toContain('menuFileBrowser.create.actor');
+		expect(labels).toContain('menuFileBrowser.create.script');
+		const folderItem = createMenu!.submenu!.find(
+			(item) => item.label === 'menuFileBrowser.create.folder'
+		);
+		folderItem?.click?.();
+		expect(body.createFolder).toHaveBeenCalledTimes(1);
+		const scriptMenu = createMenu!.submenu!.find(
+			(item) => item.label === 'menuFileBrowser.create.script'
+		);
+		expect(scriptMenu!.submenu!.map((item) => item.label ?? item.type)).toEqual([
+			'menuFileBrowser.create.script.scene',
+			'menuFileBrowser.create.script.ui',
+			'separator',
+			'menuFileBrowser.create.script.manage'
+		]);
+		const scriptItems = scriptMenu!.submenu!;
+		scriptItems.find((item) => item.label === 'menuFileBrowser.create.script.scene')?.click?.();
+		expect(runtimeScriptFocus.value).toEqual({
+			role: 'scene',
+			nonce: initialNonce + 1
+		});
+		expect(openWith).toHaveBeenLastCalledWith('extensions', null);
+		scriptItems.find((item) => item.label === 'menuFileBrowser.create.script.ui')?.click?.();
+		expect(runtimeScriptFocus.value).toEqual({
+			role: 'ui',
+			nonce: initialNonce + 2
+		});
+		scriptItems
+			.find((item) => item.label === 'menuFileBrowser.create.script.manage')
+			?.click?.();
+		expect(runtimeScriptFocus.value).toEqual({
+			role: undefined,
+			nonce: initialNonce + 3
+		});
+		expect(openWith).toHaveBeenCalledTimes(3);
+
+		openWith.mockRestore();
+		popup.mockRestore();
+		store.setComponent(null);
+		document.body.innerHTML = '';
 	});
 });

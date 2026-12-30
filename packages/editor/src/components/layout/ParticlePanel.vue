@@ -76,7 +76,6 @@
 				@keydown="onParticleScreenKeydown"
 				@blur="onParticleScreenBlur"
 				@userscroll="onParticleScreenUserscroll"
-				@wheel="onParticleScreenWheel"
 			>
 				<MarqueeArea
 					id="particle-marquee"
@@ -95,6 +94,7 @@
 import { onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { particlePanelNodes } from '@app/composables/particle-nodes';
+import { useEventListener } from '@app/composables/useEventListener';
 import NumberBox from '@app/components/common/NumberBox.vue';
 import SliderBox from '@app/components/common/SliderBox.vue';
 import MarqueeArea from '@app/components/common/MarqueeArea.vue';
@@ -126,9 +126,13 @@ const onParticleZoomFocus = () => {
 const onParticleScreenKeydown = (event: KeyboardEvent) => {
 	Particle?.screenKeydown?.(event);
 };
-const onParticleScreenWheel = (event: WheelEvent) => {
-	Particle?.screenWheel?.(event);
+const onParticleScreenWheel = (event: Event) => {
+	Particle?.screenWheel?.(event as WheelEvent);
 };
+
+useEventListener(() => particlePanelNodes.pick('screen'), 'wheel', onParticleScreenWheel, {
+	native: { passive: false }
+});
 const onParticleMarqueePointerdown = (event: PointerEvent) => {
 	Particle?.marqueePointerdown?.(event);
 };
