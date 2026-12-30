@@ -1,6 +1,6 @@
 {
 	"name": "@open-yami/plugin-sdk",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"description": "Yami 编辑器扩展插件 SDK：manifest、扩展点契约、权限与生命周期类型（无框架依赖）",
 	"repository": {
 		"type": "git",
