@@ -2,11 +2,20 @@
 
 本项目的主要变更记录在此。发布条目的版本号必须与 `packages/editor/package.json` 一致。
 
-## [Unreleased]
+## [1.2.0] - 2026-12-30
+
+### Added
+
+- 扩展体系统一升级为 manifest v3 与单一 `.ymext` 包：编辑器与模板运行时共享同一扩展包，运行时入口统一打包为单一 ESM `runtime.js`，并通过 `Data/extensions.json` 管理插件、指令与脚本状态
+- 编辑器支持读取工程 `extensions/*.ymext`，扩展参数状态在插件设置、命令别名、脚本挂载与部署流程之间联动；多个脚本挂载时参数分组标题显示所属脚本名
+- 扩展插件包发布至 1.2.0（`@open-yami/plugin-sdk`、`@open-yami/plugin-cli`、`@open-yami/plugin-host`）
 
 ### Changed
 
+- 移除主进程 `tsc --watch` 常驻服务与 `autoCompile` 设置，改为按需一次性编译；变量枚举同步生成 `Script/yami.js`，模板产物移除 `Dist` 与所有 `.ts` 文件，`runtime.js` / `yami.js` 直接输出到外层 `Script/`
+- 运行时脚本选择改为标准 `WindowFrame` 工具窗口，简化扩展信息展示并修复插值文案
 - 移除旧版在工程内通过右键菜单创建插件脚本的实现与模板 `GlobalPlugin.ts`；扩展插件统一改为在编辑器外部创建后再安装或安装插件包使用
+- 重构编辑器节点处理与监听迁移，修复 Inspector 根节点契约检查、CI 回归测试与相关文档
 
 ## [1.1.0] - 2026-12-27
 
