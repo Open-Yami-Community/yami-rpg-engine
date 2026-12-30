@@ -13,6 +13,8 @@
 			"builtin": "Built-in",
 			"dev": "Dev",
 			"installed": "Installed",
+			"project": "Project",
+			"kind-extension": "Extension",
 			"empty": "No plugins discovered yet",
 			"tab-overview": "Overview",
 			"tab-views": "Views",
@@ -96,7 +98,12 @@
 			"runtime-running": "Running…",
 			"runtime-script-params": "{count} parameters",
 			"runtime-parameter-reset": "Reset",
-			"runtime-parameter-invalid": "Value does not match the declared parameter"
+			"runtime-parameter-invalid": "Value does not match the declared parameter",
+			"runtime-script-picker-title": "Choose runtime script",
+			"runtime-script-picker-project-file": "Choose project script file…",
+			"runtime-script-picker-extension": "Extension: {name}",
+			"runtime-script-picker-extension-version": "Extension: {name} v{version}",
+			"runtime-script-picker-select": "Select"
 		}
 	}
 }

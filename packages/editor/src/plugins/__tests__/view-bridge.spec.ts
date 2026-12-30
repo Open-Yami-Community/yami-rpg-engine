@@ -9,7 +9,7 @@ import {
 } from '@app/plugins/view-bridge';
 
 const manifest: PluginManifest = {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	kind: 'editor',
 	id: 'test.views',
 	version: '1.0.0',

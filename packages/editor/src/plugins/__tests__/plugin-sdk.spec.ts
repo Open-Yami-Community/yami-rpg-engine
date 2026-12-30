@@ -12,7 +12,7 @@ import {
 
 function manifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
 	return {
-		manifestVersion: 2,
+		manifestVersion: 3,
 		id: 'acme.demo',
 		kind: 'editor',
 		version: '1.2.3',
@@ -31,17 +31,33 @@ describe('plugin manifest validation', () => {
 		const result = validateManifest({ manifestVersion: 1, id: 'Bad Id', version: '1.0' });
 		expect(result.ok).toBe(false);
 		const paths = result.issues.map((issue) => issue.path);
-		expect(paths).toEqual(expect.arrayContaining(['manifestVersion', 'id', 'version', 'kind']));
+		expect(paths).toEqual(expect.arrayContaining(['manifestVersion', 'id', 'version']));
 	});
 
-	it('requires template linkage for runtime, command and script plugins', () => {
-		const missing = validateManifest(manifest({ kind: 'runtime' }));
+	it('requires runtime entry and template for runtime contributions', () => {
+		const missing = validateManifest(
+			manifest({
+				contributes: {
+					'runtime.scripts': [{ id: 'script-a' }]
+				}
+			})
+		);
 		expect(missing.ok).toBe(false);
-		expect(missing.issues.map((issue) => issue.path)).toContain('template');
-		const valid = validateManifest(manifest({ kind: 'command', template: 'template-arpg' }));
+		expect(missing.issues.map((issue) => issue.path)).toEqual(
+			expect.arrayContaining(['entries.runtime', 'template'])
+		);
+		const valid = validateManifest(
+			manifest({
+				template: 'template-arpg',
+				entries: { editor: './editor.js', runtime: './runtime.js' },
+				contributes: {
+					'runtime.scripts': [{ id: 'script-a' }]
+				}
+			})
+		);
 		expect(valid.ok).toBe(true);
-		const editorWithTemplate = validateManifest(manifest({ kind: 'editor' }));
-		expect(editorWithTemplate.ok).toBe(true);
+		const editorOnly = validateManifest(manifest({ entries: { editor: './editor.js' } }));
+		expect(editorOnly.ok).toBe(true);
 	});
 
 	it('requires an id or type per contribution and rejects duplicates', () => {
@@ -71,7 +87,7 @@ describe('plugin manifest validation', () => {
 
 	it('validates permissions, activation events and settings schemas', () => {
 		const result = validateManifest({
-			manifestVersion: 2,
+			manifestVersion: 3,
 			id: 'acme.demo',
 			kind: 'editor',
 			version: '1.0.0',
@@ -138,6 +154,8 @@ describe('plugin manifest validation', () => {
 	it('validates runtime command groups and nested commands', () => {
 		const valid = validateManifest(
 			manifest({
+				template: 'template-arpg',
+				entries: { runtime: './runtime.js' },
 				contributes: {
 					'runtime.commandGroups': [
 						{ id: 'group-a', commands: [{ id: 'command-a' }, { id: 'command-b' }] }

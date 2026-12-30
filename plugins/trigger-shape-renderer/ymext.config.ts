@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.trigger-shape-renderer',
-	kind: 'runtime',
 	template: 'template-arpg',
 	displayName: 'Trigger Shape Renderer',
 	description: 'Trigger Shape Renderer extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -69,7 +69,7 @@ export default {
 						default: 1
 					}
 				],
-				script: 'Assets/Extensions/trigger-shape-renderer/TriggerShapeRenderer.ts',
+				script: 'TriggerShapeRenderer.ts',
 				version: '1.1',
 				requires: [],
 				i18nKey: 'triggerShapeRenderer'
@@ -102,7 +102,7 @@ export default {
 						default: 'enable'
 					}
 				],
-				script: 'Assets/Extensions/trigger-shape-renderer/TriggerShapeRenderer.Command.ts',
+				script: 'TriggerShapeRenderer.Command.ts',
 				alias: '',
 				keywords: 'switchTriggerShapeRenderer',
 				enabled: true,

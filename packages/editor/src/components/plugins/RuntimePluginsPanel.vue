@@ -203,8 +203,6 @@ import { YMButton } from '@open-yami/ui-kit';
 import CheckBox from '@app/components/common/CheckBox.vue';
 import RuntimeParameterField from '@app/components/plugins/RuntimeParameterField.vue';
 import { Toast } from '@app/components/toast';
-import { Data } from '@app/data/data-object.ts';
-import { File } from '@app/file/file-system-core.ts';
 import { Command } from '@app/commands/command-object.ts';
 import { ensureEditorPluginHost } from '@app/plugins/editor-plugin-host';
 import {
@@ -222,11 +220,15 @@ import {
 	normalizeRuntimePluginValues,
 	parameterDefaultValue,
 	parameterToFieldDescriptor,
-	syncRuntimeProjectPlugins,
 	validateRuntimeParameter,
-	type RuntimeFieldDescriptor,
-	type RuntimeProjectPluginItem
+	type RuntimeFieldDescriptor
 } from '@app/plugins/runtime-plugin-adapter';
+import {
+	projectRuntimeCommandState,
+	projectRuntimePluginState,
+	saveProjectExtensions,
+	syncProjectRuntimePlugins
+} from '@app/plugins/project-extensions';
 
 const props = defineProps<{ pluginId?: string; scriptRole?: string }>();
 const { t, te } = useI18n();
@@ -322,46 +324,16 @@ function scriptParameterTitles(script: RuntimeScriptSchema): string[] {
 	);
 }
 
-function projectRuntimePlugins(): RuntimeProjectPluginItem[] {
-	return Array.isArray(Data.plugins) ? (Data.plugins as RuntimeProjectPluginItem[]) : [];
-}
-
-function projectRuntimePlugin(pluginId: string) {
-	return projectRuntimePlugins().find((entry) => entry.id === pluginId);
-}
-
-function projectRuntimeCommand(commandId: string) {
-	return Array.isArray(Data.commands)
-		? (
-				Data.commands as Array<{
-					id: string;
-					enabled?: boolean;
-					alias?: string;
-					keywords?: string;
-				}>
-			).find((entry) => entry.id === commandId)
-		: undefined;
-}
-
 function ensureProjectRuntimePlugin(pluginId: string) {
-	if (!Array.isArray(Data.plugins)) return null;
-	let item = projectRuntimePlugin(pluginId);
-	if (!item) {
-		const contribution = activeRuntimePlugins().find((plugin) => plugin.id === pluginId);
-		item = {
-			id: pluginId,
-			enabled: contribution ? contribution.enabled !== false : true,
-			parameters: contribution ? normalizeRuntimePluginValues(contribution) : {}
-		};
-		projectRuntimePlugins().push(item);
-	}
-	if (!item.parameters) item.parameters = {};
-	return item;
+	const contribution = activeRuntimePlugins().find((entry) => entry.id === pluginId);
+	if (!contribution) return null;
+	const state = projectRuntimePluginState(contribution as RuntimePluginSchema, true);
+	if (state && !state.parameters) state.parameters = normalizeRuntimePluginValues(contribution);
+	return state;
 }
 
-function planProjectSave(key: 'plugins' | 'commands'): void {
-	const project = (Data.manifest as { project?: Record<string, unknown> } | null)?.project;
-	if (project && key in project) File.planToSave!(project[key]);
+function planProjectSave(): void {
+	saveProjectExtensions();
 }
 
 function pluginEnabled(pluginId: string): boolean {
@@ -374,7 +346,7 @@ function setPluginEnabled(pluginId: string, next: boolean): void {
 	const item = ensureProjectRuntimePlugin(pluginId);
 	if (item) {
 		item.enabled = next;
-		planProjectSave('plugins');
+		planProjectSave();
 	}
 }
 
@@ -389,8 +361,8 @@ function setParameterValue(pluginId: string, key: string, value: unknown): void 
 	stored[key] = value;
 	const item = ensureProjectRuntimePlugin(pluginId);
 	if (item) {
-		item.parameters![key] = value;
-		planProjectSave('plugins');
+		(item.parameters ??= {})[key] = value;
+		planProjectSave();
 	}
 }
 
@@ -425,18 +397,18 @@ function groupEnabled(groupId: string): boolean {
 
 function applyCommandEnabled(commandId: string, next: boolean): void {
 	commandEnabledState[commandId] = next;
-	if (!Array.isArray(Data.commands)) return;
-	let item = projectRuntimeCommand(commandId);
-	if (!item) {
-		item = { id: commandId, enabled: next, alias: '', keywords: '' };
-		(Data.commands as unknown as Array<unknown>).push(item);
-	}
-	item.enabled = next;
+	const contribution = activeRuntimeCommands().find((entry) => entry.id === commandId);
+	if (!contribution) return;
+	const item = projectRuntimeCommandState(
+		{ id: contribution.id, pluginId: contribution.pluginId },
+		true
+	);
+	if (item) item.enabled = next;
 }
 
 function setCommandEnabled(commandId: string, next: boolean): void {
 	applyCommandEnabled(commandId, next);
-	planProjectSave('commands');
+	planProjectSave();
 	Command.custom.loadCommandList?.();
 }
 
@@ -444,7 +416,7 @@ function setGroupEnabled(groupId: string, next: boolean): void {
 	for (const command of commandsInGroup(groupId)) {
 		applyCommandEnabled(command.id, next);
 	}
-	planProjectSave('commands');
+	planProjectSave();
 	Command.custom.loadCommandList?.();
 }
 
@@ -490,18 +462,17 @@ async function runRuntimeCommand(command: RuntimeCommandSchema): Promise<void> {
 }
 
 function syncFromProject(): void {
-	if (Array.isArray(Data.plugins)) {
-		const items = projectRuntimePlugins();
-		const changed = syncRuntimeProjectPlugins(activeRuntimePlugins(), items);
-		if (changed) planProjectSave('plugins');
-	}
+	if (syncProjectRuntimePlugins(activeRuntimePlugins())) planProjectSave();
 	for (const plugin of activeRuntimePlugins()) {
-		const projectItem = projectRuntimePlugin(plugin.id);
+		const projectItem = projectRuntimePluginState(plugin as RuntimePluginSchema, false);
 		enabled[plugin.id] = projectItem ? projectItem.enabled !== false : plugin.enabled !== false;
 		values[plugin.id] = normalizeRuntimePluginValues(plugin, projectItem?.parameters);
 	}
 	for (const command of activeRuntimeCommands()) {
-		const projectItem = projectRuntimeCommand(command.id);
+		const projectItem = projectRuntimeCommandState(
+			{ id: command.id, pluginId: command.pluginId },
+			false
+		);
 		commandEnabledState[command.id] = projectItem ? projectItem.enabled !== false : true;
 	}
 }

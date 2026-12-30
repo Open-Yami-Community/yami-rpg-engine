@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.camera-smooth-follow',
-	kind: 'runtime',
 	template: 'template-arpg',
 	displayName: 'Smooth Camera Follow',
 	description: 'Smooth Camera Follow extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -34,7 +34,7 @@ export default {
 						default: 2
 					}
 				],
-				script: 'Assets/Extensions/camera-smooth-follow/SmoothCameraFollow.ts',
+				script: 'SmoothCameraFollow.ts',
 				version: '1.0',
 				requires: [],
 				i18nKey: 'smoothCameraFollow'

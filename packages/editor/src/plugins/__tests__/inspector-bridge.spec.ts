@@ -10,7 +10,7 @@ import {
 } from '@app/plugins/inspector-bridge';
 
 const manifest: PluginManifest = {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	kind: 'editor',
 	id: 'test.inspector',
 	version: '1.0.0',

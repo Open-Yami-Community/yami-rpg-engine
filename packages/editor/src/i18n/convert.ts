@@ -22,7 +22,8 @@ export const INTERPOLATION_NAMES: ReadonlySet<string> = new Set([
 	'path',
 	'count',
 	'done',
-	'total'
+	'total',
+	'name'
 ]);
 
 const literalBraces = (inner: string): string => `{'{'}${inner}{'}'}`;

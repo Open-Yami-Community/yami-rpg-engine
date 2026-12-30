@@ -34,7 +34,37 @@ export const runtimeRegistryState = reactive({
 	systems: [] as RuntimeContribution<RuntimeSystemSchema>[]
 });
 
+const projectRuntimeState = reactive({
+	plugins: [] as RuntimeContribution<RuntimePluginSchema>[],
+	commands: [] as RuntimeContribution<RuntimeCommandSchema>[],
+	commandGroups: [] as RuntimeContribution<RuntimeCommandGroupSchema>[],
+	scripts: [] as RuntimeContribution<RuntimeScriptSchema>[],
+	systems: [] as RuntimeContribution<RuntimeSystemSchema>[]
+});
+
 let subscription: Disposable | null = null;
+let rebuildRegistry: (() => void) | null = null;
+let attachedHost: PluginHost | null = null;
+
+export function runtimeExtensionSnapshot(pluginId: string | undefined) {
+	if (!pluginId || !attachedHost) return null;
+	return attachedHost.get(pluginId) ?? null;
+}
+
+export function setProjectRuntimeContributions(contributions: {
+	plugins: RuntimeContribution<RuntimePluginSchema>[];
+	commands: RuntimeContribution<RuntimeCommandSchema>[];
+	commandGroups: RuntimeContribution<RuntimeCommandGroupSchema>[];
+	scripts: RuntimeContribution<RuntimeScriptSchema>[];
+	systems: RuntimeContribution<RuntimeSystemSchema>[];
+}): void {
+	projectRuntimeState.plugins = [...contributions.plugins];
+	projectRuntimeState.commands = [...contributions.commands];
+	projectRuntimeState.commandGroups = [...contributions.commandGroups];
+	projectRuntimeState.scripts = [...contributions.scripts];
+	projectRuntimeState.systems = [...contributions.systems];
+	rebuildRegistry?.();
+}
 
 function annotate<T extends object>(
 	contribution: T,
@@ -53,33 +83,40 @@ function annotate<T extends object>(
 	};
 }
 
+function combineById<T extends { id: string }>(primary: T[], secondary: T[]): T[] {
+	const seen = new Set(primary.map((entry) => entry.id));
+	return [...primary, ...secondary.filter((entry) => !seen.has(entry.id))];
+}
+
 export function attachRuntimeBridge(host: PluginHost): void {
 	const rebuild = (): void => {
-		runtimeRegistryState.plugins = host.registry
+		const hostPlugins = host.registry
 			.list('runtime.plugins')
 			.map((record) =>
 				annotate(record.contribution, record.pluginId, host)
 			) as RuntimeContribution<RuntimePluginSchema>[];
-		const commandGroups = host.registry.list('runtime.commandGroups').map((record) => {
+		runtimeRegistryState.plugins = combineById(hostPlugins, projectRuntimeState.plugins);
+		const hostGroups = host.registry.list('runtime.commandGroups').map((record) => {
 			const contribution = record.contribution;
 			return Object.assign(annotate(contribution, record.pluginId, host), {
 				pluginId: contribution.pluginId ?? record.pluginId
 			});
 		}) as RuntimeContribution<RuntimeCommandGroupSchema>[];
+		const commandGroups = combineById(hostGroups, projectRuntimeState.commandGroups);
 		runtimeRegistryState.commandGroups = commandGroups;
-		const commands = host.registry.list('runtime.commands').map((record) => {
+		const hostCommands = host.registry.list('runtime.commands').map((record) => {
 			const contribution = record.contribution;
 			return Object.assign(annotate(contribution, record.pluginId, host), {
 				pluginId: contribution.pluginId ?? record.pluginId
 			});
 		}) as RuntimeContribution<RuntimeCommandSchema>[];
-		const known = new Set(commands.map((command) => command.id));
-		for (const group of commandGroups) {
+		const known = new Set(hostCommands.map((command) => command.id));
+		for (const group of hostGroups) {
 			if (!Array.isArray(group.commands)) continue;
 			for (const command of group.commands) {
 				if (!command || typeof command.id !== 'string' || known.has(command.id)) continue;
 				known.add(command.id);
-				commands.push(
+				hostCommands.push(
 					Object.assign(annotate(command, group.pluginId ?? '', host), {
 						pluginId: command.pluginId ?? group.pluginId,
 						groupId: command.groupId ?? group.id
@@ -87,18 +124,22 @@ export function attachRuntimeBridge(host: PluginHost): void {
 				);
 			}
 		}
-		runtimeRegistryState.commands = commands;
-		runtimeRegistryState.scripts = host.registry
+		runtimeRegistryState.commands = combineById(hostCommands, projectRuntimeState.commands);
+		const hostScripts = host.registry
 			.list('runtime.scripts')
 			.map((record) =>
 				annotate(record.contribution, record.pluginId, host)
 			) as RuntimeContribution<RuntimeScriptSchema>[];
-		runtimeRegistryState.systems = host.registry
+		runtimeRegistryState.scripts = combineById(hostScripts, projectRuntimeState.scripts);
+		const hostSystems = host.registry
 			.list('runtime.systems')
 			.map((record) =>
 				annotate(record.contribution, record.pluginId, host)
 			) as RuntimeContribution<RuntimeSystemSchema>[];
+		runtimeRegistryState.systems = combineById(hostSystems, projectRuntimeState.systems);
 	};
+	attachedHost = host;
+	rebuildRegistry = rebuild;
 	rebuild();
 	subscription?.dispose();
 	subscription = host.registry.subscribe(rebuild);
@@ -138,7 +179,7 @@ export function runtimeScriptById(
 }
 
 export function isEditorRuntimeCommand(command: { pluginKind?: string }): boolean {
-	return !command.pluginKind || command.pluginKind === 'editor';
+	return command.pluginKind === 'editor';
 }
 
 function findLiveRuntimeCommand(

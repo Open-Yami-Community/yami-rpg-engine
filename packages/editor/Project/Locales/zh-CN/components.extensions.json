@@ -13,6 +13,8 @@
 			"builtin": "内置",
 			"dev": "开发",
 			"installed": "已安装",
+			"project": "工程扩展",
+			"kind-extension": "统一扩展",
 			"empty": "尚未发现任何插件",
 			"tab-overview": "概览",
 			"tab-views": "视图",
@@ -96,7 +98,12 @@
 			"runtime-running": "运行中…",
 			"runtime-script-params": "{count} 个参数",
 			"runtime-parameter-reset": "重置",
-			"runtime-parameter-invalid": "参数值不符合当前声明"
+			"runtime-parameter-invalid": "参数值不符合当前声明",
+			"runtime-script-picker-title": "选择运行时脚本",
+			"runtime-script-picker-project-file": "选择工程脚本文件…",
+			"runtime-script-picker-extension": "所属扩展：{name}",
+			"runtime-script-picker-extension-version": "所属扩展：{name} v{version}",
+			"runtime-script-picker-select": "选择"
 		}
 	}
 }

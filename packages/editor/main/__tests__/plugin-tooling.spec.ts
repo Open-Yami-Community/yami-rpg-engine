@@ -85,44 +85,44 @@ describe('plugin tooling', () => {
 			JSON.stringify({
 				name: 'config-plugin',
 				type: 'module',
-				yami: { plugin: { manifestVersion: 2, id: 'pkg.id', kind: 'editor' } }
+				yami: { plugin: { manifestVersion: 3, id: 'pkg.id', kind: 'editor' } }
 			})
 		);
 		const cases: Array<[string, string, string]> = [
 			[
 				'ymext.config.js',
-				"export default { manifestVersion: 2, id: 'cfg.js', kind: 'editor' };\n",
+				"export default { manifestVersion: 3, id: 'cfg.js', kind: 'editor' };\n",
 				'cfg.js'
 			],
 			[
 				'ymext.config.mjs',
-				"export default { manifest: { manifestVersion: 2, id: 'cfg.mjs', kind: 'editor' } };\n",
+				"export default { manifest: { manifestVersion: 3, id: 'cfg.mjs', kind: 'editor' } };\n",
 				'cfg.mjs'
 			],
 			[
 				'ymext.config.cjs',
-				"module.exports = { plugin: { manifestVersion: 2, id: 'cfg.cjs', kind: 'editor' } };\n",
+				"module.exports = { plugin: { manifestVersion: 3, id: 'cfg.cjs', kind: 'editor' } };\n",
 				'cfg.cjs'
 			],
 			[
 				'ymext.config.ts',
-				"export default () => ({ manifestVersion: 2, id: 'cfg.ts', kind: 'editor' });\n",
+				"export default () => ({ manifestVersion: 3, id: 'cfg.ts', kind: 'editor' });\n",
 				'cfg.ts'
 			],
 			[
 				'ymext.config.mts',
-				"export default { manifestVersion: 2, id: 'cfg.mts', kind: 'editor' } satisfies Record<string, unknown>;\n",
+				"export default { manifestVersion: 3, id: 'cfg.mts', kind: 'editor' } satisfies Record<string, unknown>;\n",
 				'cfg.mts'
 			],
 			[
 				'ymext.config.cts',
-				"module.exports = { yami: { plugin: { manifestVersion: 2, id: 'cfg.cts', kind: 'editor' } } };\n",
+				"module.exports = { yami: { plugin: { manifestVersion: 3, id: 'cfg.cts', kind: 'editor' } } };\n",
 				'cfg.cts'
 			],
 			[
 				'ymext.config.json',
 				JSON.stringify({
-					manifestVersion: 2,
+					manifestVersion: 3,
 					id: 'cfg.json',
 					kind: 'editor'
 				}),
@@ -140,11 +140,11 @@ describe('plugin tooling', () => {
 		const tsFile = path.join(directory, 'ymext.config.ts');
 		fs.writeFileSync(
 			jsFile,
-			"export default { manifestVersion: 2, id: 'cfg.js', kind: 'editor' };\n"
+			"export default { manifestVersion: 3, id: 'cfg.js', kind: 'editor' };\n"
 		);
 		fs.writeFileSync(
 			tsFile,
-			"export default { manifestVersion: 2, id: 'cfg.ts', kind: 'editor' };\n"
+			"export default { manifestVersion: 3, id: 'cfg.ts', kind: 'editor' };\n"
 		);
 		expect((await readPluginManifest(directory)).id).toBe('cfg.ts');
 		fs.rmSync(jsFile);
@@ -163,7 +163,7 @@ describe('plugin tooling', () => {
 		fs.writeFileSync(
 			path.join(directory, 'ymext.config.ts'),
 			`export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'test.config',
 	kind: 'editor',
 	displayName: 'Config Plugin',
@@ -313,7 +313,7 @@ describe('plugin tooling', () => {
 		fs.writeFileSync(
 			path.join(dist, 'manifest.json'),
 			JSON.stringify({
-				manifestVersion: 2,
+				manifestVersion: 3,
 				kind: 'editor',
 				id: 'test.verify',
 				version: '1.0.0',

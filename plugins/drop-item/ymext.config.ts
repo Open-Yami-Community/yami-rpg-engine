@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.drop-item',
-	kind: 'runtime',
 	template: 'template-arpg',
 	displayName: 'Drop Item',
 	description: 'Drop Item extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -172,7 +172,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/drop-item/DropItem.ts',
+				script: 'DropItem.ts',
 				version: '1.2',
 				requires: [],
 				i18nKey: 'dropItem'
@@ -273,7 +273,7 @@ export default {
 						default: 1
 					}
 				],
-				script: 'Assets/Extensions/drop-item/DropItem.Command.ts',
+				script: 'DropItem.Command.ts',
 				alias: '',
 				keywords: 'dropItem',
 				enabled: true,

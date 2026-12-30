@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.excel',
-	kind: 'command',
 	template: 'template-arpg',
 	displayName: 'Excel',
 	description: 'Excel extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.commands': [
@@ -148,7 +148,7 @@ export default {
 						default: ''
 					}
 				],
-				script: 'Assets/Extensions/excel/ExcelCommand.ts',
+				script: 'ExcelCommand.ts',
 				enabled: true,
 				i18nKey: 'excelCommand'
 			}

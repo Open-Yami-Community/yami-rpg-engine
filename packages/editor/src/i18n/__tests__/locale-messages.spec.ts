@@ -119,7 +119,8 @@ describe('语言文件消息可编译 / 不失真（@ | {} 字面量转义）', 
 			path: { key: 'components.event-ai-file-write.content', value: 'Data/a.json' },
 			count: { key: 'components.event-ai-scope-index.content', value: '2' },
 			done: { key: 'components.event-ai-index-auto-building.content', value: '3' },
-			total: { key: 'components.event-ai-index-auto-building.content', value: '8' }
+			total: { key: 'components.event-ai-index-auto-building.content', value: '8' },
+			name: { key: 'components.extensions.runtime-script-picker-extension', value: 'Demo' }
 		};
 
 		const missing = [...INTERPOLATION_NAMES].filter((name) => !samples[name]);

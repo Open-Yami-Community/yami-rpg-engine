@@ -7,6 +7,59 @@ function definePlugin(definition: RuntimePluginDefinition): RuntimePluginDefinit
 }
 ;(globalThis as any).definePlugin = definePlugin
 
+function readStoredZip(buffer: ArrayBuffer): HashMap<Uint8Array> {
+  const bytes = new Uint8Array(buffer)
+  const view = new DataView(buffer)
+  let end = -1
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i
+      break
+    }
+  }
+  if (end < 0) throw new Error('invalid zip: missing central directory')
+  const count = view.getUint16(end + 10, true)
+  let cursor = view.getUint32(end + 16, true)
+  const entries: HashMap<Uint8Array> = {}
+  const decoder = new TextDecoder()
+  for (let index = 0; index < count; index++) {
+    if (view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new Error('invalid zip: bad central directory entry')
+    }
+    const method = view.getUint16(cursor + 10, true)
+    const compressedSize = view.getUint32(cursor + 20, true)
+    const nameLength = view.getUint16(cursor + 28, true)
+    const extraLength = view.getUint16(cursor + 30, true)
+    const commentLength = view.getUint16(cursor + 32, true)
+    const localOffset = view.getUint32(cursor + 42, true)
+    const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength))
+    const localNameLength = view.getUint16(localOffset + 26, true)
+    const localExtraLength = view.getUint16(localOffset + 28, true)
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength
+    if (method !== 0) throw new Error(`unsupported zip compression method ${method}`)
+    entries[name] = bytes.slice(dataStart, dataStart + compressedSize)
+    cursor += 46 + nameLength + extraLength + commentLength
+  }
+  return entries
+}
+
+async function sha256Hex(data: Uint8Array | ArrayBuffer): Promise<string> {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) return ''
+  const digest = await subtle.digest('SHA-256', bytes as unknown as BufferSource)
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('')
+}
+
+async function importExtensionModule(code: string): Promise<{ default?: unknown }> {
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+  try {
+    return await import(/* @vite-ignore */ url)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 function defaultScriptParameterValue(
   type: string,
   options?: Array<boolean | number | string>,
@@ -124,6 +177,11 @@ let Data = new class DataManager {
     commandGroups: [],
     scripts: [],
   }
+  public extensions: ExtensionsFile = {
+    schemaVersion: 1,
+    packages: [],
+  }
+  private runtimeDefinitions: HashMap<RuntimePluginDefinition> = {}
   /** {ID:扩展贡献}映射表 */
   private extensionMap: HashMap<RuntimeExtensionContribution> = {}
   /** 项目配置文件 */
@@ -174,8 +232,6 @@ let Data = new class DataManager {
       this.loadFile('teams'),
       this.loadFile('autotiles'),
       this.loadFile('variables'),
-      this.loadFile('plugins'),
-      this.loadFile('commands'),
     ])
     await Promise.all([
       this.loadScripts(),
@@ -712,6 +768,20 @@ let Data = new class DataManager {
         console.error(error)
       }
     }
+    for (const id in this.runtimeDefinitions) {
+      try {
+        const definition = this.runtimeDefinitions[id]
+        if (!definition) continue
+        const constructor = createRuntimeScriptConstructor(definition)
+        constructor.guid = id
+        scripts[id] = {
+          constructor: constructor,
+          parameters: this.getScriptParameters(id),
+        }
+      } catch (error) {
+        console.error(error)
+      }
+    }
   }
 
   /** 创建扩展贡献映射表 */
@@ -738,17 +808,171 @@ let Data = new class DataManager {
 
   /** 加载扩展运行时清单 */
   private async loadRuntimeExtensions(): Promise<void> {
+    let file: ExtensionsFile = { schemaVersion: 1, packages: [] }
     try {
       const data = await Loader.get({
-        path: 'Data/runtime-plugins.json',
+        path: 'Data/extensions.json',
         type: 'json',
       })
       if (data && typeof data === 'object') {
-        this.runtimeExtensions = data as RuntimeExtensionsFile
+        file = data as ExtensionsFile
       }
     } catch (error) {
       console.warn(error)
     }
+    this.extensions = file
+    const extensions: RuntimeExtensionsFile = {
+      schemaVersion: 2,
+      plugins: [],
+      commands: [],
+      commandGroups: [],
+      scripts: [],
+    }
+    const plugins: PluginsFile = []
+    const commands: Array<Record<string, unknown>> = []
+    const definitions: HashMap<RuntimePluginDefinition> = {}
+    const decoder = new TextDecoder()
+    for (const pkg of Array.isArray(file.packages) ? file.packages : []) {
+      if (!pkg || typeof pkg !== 'object' || pkg.enabled === false) continue
+      if (typeof pkg.file !== 'string' || pkg.file.length === 0) continue
+      try {
+        const buffer = (await Loader.get({
+          path: `extensions/${pkg.file}`,
+          type: 'arraybuffer',
+        })) as ArrayBuffer
+        const files = readStoredZip(buffer)
+        const manifestBytes = files['manifest.json']
+        if (!manifestBytes) throw new Error('missing manifest.json')
+        const manifest = JSON.parse(decoder.decode(manifestBytes)) as {
+          manifestVersion?: number
+          id?: string
+          template?: string
+          entries?: Record<string, string | undefined>
+          contributes?: Record<string, unknown>
+        }
+        if (manifest.manifestVersion !== 3) throw new Error('unsupported manifestVersion')
+        if (pkg.sha256) {
+          const digest = await sha256Hex(buffer)
+          if (digest && digest !== pkg.sha256) throw new Error('sha256 mismatch')
+        }
+        const integrityBytes = files['integrity.json']
+        if (integrityBytes) {
+          const integrity = JSON.parse(decoder.decode(integrityBytes)) as {
+            files?: Record<string, string>
+          }
+          for (const [name, expected] of Object.entries(integrity.files ?? {})) {
+            if (name === 'integrity.json' || name === 'signature.json') continue
+            const entry = files[name]
+            if (!entry) throw new Error(`missing file ${name}`)
+            const digest = await sha256Hex(entry)
+            if (digest && digest !== expected) throw new Error(`hash mismatch ${name}`)
+          }
+        }
+        const runtimeEntry = manifest.entries?.runtime
+        if (runtimeEntry) {
+          const runtimeBytes = files[runtimeEntry.replace(/^\.\//, '')]
+          if (!runtimeBytes) throw new Error('missing runtime entry')
+          const registered: HashMap<RuntimePluginDefinition> = {}
+          const runtimeApi = {
+            register(id: string, definition: RuntimePluginDefinition): void {
+              if (typeof id === 'string' && id.length > 0 && definition) {
+                registered[id] = definition
+              }
+            },
+          }
+          const module = await importExtensionModule(decoder.decode(runtimeBytes))
+          if (typeof module.default !== 'function') {
+            throw new Error('runtime entry must export default activate(runtime)')
+          }
+          await (module.default as (runtime: typeof runtimeApi) => unknown)(runtimeApi)
+          for (const id in registered) definitions[id] = registered[id]
+        }
+        const contributes = manifest.contributes ?? {}
+        const pluginId = manifest.id ?? pkg.id
+        const template = manifest.template
+        const annotate = (raw: unknown): RuntimeExtensionContribution | null => {
+          if (!raw || typeof raw !== 'object') return null
+          const record = raw as RuntimeExtensionContribution
+          if (typeof record.id !== 'string' || record.id.length === 0) return null
+          return {
+            ...record,
+            pluginId,
+            template: record.template ?? template,
+          }
+        }
+        const pluginEntries = Array.isArray(contributes['runtime.plugins'])
+          ? contributes['runtime.plugins']
+          : []
+        for (const raw of pluginEntries) {
+          const entry = annotate(raw)
+          if (!entry) continue
+          const state = pkg.plugins?.[entry.id]
+          if (state?.enabled === false) continue
+          extensions.plugins.push(entry)
+          plugins.push({
+            id: entry.id,
+            enabled: true,
+            parameters: { ...(state?.parameters ?? {}) },
+          })
+        }
+        const commandEntries: RuntimeExtensionContribution[] = []
+        const topCommands = Array.isArray(contributes['runtime.commands'])
+          ? contributes['runtime.commands']
+          : []
+        for (const raw of topCommands) {
+          const entry = annotate(raw)
+          if (!entry) continue
+          extensions.commands.push(entry)
+          commandEntries.push(entry)
+        }
+        const groups = Array.isArray(contributes['runtime.commandGroups'])
+          ? contributes['runtime.commandGroups']
+          : []
+        for (const rawGroup of groups) {
+          if (!rawGroup || typeof rawGroup !== 'object') continue
+          const group = rawGroup as RuntimeExtensionCommandGroup
+          if (typeof group.id !== 'string') continue
+          const groupMeta: RuntimeExtensionCommandGroup = {
+            ...group,
+            pluginId,
+            template: group.template ?? template,
+          }
+          delete (groupMeta as { commands?: unknown }).commands
+          extensions.commandGroups!.push(groupMeta)
+          if (!Array.isArray(group.commands)) continue
+          for (const raw of group.commands) {
+            const entry = annotate(raw)
+            if (!entry) continue
+            entry.groupId = entry.groupId ?? group.id
+            extensions.commands.push(entry)
+            commandEntries.push(entry)
+          }
+        }
+        for (const entry of commandEntries) {
+          const override = pkg.commands?.[entry.id]
+          commands.push({
+            id: entry.id,
+            enabled: override?.enabled ?? entry.enabled !== false,
+            alias: override?.alias ?? entry.alias ?? '',
+            keywords: override?.keywords ?? entry.keywords ?? '',
+            parameters: {},
+          })
+        }
+        const scriptEntries = Array.isArray(contributes['runtime.scripts'])
+          ? contributes['runtime.scripts']
+          : []
+        for (const raw of scriptEntries) {
+          const entry = annotate(raw)
+          if (entry) extensions.scripts.push(entry)
+        }
+      } catch (error) {
+        console.warn(`[yami] failed to load extension package "${pkg.id}":`, error)
+      }
+    }
+    this.runtimeExtensions = extensions
+    this.runtimeDefinitions = definitions
+    this.plugins = plugins
+    this.commands = commands as unknown as CommandsFile
   }
 
   /** 获取脚本参数定义 */

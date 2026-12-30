@@ -306,7 +306,8 @@ const deferredToolIds = [
 	'setKey',
 	'request-keyValue',
 	'arrayList-number',
-	'arrayList-string'
+	'arrayList-string',
+	'runtime-script-picker'
 ];
 const eagerToolEntries = toolWindowEntries.filter(
 	([path]) => !deferredToolFiles.has(path.split('/').pop()!)

@@ -15,7 +15,7 @@ import {
 import { getEditorStore } from '@app/stores/editor';
 
 const PROBE_MANIFEST: PluginManifest = {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	kind: 'editor',
 	id: 'acme.event.probe',
 	version: '1.0.0',
@@ -31,7 +31,7 @@ describe('editor plugin host integration', () => {
 		const host = await ensureEditorPluginHost();
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
+				manifestVersion: 3,
 				kind: 'editor',
 				id: 'acme.host.probe',
 				version: '1.0.0',
@@ -67,7 +67,7 @@ describe('editor plugin host integration', () => {
 		const host = await ensureEditorPluginHost();
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
+				manifestVersion: 3,
 				kind: 'editor',
 				id: 'acme.menu.bridge',
 				version: '1.0.0',
@@ -117,7 +117,7 @@ describe('editor plugin host integration', () => {
 		startPluginMenuBridge();
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
+				manifestVersion: 3,
 				kind: 'editor',
 				id: 'acme.menu.probe',
 				version: '1.0.0',
@@ -197,7 +197,7 @@ describe('editor plugin host integration', () => {
 		const host = await ensureEditorPluginHost();
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
+				manifestVersion: 3,
 				kind: 'editor',
 				id: 'acme.hot.probe',
 				version: '1.0.0',

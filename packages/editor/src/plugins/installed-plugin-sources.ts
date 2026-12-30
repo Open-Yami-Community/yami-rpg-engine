@@ -45,7 +45,7 @@ export async function discoverInstalledPlugins(): Promise<InstalledPluginSource[
 			continue;
 		}
 		const manifest = item.manifest as unknown as PluginManifest;
-		if (!manifest || typeof manifest !== 'object' || manifest.manifestVersion !== 2) continue;
+		if (!manifest || typeof manifest !== 'object' || manifest.manifestVersion !== 3) continue;
 		const entry = typeof item.entry === 'string' ? item.entry : './editor.js';
 		const source: InstalledPluginSource = {
 			id: item.id,

@@ -6,21 +6,17 @@ export const PLUGIN_API_VERSION = '2.0.0';
 /**
  * 当前插件 manifest 结构版本；`PluginManifest.manifestVersion` 必须与此值一致。
  */
-export const PLUGIN_MANIFEST_VERSION = 2;
+export const PLUGIN_MANIFEST_VERSION = 3;
 
-/**
- * 插件类型：
- * - `editor`：编辑器扩展，提供视图、命令、设置等编辑器能力
- * - `runtime`：随模板工程运行时加载的插件
- * - `command`：向模板运行时提供指令
- * - `script`：向模板运行时提供脚本
- */
-export type PluginKind = 'editor' | 'runtime' | 'command' | 'script';
+export type PluginKind = 'extension' | 'editor' | 'runtime' | 'command' | 'script';
 
-/**
- * 受支持的插件类型列表。
- */
-export const PLUGIN_KINDS: readonly PluginKind[] = ['editor', 'runtime', 'command', 'script'];
+export const PLUGIN_KINDS: readonly PluginKind[] = [
+	'extension',
+	'editor',
+	'runtime',
+	'command',
+	'script'
+];
 
 /**
  * 模板标识格式：以小写字母或数字开头，只包含小写字母、数字、点、下划线和短横线。

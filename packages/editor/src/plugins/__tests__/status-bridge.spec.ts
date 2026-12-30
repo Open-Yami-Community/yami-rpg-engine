@@ -4,7 +4,7 @@ import { PluginHost } from '@open-yami/plugin-host';
 import { attachStatusBarBridge, statusBarState } from '@app/plugins/status-bridge';
 
 const manifest: PluginManifest = {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	kind: 'editor',
 	id: 'test.statusbar',
 	version: '1.0.0',

@@ -10,7 +10,7 @@ const REGISTRATION_BUDGET_MS = 1200;
 
 function heavyManifest(id: string, contributions: number): PluginManifest {
 	return {
-		manifestVersion: 2,
+		manifestVersion: 3,
 		kind: 'editor',
 		id,
 		version: '1.0.0',

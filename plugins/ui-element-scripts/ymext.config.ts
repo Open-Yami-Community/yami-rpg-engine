@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.ui-element-scripts',
-	kind: 'script',
 	template: 'template-arpg',
 	displayName: 'UI Element Scripts',
 	description: 'UI Element Scripts extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.scripts': [
@@ -40,7 +40,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/ui-element-scripts/Image_Scroll.ts',
+				script: 'Image_Scroll.ts',
 				i18nKey: 'imageScroll'
 			},
 			{
@@ -66,7 +66,7 @@ export default {
 						default: 0.5
 					}
 				],
-				script: 'Assets/Extensions/ui-element-scripts/Button_HoverImage_Transition.ts',
+				script: 'Button_HoverImage_Transition.ts',
 				i18nKey: 'buttonHoverImageTransition'
 			},
 			{
@@ -83,7 +83,7 @@ export default {
 						default: 64
 					}
 				],
-				script: 'Assets/Extensions/ui-element-scripts/Vertical Scroll Bar - Script.ts',
+				script: 'Vertical Scroll Bar - Script.ts',
 				i18nKey: 'verticalScrollBarScript'
 			}
 		]

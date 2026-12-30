@@ -606,6 +606,7 @@ function pluginName(pluginId: string): string {
 function pluginSourceLabel(plugin: PluginRecordSnapshot): string {
 	if (plugin.builtin) return t('components.extensions.builtin');
 	if (plugin.source.startsWith('dev:')) return t('components.extensions.dev');
+	if (plugin.source.startsWith('project:')) return t('components.extensions.project');
 	return t('components.extensions.installed');
 }
 
@@ -836,6 +837,11 @@ async function toggleEnabled(plugin: PluginRecordSnapshot): Promise<void> {
 	try {
 		const nextEnabled = !plugin.enabled;
 		await current.setEnabled(plugin.id, nextEnabled);
+		if (plugin.source.startsWith('project:')) {
+			const { setProjectExtensionPackageEnabled } =
+				await import('@app/plugins/project-extensions');
+			setProjectExtensionPackageEnabled(plugin.id, nextEnabled);
+		}
 		if (
 			nextEnabled &&
 			(plugin.activationEvents.includes('onStartup') || plugin.activationEvents.includes('*'))

@@ -17,7 +17,7 @@ import {
 
 function manifest(id: string, overrides: Partial<PluginManifest> = {}): PluginManifest {
 	return {
-		manifestVersion: 2,
+		manifestVersion: 3,
 		kind: 'editor',
 		id,
 		version: '1.0.0',

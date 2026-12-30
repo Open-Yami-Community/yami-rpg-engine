@@ -14,6 +14,7 @@ import { Reference } from '@app/log/related-references.ts';
 import { dataKeys, getDataStore, type VariableNodeShape } from '@app/stores/data';
 import { computeIndexDigits } from '@app/utils/number';
 import { clone as deepClone } from '@app/utils/object';
+import type { ProjectExtensionsFile } from '@app/plugins/project-extensions';
 
 type DataEntry = { guid?: string; name?: string; [k: string]: unknown };
 
@@ -42,6 +43,8 @@ interface DataModule {
 	loadMeta: () => Promise<any>;
 	// oxlint-disable-next-line no-explicit-any
 	loadFile: (filename: string) => Promise<any>;
+	loadExtensionFile: () => Promise<void>;
+	extensions: ProjectExtensionsFile;
 	// oxlint-disable-next-line no-explicit-any
 	loadScene: (guid: string) => Promise<any>;
 	close: () => void;
@@ -116,8 +119,9 @@ export const Data = {
 	attribute: null!,
 	enumeration: null!,
 	localization: null!,
-	plugins: null,
-	commands: null,
+	plugins: [],
+	commands: [],
+	extensions: { schemaVersion: 1, packages: [] },
 	config: null,
 	scenes: null,
 	ui: null,
@@ -140,8 +144,7 @@ Data.loadAll = function (this: typeof Data) {
 		this.loadFile('attribute'),
 		this.loadFile('enumeration'),
 		this.loadFile('localization'),
-		this.loadFile('plugins'),
-		this.loadFile('commands'),
+		this.loadExtensionFile(),
 		this.loadFile('config')
 	]).then(() => {
 		Data.createGUIDMap(this.easings);
@@ -194,6 +197,35 @@ Data.loadFile = function (this: typeof Data, filename: string) {
 	});
 };
 
+Data.loadExtensionFile = function (this: typeof Data) {
+	const meta: ProjectMeta = {
+		guid: 'extensions',
+		path: 'Data/extensions.json',
+		dataMap: this
+	};
+	this.manifest.project.extensions = meta;
+	this.manifest.guidMap.extensions = meta as unknown as FileMeta;
+	this.extensions = { schemaVersion: 1, packages: [] };
+	return File.get!({
+		path: 'Data/extensions.json',
+		type: 'json'
+	})
+		.then((data: unknown) => {
+			if (data && typeof data === 'object') {
+				const record = data as { packages?: unknown };
+				this.extensions = {
+					schemaVersion: 1,
+					packages: Array.isArray(record.packages)
+						? (record.packages as ProjectExtensionsFile['packages'])
+						: []
+				};
+			}
+		})
+		.catch(() => {
+			this.extensions = { schemaVersion: 1, packages: [] };
+		});
+};
+
 Data.loadScene = function (this: typeof Data, guid: string) {
 	const { scenes } = this;
 	if (scenes[guid]) {
@@ -240,8 +272,9 @@ Data.close = function (this: typeof Data) {
 	Reflect.set(this, 'autotiles', null);
 	Reflect.set(this, 'variables', null);
 	Reflect.set(this, 'attribute', null);
-	Reflect.set(this, 'plugins', null);
-	Reflect.set(this, 'commands', null);
+	Reflect.set(this, 'plugins', []);
+	Reflect.set(this, 'commands', []);
+	Reflect.set(this, 'extensions', { schemaVersion: 1, packages: [] });
 	Reflect.set(this, 'config', null);
 	Reflect.set(this, 'scenes', null);
 	Reflect.set(this, 'ui', null);

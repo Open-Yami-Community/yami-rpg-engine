@@ -3,7 +3,6 @@ import {
 	PLUGIN_MANIFEST_VERSION,
 	isPluginKind,
 	isTemplateId,
-	isTemplateLinkedKind,
 	type PluginKind
 } from './version.js';
 import { KNOWN_PERMISSIONS, type PluginPermission } from './permissions.js';
@@ -52,7 +51,7 @@ export interface PluginEngines {
  * import type { PluginManifest } from '@open-yami/plugin-sdk';
  *
  * export default {
- *   manifestVersion: 2,
+ *   manifestVersion: 3,
  *   id: 'my-plugin',
  *   kind: 'editor',
  *   version: '1.0.0',
@@ -65,13 +64,13 @@ export interface PluginEngines {
  * ```
  */
 export interface PluginManifest {
-	/** Manifest 版本，固定为 `2`；旧版 `1` 不再兼容。 */
+	/** Manifest 版本，固定为 `3`。 */
 	manifestVersion: number;
 	/** 插件唯一标识，只能由小写字母、数字、点、下划线和短横线组成。 */
 	id: string;
-	/** 插件类型：`editor` 编辑器扩展、`runtime` 运行时插件、`command` 指令插件或 `script` 脚本插件。 */
-	kind: PluginKind;
-	/** 联动的模板标识（例如 `template-arpg`）；`runtime` / `command` / `script` 类型必填。 */
+	/** 兼容字段，新包不再按 kind 区分能力。 */
+	kind?: PluginKind;
+	/** 联动的模板标识（例如 `template-arpg`）；声明运行时贡献时必填。 */
 	template?: string;
 	/** 插件语义化版本，格式为 `x.y.z`。 */
 	version: string;
@@ -99,12 +98,19 @@ export interface PluginManifest {
 	dependencies?: Record<string, string>;
 	/** 可选插件依赖映射：插件 id → 版本范围；缺失时不阻止插件加载。 */
 	optionalDependencies?: Record<string, string>;
-	/** 构建产物入口路径；`editor` 指向扩展 JS，`style` 指向样式文件，`template` 指向模板负载目录。 */
-	entries?: Record<string, string | undefined>;
+	/** 构建产物入口路径：`editor`、`style`、`runtime`。 */
+	entries?: PluginEntries;
 	/** 声明式贡献点集合；插件激活前即可被扩展窗口索引。键为扩展点 id，例如 `commands`、`views`、`settings`、`runtime.commandGroups`。 */
 	contributes?: PluginContributions;
 	/** 预留扩展字段；未知字段会被保留。 */
 	[key: string]: unknown;
+}
+
+export interface PluginEntries {
+	editor?: string;
+	style?: string;
+	runtime?: string;
+	[k: string]: string | undefined;
 }
 
 /**
@@ -148,7 +154,7 @@ export interface ManifestValidationResult {
  *
  * const manifest = readManifestFromPackage({
  *   yami: {
- *     plugin: { manifestVersion: 2, id: 'my-plugin', kind: 'editor', version: '1.0.0' }
+ *     plugin: { manifestVersion: 3, id: 'my-plugin', kind: 'editor', version: '1.0.0' }
  *   }
  * });
  * ```
@@ -192,6 +198,33 @@ export function isPluginId(value: unknown): value is string {
 		value.length <= 100 &&
 		PLUGIN_IDS.test(value)
 	);
+}
+
+const RUNTIME_POINTS = [
+	'runtime.plugins',
+	'runtime.commands',
+	'runtime.commandGroups',
+	'runtime.scripts',
+	'runtime.systems'
+] as const;
+
+export function hasRuntimeContributions(manifest: PluginManifest): boolean {
+	const contributes = manifest.contributes;
+	if (!contributes) return false;
+	return RUNTIME_POINTS.some((point) => {
+		const entries = contributes[point];
+		return Array.isArray(entries) && entries.length > 0;
+	});
+}
+
+export function derivePluginKind(manifest: PluginManifest): PluginKind {
+	const hasEditor = typeof manifest.entries?.editor === 'string';
+	const hasRuntime =
+		typeof manifest.entries?.runtime === 'string' || hasRuntimeContributions(manifest);
+	if (hasEditor && hasRuntime) return 'extension';
+	if (hasRuntime) return 'runtime';
+	if (hasEditor) return 'editor';
+	return manifest.kind && isPluginKind(manifest.kind) ? manifest.kind : 'extension';
 }
 
 function issue(
@@ -247,13 +280,10 @@ export function validateManifest(raw: unknown): ManifestValidationResult {
 	if (!isPluginId(manifest.id)) {
 		issue(issues, 'id', '插件 id 必须是小写字母/数字/点/下划线/短横线组成的非空字符串');
 	}
-	if (!isPluginKind(manifest.kind)) {
+	if (manifest.kind !== undefined && !isPluginKind(manifest.kind)) {
 		issue(issues, 'kind', `kind 必须是 ${PLUGIN_KINDS.join(' / ')} 之一`);
-	} else if (isTemplateLinkedKind(manifest.kind)) {
-		if (!isTemplateId(manifest.template)) {
-			issue(issues, 'template', `kind 为 ${manifest.kind} 的插件必须声明合法的 template`);
-		}
-	} else if (manifest.template !== undefined && !isTemplateId(manifest.template)) {
+	}
+	if (manifest.template !== undefined && !isTemplateId(manifest.template)) {
 		issue(issues, 'template', 'template 必须是合法模板标识');
 	}
 	if (typeof manifest.version !== 'string' || !SEMVER_VERSION.test(manifest.version)) {
@@ -301,7 +331,34 @@ export function validateManifest(raw: unknown): ManifestValidationResult {
 	}
 	validateStringRecord(manifest.dependencies, 'dependencies', issues);
 	validateStringRecord(manifest.optionalDependencies, 'optionalDependencies', issues);
-	validateStringRecord(manifest.entries, 'entries', issues);
+	if (manifest.entries !== undefined) {
+		if (!isRecord(manifest.entries)) {
+			issue(issues, 'entries', '必须是入口映射对象');
+		} else {
+			for (const key of ['editor', 'style', 'runtime'] as const) {
+				const value = manifest.entries[key];
+				if (value !== undefined && (typeof value !== 'string' || value.length === 0)) {
+					issue(issues, `entries.${key}`, '必须是非空路径字符串');
+				}
+			}
+			if (manifest.entries.template !== undefined) {
+				issue(issues, 'entries.template', 'manifest v3 不再支持 entries.template');
+			}
+		}
+	}
+	const contributesRecord = isRecord(manifest.contributes) ? manifest.contributes : {};
+	const runtimeContributions = RUNTIME_POINTS.some((point) => {
+		const entries = contributesRecord[point];
+		return Array.isArray(entries) && entries.length > 0;
+	});
+	if (runtimeContributions) {
+		if (!isRecord(manifest.entries) || typeof manifest.entries.runtime !== 'string') {
+			issue(issues, 'entries.runtime', '声明运行时贡献的扩展包必须提供 entries.runtime');
+		}
+		if (!isTemplateId(manifest.template)) {
+			issue(issues, 'template', '声明运行时贡献的扩展包必须声明合法的 template');
+		}
+	}
 
 	if (manifest.contributes !== undefined) {
 		if (!isRecord(manifest.contributes)) {

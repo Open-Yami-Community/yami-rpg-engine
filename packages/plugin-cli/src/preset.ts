@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { PluginManifest } from '@open-yami/plugin-sdk';
@@ -14,20 +13,6 @@ export const SHARED_MODULES: Record<string, string> = {
 	'@open-yami/plugin-host': '@open-yami-shared/plugin-host',
 	'@open-yami/ui-kit': '@open-yami-shared/ui-kit'
 };
-
-const RUNTIME_SCRIPT_GUID_RE = /^[0-9a-f]{16}$/;
-
-function runtimeScriptTarget(script: string, id: string): string {
-	const directory = path.posix.dirname(script);
-	const filename = path.posix.basename(script);
-	if (/\.[0-9a-f]{16}\.\w+$/.test(filename)) return script;
-	const extension = path.posix.extname(filename);
-	const stem = filename.slice(0, filename.length - extension.length);
-	const guid = RUNTIME_SCRIPT_GUID_RE.test(id)
-		? id
-		: createHash('sha256').update(`${id}:${script}`).digest('hex').slice(0, 16);
-	return path.posix.join(directory, `${stem}.${guid}${extension}`);
-}
 
 export const PLUGIN_CONFIG_FILES = [
 	'ymext.config.ts',
@@ -229,6 +214,128 @@ export function resolveSourceEntry(root: string, manifest: Record<string, unknow
 	);
 }
 
+export interface RuntimeContributionBinding {
+	id: string;
+	source: string;
+}
+
+const RUNTIME_CONTRIBUTION_POINTS = [
+	'runtime.plugins',
+	'runtime.commands',
+	'runtime.commandGroups',
+	'runtime.scripts'
+] as const;
+
+function stripRuntimeScriptFields(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(stripRuntimeScriptFields);
+	if (!value || typeof value !== 'object') return value;
+	const record = { ...(value as Record<string, unknown>) };
+	delete record.script;
+	if (Array.isArray(record.commands))
+		record.commands = record.commands.map(stripRuntimeScriptFields);
+	return record;
+}
+
+export function collectRuntimeContributionBindings(
+	root: string,
+	manifest: Record<string, unknown>
+): RuntimeContributionBinding[] {
+	const contributes =
+		manifest.contributes && typeof manifest.contributes === 'object'
+			? (manifest.contributes as Record<string, unknown>)
+			: {};
+	const bindings: RuntimeContributionBinding[] = [];
+	for (const point of RUNTIME_CONTRIBUTION_POINTS) {
+		const entries = contributes[point];
+		if (!Array.isArray(entries)) continue;
+		for (const entry of entries) {
+			if (!entry || typeof entry !== 'object') continue;
+			const candidates: unknown[] = [entry];
+			if (point === 'runtime.commandGroups') {
+				const commands = (entry as { commands?: unknown }).commands;
+				if (Array.isArray(commands)) candidates.push(...commands);
+			}
+			for (const candidate of candidates) {
+				if (
+					!candidate ||
+					typeof candidate !== 'object' ||
+					typeof (candidate as { id?: unknown }).id !== 'string' ||
+					typeof (candidate as { script?: unknown }).script !== 'string'
+				) {
+					continue;
+				}
+				const script = (candidate as { script: string }).script;
+				const source = path.resolve(root, 'runtime', path.basename(script));
+				if (!fs.existsSync(source)) {
+					throw new Error(
+						`[yami] runtime script "${script}" source is missing (${source})`
+					);
+				}
+				bindings.push({ id: (candidate as { id: string }).id, source });
+			}
+		}
+	}
+	return bindings;
+}
+
+export function createRuntimeEntrySource(
+	root: string,
+	manifest: Record<string, unknown>
+): string | null {
+	const bindings = collectRuntimeContributionBindings(root, manifest);
+	if (bindings.length === 0) return null;
+	const imports = new Map<string, string>();
+	const lines: string[] = [];
+	for (const binding of bindings) {
+		let variable = imports.get(binding.source);
+		if (!variable) {
+			variable = `__definition${imports.size}`;
+			imports.set(binding.source, variable);
+			const relative = path
+				.relative(root, binding.source)
+				.replace(/\\/g, '/')
+				.replace(/^(?!\.)/, './');
+			lines.push(`import ${variable} from ${JSON.stringify(relative)};`);
+		}
+	}
+	lines.push('');
+	lines.push('export default function activate(runtime) {');
+	for (const binding of bindings) {
+		lines.push(
+			`\truntime.register(${JSON.stringify(binding.id)}, ${imports.get(binding.source)});`
+		);
+	}
+	lines.push('}');
+	lines.push('');
+	return lines.join('\n');
+}
+
+export function hasRuntimeEntrySource(manifest: Record<string, unknown>): boolean {
+	const contributes =
+		manifest.contributes && typeof manifest.contributes === 'object'
+			? (manifest.contributes as Record<string, unknown>)
+			: {};
+	for (const point of RUNTIME_CONTRIBUTION_POINTS) {
+		const entries = contributes[point];
+		if (!Array.isArray(entries) || entries.length === 0) continue;
+		if (point === 'runtime.commandGroups') {
+			for (const group of entries) {
+				if (
+					group &&
+					typeof group === 'object' &&
+					Array.isArray((group as { commands?: unknown }).commands) &&
+					(group as { commands: unknown[] }).commands.length > 0
+				) {
+					return true;
+				}
+			}
+			continue;
+		}
+		return true;
+	}
+	return false;
+}
+
 export function builtManifest(
 	manifest: Record<string, unknown>,
 	options: { editor?: boolean } = {}
@@ -237,11 +344,30 @@ export function builtManifest(
 		manifest.entries && typeof manifest.entries === 'object' && !Array.isArray(manifest.entries)
 			? (manifest.entries as Record<string, unknown>)
 			: {};
+	const nextEntries: Record<string, unknown> = { ...entries };
+	delete nextEntries.template;
+	if (options.editor === true) nextEntries.editor = './editor.js';
+	if (hasRuntimeEntrySource(manifest)) nextEntries.runtime = './runtime.js';
+	const contributes =
+		manifest.contributes &&
+		typeof manifest.contributes === 'object' &&
+		!Array.isArray(manifest.contributes)
+			? (manifest.contributes as Record<string, unknown>)
+			: {};
+	const nextContributes: Record<string, unknown> = { ...contributes };
+	for (const point of RUNTIME_CONTRIBUTION_POINTS) {
+		if (point in nextContributes) {
+			nextContributes[point] = stripRuntimeScriptFields(nextContributes[point]);
+		}
+	}
 	const next: Record<string, unknown> = {
 		...manifest,
-		entries: options.editor === true ? { ...entries, editor: './editor.js' } : { ...entries }
+		manifestVersion: 3,
+		entries: nextEntries,
+		contributes: nextContributes
 	};
 	delete next.devEntry;
+	delete next.kind;
 	return next;
 }
 
@@ -289,90 +415,12 @@ export function yamiPlugin(): {
 			const pluginRoot = path.resolve(root, '..');
 			const manifest = await readPluginManifest(pluginRoot);
 			const next = builtManifest(manifest, { editor: true });
-			const contributes =
-				manifest.contributes && typeof manifest.contributes === 'object'
-					? (manifest.contributes as Record<string, unknown>)
+			const entries =
+				next.entries && typeof next.entries === 'object'
+					? (next.entries as Record<string, unknown>)
 					: {};
-			const runtimeScripts: Array<{ source: string; target: string }> = [];
-			for (const point of [
-				'runtime.plugins',
-				'runtime.commands',
-				'runtime.commandGroups',
-				'runtime.scripts'
-			]) {
-				const entries = contributes[point];
-				if (!Array.isArray(entries)) continue;
-				for (const entry of entries) {
-					if (!entry || typeof entry !== 'object') continue;
-					const candidates: unknown[] = [entry];
-					if (point === 'runtime.commandGroups') {
-						const commands = (entry as { commands?: unknown }).commands;
-						if (Array.isArray(commands)) candidates.push(...commands);
-					}
-					for (const candidate of candidates) {
-						if (
-							!candidate ||
-							typeof candidate !== 'object' ||
-							typeof (candidate as { script?: unknown }).script !== 'string'
-						) {
-							continue;
-						}
-						const script = (candidate as { script: string }).script;
-						const id =
-							typeof (candidate as { id?: unknown }).id === 'string'
-								? (candidate as { id: string }).id
-								: '';
-						runtimeScripts.push({
-							source: script,
-							target: runtimeScriptTarget(script, id)
-						});
-					}
-				}
-			}
-			if (manifest.kind !== 'editor') {
-				const templateRoot = path.resolve(root, 'template');
-				let targetDir = '';
-				for (const script of runtimeScripts) {
-					targetDir = path.posix.dirname(script.target);
-					const source = path.resolve(
-						pluginRoot,
-						'runtime',
-						path.basename(script.source)
-					);
-					if (!fs.existsSync(source)) {
-						throw new Error(
-							`[yami] runtime script "${script.source}" source is missing (${source})`
-						);
-					}
-					const destination = path.resolve(templateRoot, ...script.target.split('/'));
-					fs.mkdirSync(path.dirname(destination), { recursive: true });
-					fs.copyFileSync(source, destination);
-				}
-				const assetsDir = path.resolve(pluginRoot, 'assets');
-				if (fs.existsSync(assetsDir) && targetDir) {
-					const assetsTarget = path.resolve(templateRoot, ...targetDir.split('/'));
-					fs.mkdirSync(assetsTarget, { recursive: true });
-					for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
-						if (!entry.isFile()) continue;
-						fs.copyFileSync(
-							path.join(assetsDir, entry.name),
-							path.join(assetsTarget, entry.name)
-						);
-					}
-				}
-				next.entries = {
-					...(next.entries as Record<string, unknown>),
-					editor: './editor.js',
-					template: './template'
-				};
-			}
-			if (manifest.kind === 'editor' && fs.existsSync(path.join(root, 'editor.css'))) {
-				const entries =
-					next.entries && typeof next.entries === 'object'
-						? (next.entries as Record<string, unknown>)
-						: {};
-				next.entries = { ...entries, editor: './editor.js', style: './editor.css' };
-			}
+			if (fs.existsSync(path.join(root, 'editor.css'))) entries.style = './editor.css';
+			next.entries = entries;
 			fs.writeFileSync(
 				path.join(root, 'manifest.json'),
 				JSON.stringify(next, null, '\t') + '\n'

@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.dialogue-system',
-	kind: 'runtime',
 	template: 'template-arpg',
 	displayName: 'Dialogue System',
 	description: 'Dialogue System extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -110,7 +110,7 @@ export default {
 						default: 'ffff00ff'
 					}
 				],
-				script: 'Assets/Extensions/dialogue-system/DialogueSystem.ts',
+				script: 'DialogueSystem.ts',
 				version: '1.0',
 				requires: [],
 				i18nKey: 'dialogueSystem'
@@ -165,7 +165,7 @@ export default {
 						}
 					}
 				],
-				script: 'Assets/Extensions/dialogue-system/DialogueSystem.Command.ts',
+				script: 'DialogueSystem.Command.ts',
 				alias: '',
 				keywords: 'dialogueSystem',
 				enabled: true,

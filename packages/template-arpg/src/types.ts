@@ -1340,6 +1340,28 @@ type RuntimeExtensionsFile = {
   scripts: Array<RuntimeExtensionContribution>
 }
 
+type RuntimeExtensionPackageState = {
+  id: string
+  version: string
+  file: string
+  sha256?: string
+  enabled?: boolean
+  plugins?: HashMap<{
+    enabled?: boolean
+    parameters?: HashMap<unknown>
+  }>
+  commands?: HashMap<{
+    enabled?: boolean
+    alias?: string
+    keywords?: string
+  }>
+}
+
+type ExtensionsFile = {
+  schemaVersion: number
+  packages: Array<RuntimeExtensionPackageState>
+}
+
 /** 事件数据 */
 interface EventData {
   type: string

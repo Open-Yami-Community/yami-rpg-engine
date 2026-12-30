@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: '__PLUGIN_ID__',
-	kind: 'editor',
 	displayName: '__PLUGIN_NAME__',
 	description: '__PLUGIN_DESCRIPTION__',
 	author: '__PLUGIN_AUTHOR__',

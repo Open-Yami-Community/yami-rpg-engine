@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.steamworks',
-	kind: 'runtime',
 	template: 'template-arpg',
 	displayName: 'Steamworks',
 	description: 'Steamworks extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -44,7 +44,7 @@ export default {
 						default: true
 					}
 				],
-				script: 'Assets/Extensions/steamworks/Steamworks.ts',
+				script: 'Steamworks.ts',
 				version: '1.0.0',
 				requires: [],
 				i18nKey: 'steamworks'
@@ -112,7 +112,7 @@ export default {
 						}
 					}
 				],
-				script: 'Assets/Extensions/steamworks/Steamworks.Command.ts',
+				script: 'Steamworks.Command.ts',
 				alias: '',
 				keywords: 'steamworks',
 				enabled: true,

@@ -77,6 +77,42 @@ describe('ScriptList 编辑按钮（行元素数据回归）', () => {
 		).toHaveBeenCalled();
 	});
 
+	it('运行时脚本选择窗口展示扩展信息并可选择脚本', async () => {
+		runtimeRegistryState.scripts = [
+			{
+				id: 'runtime-script-2',
+				title: 'Runtime Pick Script',
+				description: 'Script description',
+				role: 'scene',
+				pluginId: 'ext.demo',
+				parameters: [{ key: 'speed', type: 'number', default: 7 }]
+			}
+		];
+		const scriptList = new ScriptListInterface();
+		const script = { id: '', enabled: true, parameters: {} as Record<string, unknown> };
+		scriptList.script = script;
+		scriptList.target = { save: vi.fn() } as never;
+		scriptList.open(script);
+		const { useRuntimeScriptPicker } = await import('@app/composables/useRuntimeScriptPicker');
+		const picker = useRuntimeScriptPicker();
+		expect(picker.state.items).toHaveLength(1);
+		expect(picker.state.items[0]).toMatchObject({
+			id: 'runtime-script-2',
+			title: 'Runtime Pick Script',
+			description: 'Script description',
+			role: 'scene'
+		});
+		const { getYamiI18n } = await import('@app/i18n');
+		expect(picker.state.items[0].extensionMeta).toBe(
+			getYamiI18n().global.t('components.extensions.runtime-script-picker-extension', {
+				name: 'ext.demo'
+			})
+		);
+		picker.selectRuntimeScript('runtime-script-2');
+		expect(script.id).toBe('runtime-script-2');
+		expect(script.parameters).toEqual({ speed: 7 });
+	});
+
 	it('行上没有脚本项时安全 no-op（不抛错）', () => {
 		const getPath = stubGetPath();
 

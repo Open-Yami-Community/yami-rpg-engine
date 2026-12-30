@@ -323,22 +323,27 @@ async function verifyPackage(
 	}
 	const editorEntryRaw = manifest.entries?.editor;
 	const entryPath = editorEntryRaw === undefined ? null : normalizeRelativeEntry(editorEntryRaw);
-	if (manifest.kind === 'editor' && entryPath === null) {
-		throw new Error('manifest 缺少合法的 entries.editor');
-	}
 	if (editorEntryRaw !== undefined && entryPath === null) {
 		throw new Error('manifest 的 entries.editor 非法');
+	}
+	if (
+		editorEntryRaw === undefined &&
+		manifest.entries?.runtime === undefined &&
+		!manifest.contributes
+	) {
+		throw new Error('manifest 缺少合法的 entries');
 	}
 	if (entryPath !== null && !fsSync.existsSync(path.join(staging, ...entryPath.split('/')))) {
 		throw new Error(`入口文件不存在: ${entryPath}`);
 	}
-	const templatePath =
-		manifest.kind === 'editor' ? null : normalizeRelativeEntry(manifest.entries?.template);
-	if (manifest.kind !== 'editor') {
-		if (templatePath === null) throw new Error('manifest 缺少合法的 entries.template');
-		if (!fsSync.existsSync(path.join(staging, ...templatePath.split('/')))) {
-			throw new Error(`模板负载不存在: ${templatePath}`);
-		}
+	const runtimeEntryRaw = manifest.entries?.runtime;
+	const runtimePath =
+		runtimeEntryRaw === undefined ? null : normalizeRelativeEntry(runtimeEntryRaw);
+	if (runtimeEntryRaw !== undefined && runtimePath === null) {
+		throw new Error('manifest 的 entries.runtime 非法');
+	}
+	if (runtimePath !== null && !fsSync.existsSync(path.join(staging, ...runtimePath.split('/')))) {
+		throw new Error(`运行时入口不存在: ${runtimePath}`);
 	}
 	const stylePath = manifest.entries?.style;
 	if (stylePath !== undefined) {
@@ -383,8 +388,10 @@ async function verifyPackage(
 		const actualHash = sha256Hex(await fs.readFile(path.join(staging, ...file.split('/'))));
 		if (actualHash !== expectedHash) throw new Error(`插件包文件校验失败: ${file}`);
 	}
+	const runtimeRelative = runtimePath?.replace(/^\.\//, '') ?? '';
 	for (const file of actualFiles) {
 		if (!/\.(?:m?js|cjs)$/i.test(file)) continue;
+		if (runtimeRelative && file === runtimeRelative) continue;
 		const code = await fs.readFile(path.join(staging, ...file.split('/')), 'utf8');
 		const violation = findForbiddenPluginAccess(code);
 		if (violation) {

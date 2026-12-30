@@ -27,7 +27,7 @@ interface PackageOptions {
 
 function createPackage(options: PackageOptions = {}): Buffer {
 	const manifest = {
-		manifestVersion: 2,
+		manifestVersion: 3,
 		kind: 'editor',
 		id: 'test.install',
 		version: '1.0.0',
@@ -301,7 +301,7 @@ describe('plugin package CLI helpers', () => {
 		fs.writeFileSync(
 			path.join(dist, 'manifest.json'),
 			JSON.stringify({
-				manifestVersion: 2,
+				manifestVersion: 3,
 				kind: 'editor',
 				id: 'demo.pack',
 				version: '1.0.0',

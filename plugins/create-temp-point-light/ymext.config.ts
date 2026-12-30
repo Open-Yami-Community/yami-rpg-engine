@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.create-temp-point-light',
-	kind: 'command',
 	template: 'template-arpg',
 	displayName: 'Create Temp Point Light',
 	description: 'Create Temp Point Light extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.commands': [
@@ -121,7 +121,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/create-temp-point-light/CreateTempPointLight.Command.ts',
+				script: 'CreateTempPointLight.Command.ts',
 				enabled: true,
 				i18nKey: 'createTempPointLightCommand'
 			}

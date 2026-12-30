@@ -69,7 +69,7 @@ describe('yami-dev-plugins vite plugin', () => {
 			const writeConfig = (id: string): void => {
 				fs.writeFileSync(
 					path.join(dir, 'ymext.config.ts'),
-					`export default { manifestVersion: 2, id: '${id}', kind: 'editor', devEntry: './src/index.ts', entries: { editor: './dist/editor.js' } };\n`
+					`export default { manifestVersion: 3, id: '${id}', kind: 'editor', devEntry: './src/index.ts', entries: { editor: './dist/editor.js' } };\n`
 				);
 			};
 			writeConfig('config.hello');

@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.network',
-	kind: 'command',
 	template: 'template-arpg',
 	displayName: 'Network',
 	description: 'Network commands extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.commandGroups': [
@@ -34,7 +34,7 @@ export default {
 						description:
 							'Send an HTTP request through axios and trigger a callback event',
 						keywords: 'requestURL,requestLink,http',
-						script: 'Assets/Extensions/network/RequestURL.ts',
+						script: 'RequestURL.ts',
 						parameters: [
 							{
 								key: 'url',
@@ -99,7 +99,7 @@ export default {
 						title: 'Download File',
 						description: 'Download a file and trigger callback and progress events',
 						keywords: 'downloadFile,download,http',
-						script: 'Assets/Extensions/network/DownloadFile.ts',
+						script: 'DownloadFile.ts',
 						parameters: [
 							{
 								key: 'url',
@@ -183,7 +183,7 @@ export default {
 						title: 'Upload File',
 						description: 'Upload a local file with multipart form data',
 						keywords: 'uploadFile,upload,http',
-						script: 'Assets/Extensions/network/UploadFile.ts',
+						script: 'UploadFile.ts',
 						parameters: [
 							{
 								key: 'url',
@@ -253,7 +253,7 @@ export default {
 						description:
 							'General HTTP request with timeout, response type, credentials and auth options',
 						keywords: 'httpRequest,http,request',
-						script: 'Assets/Extensions/network/HttpRequest.ts',
+						script: 'HttpRequest.ts',
 						parameters: [
 							{
 								key: 'url',
@@ -375,7 +375,7 @@ export default {
 						title: 'WebSocket Connect',
 						description: 'Connect to a WebSocket endpoint and bind lifecycle events',
 						keywords: 'webSocketConnect,websocket,ws',
-						script: 'Assets/Extensions/network/WebSocketConnect.ts',
+						script: 'WebSocketConnect.ts',
 						parameters: [
 							{
 								key: 'url',
@@ -431,7 +431,7 @@ export default {
 						title: 'WebSocket Send',
 						description: 'Send data through an open WebSocket connection',
 						keywords: 'webSocketSend,websocket,send',
-						script: 'Assets/Extensions/network/WebSocketSend.ts',
+						script: 'WebSocketSend.ts',
 						parameters: [
 							{
 								key: 'id',
@@ -453,7 +453,7 @@ export default {
 						title: 'WebSocket Close',
 						description: 'Close an open WebSocket connection',
 						keywords: 'webSocketClose,websocket,close',
-						script: 'Assets/Extensions/network/WebSocketClose.ts',
+						script: 'WebSocketClose.ts',
 						parameters: [
 							{
 								key: 'id',

@@ -7,7 +7,13 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Command, type OptionValues } from 'commander';
 import pc from 'picocolors';
-import { SHARED_MODULES, readPluginManifest, yamiPlugin } from './preset.js';
+import {
+	SHARED_MODULES,
+	createRuntimeEntrySource,
+	hasRuntimeEntrySource,
+	readPluginManifest,
+	yamiPlugin
+} from './preset.js';
 import { buildRegistryIndex, packPlugin } from './package.js';
 import { registerCreateCommand } from './create.js';
 
@@ -113,7 +119,7 @@ function findViteConfig(pluginDir: string): string | undefined {
 }
 
 async function buildCommand(pluginDir: string): Promise<void> {
-	await readPluginManifest(pluginDir);
+	const manifest = await readPluginManifest(pluginDir);
 	const { build, vue } = await loadBuildTools(pluginDir);
 	const configFile = findViteConfig(pluginDir);
 	if (configFile) {
@@ -125,6 +131,35 @@ async function buildCommand(pluginDir: string): Promise<void> {
 			logLevel: 'info',
 			plugins: [...(vue ? [vue()] : []), yamiPlugin()]
 		});
+	}
+	const runtimeSource = createRuntimeEntrySource(pluginDir, manifest);
+	if (runtimeSource) {
+		const entryFile = path.join(pluginDir, '.yami-runtime-entry.ts');
+		fs.writeFileSync(entryFile, runtimeSource, 'utf8');
+		try {
+			await build({
+				root: pluginDir,
+				configFile: false,
+				logLevel: 'info',
+				build: {
+					outDir: 'dist',
+					emptyOutDir: false,
+					lib: {
+						entry: entryFile,
+						formats: ['es'],
+						fileName: () => 'runtime.js'
+					},
+					rollupOptions: {
+						output: {
+							entryFileNames: 'runtime.js',
+							inlineDynamicImports: true
+						}
+					}
+				}
+			});
+		} finally {
+			if (fs.existsSync(entryFile)) fs.rmSync(entryFile, { force: true });
+		}
 	}
 	console.log(pc.green(`[yami] built plugin at ${path.join(pluginDir, 'dist')}`));
 }
@@ -154,19 +189,7 @@ async function verifyCommand(pluginDir: string): Promise<void> {
 		throw new Error(`[yami] 缺少 ${manifestPath}，请先运行 ymext build`);
 	}
 	const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-	if (manifest.manifestVersion !== 2) issues.push('manifest.manifestVersion 必须为 2');
-	const kind = typeof manifest.kind === 'string' ? manifest.kind : '';
-	if (!['editor', 'runtime', 'command', 'script'].includes(kind)) {
-		issues.push('manifest.kind 必须是 editor / runtime / command / script 之一');
-	}
-	if (kind !== 'editor') {
-		if (
-			typeof manifest.template !== 'string' ||
-			!/^[a-z0-9][a-z0-9._-]*$/.test(manifest.template)
-		) {
-			issues.push('runtime / command / script 插件必须声明合法的 template');
-		}
-	}
+	if (manifest.manifestVersion !== 3) issues.push('manifest.manifestVersion 必须为 3');
 	const manifestId = typeof manifest.id === 'string' ? manifest.id : '';
 	const manifestVersion = typeof manifest.version === 'string' ? manifest.version : '';
 	if (!manifestId || !/^[a-z0-9][a-z0-9._-]*$/.test(manifestId)) {
@@ -180,13 +203,10 @@ async function verifyCommand(pluginDir: string): Promise<void> {
 			? (manifest.entries as Record<string, unknown>)
 			: {};
 	const editorEntry = typeof entries.editor === 'string' ? entries.editor : null;
-	if (editorEntry === null) {
-		issues.push('manifest 缺少 entries.editor');
-	}
 	if (editorEntry !== null) {
 		const entryPath = path.resolve(distDir, editorEntry);
 		if (!fs.existsSync(entryPath)) {
-			issues.push(`入口不存在: ${editorEntry}`);
+			issues.push(`编辑器入口不存在: ${editorEntry}`);
 		} else {
 			const code = fs.readFileSync(entryPath, 'utf8');
 			const specifiers = collectImports(code);
@@ -211,16 +231,26 @@ async function verifyCommand(pluginDir: string): Promise<void> {
 			);
 		}
 	}
-	if (kind !== 'editor') {
-		const templateEntry =
-			typeof entries.template === 'string' ? entries.template : './template';
-		const templatePath = path.resolve(distDir, templateEntry);
-		if (!fs.existsSync(templatePath)) {
-			issues.push(`模板负载不存在: ${templateEntry}`);
+	const runtimeEntry = typeof entries.runtime === 'string' ? entries.runtime : null;
+	if (hasRuntimeEntrySource(manifest) && runtimeEntry === null) {
+		issues.push('声明运行时贡献的扩展包缺少 entries.runtime');
+	}
+	if (runtimeEntry !== null) {
+		const runtimePath = path.resolve(distDir, runtimeEntry);
+		if (!fs.existsSync(runtimePath)) {
+			issues.push(`运行时入口不存在: ${runtimeEntry}`);
+		} else {
+			const code = fs.readFileSync(runtimePath, 'utf8');
+			const specifiers = collectImports(code);
+			for (const specifier of specifiers) {
+				if (specifier.startsWith('.') || specifier.startsWith('/')) continue;
+				issues.push(`运行时入口必须自包含，禁止外部导入: ${specifier}`);
+			}
 		}
 	}
 	for (const relative of collectDistFiles(distDir)) {
 		if (!/\.(?:m?js|cjs)$/i.test(relative)) continue;
+		if (runtimeEntry !== null && relative === runtimeEntry.replace(/^\.\//, '')) continue;
 		const code = fs.readFileSync(path.join(distDir, relative), 'utf8');
 		const violation = findForbiddenHostAccess(code);
 		if (violation) issues.push(`dist/${relative} 包含禁止的宿主访问: ${violation}`);
@@ -342,16 +372,15 @@ pnpm dev
 
 \`\`\`json
 {
-  "manifestVersion": 2,
+  "manifestVersion": 3,
   "id": "acme.hello",
-  "kind": "editor",
   "displayName": "Acme Hello",
   "version": "1.0.0",
   "engines": { "editor": "^1.0.0", "core": "^1.0.0", "pluginApi": "^2.0.0" },
   "permissions": ["project:read"],
   "activationEvents": ["onView:acme.hello.panel", "onCommand:acme.hello.greet"],
   "devEntry": "./src/index.ts",
-  "entries": { "editor": "./dist/editor.js" },
+  "entries": { "editor": "./dist/editor.js", "runtime": "./dist/runtime.js" },
   "contributes": {
     "commands": [{ "id": "acme.hello.greet", "title": "Acme: Greet", "keybindings": ["Mod+Alt+G"] }],
     "views": [{ "id": "acme.hello.panel", "title": "Hello", "location": "panel" }],
@@ -360,7 +389,7 @@ pnpm dev
 }
 \`\`\`
 
-首选在项目根目录创建 \`ymext.config.ts\`（也支持 \`.mts\`/\`.cts\`/\`.js\`/\`.mjs\`/\`.cjs\`/\`.json\`，同时存在时按此顺序取第一个），直接默认导出 manifest 对象并用 \`satisfies PluginManifest\`（来自 \`@open-yami/plugin-sdk\`）获得完整 manifest 与扩展点贡献类型提示；也支持 \`definePluginConfig\` 包裹及 \`{ manifest }\` / \`{ plugin }\` / \`{ yami: { plugin } }\`。配置文件存在时优先于 \`package.json\` 的 \`yami.plugin\`。\n\n\`kind\` 支持 \`editor\`（编辑器扩展）、\`runtime\`（模板运行时插件）、\`command\`（模板指令）、\`script\`（模板场景/界面脚本）。后三者必须声明 \`template\`（例如 \`template-arpg\`），负载通过 \`entries.template\` 指向 \`template/<lang>/...\`。旧版 \`manifestVersion: 1\` 插件会被直接拒绝。
+首选在项目根目录创建 \`ymext.config.ts\`（也支持 \`.mts\`/\`.cts\`/\`.js\`/\`.mjs\`/\`.cjs\`/\`.json\`，同时存在时按此顺序取第一个），直接默认导出 manifest 对象并用 \`satisfies PluginManifest\`（来自 \`@open-yami/plugin-sdk\`）获得完整 manifest 与扩展点贡献类型提示；也支持 \`definePluginConfig\` 包裹及 \`{ manifest }\` / \`{ plugin }\` / \`{ yami: { plugin } }\`。配置文件存在时优先于 \`package.json\` 的 \`yami.plugin\`。\n\n所有扩展统一使用 \`manifestVersion: 3\`：\`entries.editor\` 提供编辑器入口，\`entries.runtime\` 提供单一 ESM \`runtime.js\` 入口；运行时扩展通过 \`contributes['runtime.*']\` 声明并需提供合法 \`template\`。旧版 manifest、\`entries.template\` 与脚本目录复制方式不再兼容。
 
 ## 入口
 
@@ -403,7 +432,7 @@ ymext index   # 扫描包目录生成仓库索引 index.json
 
 ## 运行时插件与指令
 
-模板插件通过 \`runtime.plugins\` / \`runtime.commands\` / \`runtime.commandGroups\` / \`runtime.scripts\` 贡献运行时插件、指令与脚本，参数使用 \`RuntimeParameterSchema\`；扩展窗口「运行时」页、命令面板与事件编辑器按当前工程的 \`template\` 过滤消费。指令沿用 \`ctx.commands.register\` / \`contributes.commands\`（编辑器指令）与 \`ctx.register('runtime.commands', ...)\` / \`contributes['runtime.commands']\`（模板指令）的注册方式，并可用 \`runtime.commandGroups\` 注册指令组并通过 \`groupId\` 组织多个指令；部署导出会写入 \`Data/runtime-plugins.json\`。
+扩展通过 \`runtime.plugins\` / \`runtime.commands\` / \`runtime.commandGroups\` / \`runtime.scripts\` 贡献运行时插件、指令与脚本，参数使用 \`RuntimeParameterSchema\`；工程 \`extensions/\` 保存启用包的原始 \`.ymext\`，\`Data/extensions.json\` 记录启用状态与参数覆盖。编辑器与模板运行时读取同一个 \`.ymext\` 包，模板运行时校验完整性后加载 \`runtime.js\` 并注册全局插件、指令与对象脚本，不再解压脚本目录，也不再生成 \`Data/runtime-plugins.json\`。
 
 ## 安全
 
@@ -441,16 +470,15 @@ pnpm dev</pre>
 <p>模板：<code>vue</code> / <code>minimal</code>（编辑器扩展），<code>runtime</code> / <code>command</code> / <code>script</code>（联动模板的插件，默认 template-arpg），更多参数见 <code>ymext create --help</code>。</p>
 <h2>Manifest</h2>
 <pre>{
-  "manifestVersion": 2,
+  "manifestVersion": 3,
   "id": "acme.hello",
-  "kind": "editor",
   "displayName": "Acme Hello",
   "version": "1.0.0",
   "engines": { "editor": "^1.0.0", "core": "^1.0.0", "pluginApi": "^2.0.0" },
   "permissions": ["project:read"],
   "activationEvents": ["onView:acme.hello.panel", "onCommand:acme.hello.greet"],
   "devEntry": "./src/index.ts",
-  "entries": { "editor": "./dist/editor.js" }
+  "entries": { "editor": "./dist/editor.js", "runtime": "./dist/runtime.js" }
 }</pre>
 <h2>入口</h2>
 <pre>import { definePlugin } from '@open-yami/plugin-sdk';
@@ -462,7 +490,7 @@ export default definePlugin({
   }
 });</pre>
 <p>每次激活创建独立 <code>Scope</code>；停用依次 abort → deactivate → 释放作用域 → 回退声明式贡献。状态机：inactive / activating / active / deactivating / failed / incompatible。</p>
-<p><code>kind</code> 支持 <code>editor</code>（编辑器扩展）、<code>runtime</code>（模板运行时插件）、<code>command</code>（模板指令）、<code>script</code>（模板场景/界面脚本）。后三者必须声明 <code>template</code>（例如 <code>template-arpg</code>），负载通过 <code>entries.template</code> 指向 <code>template/&lt;lang&gt;/...</code>，通过 <code>runtime.plugins</code> / <code>runtime.commands</code> / <code>runtime.commandGroups</code> / <code>runtime.scripts</code> 注册；旧版 manifestVersion: 1 插件不兼容。模板仓库在 <code>template-arpg</code> 的 <code>yami.plugins</code> 中声明插件仓库列表，组装时从仓库根 <code>plugins/</code> 注入对应语言负载。</p>
+<p>所有扩展统一使用 <code>manifestVersion: 3</code>，通过 <code>entries.editor</code> 与 <code>entries.runtime</code> 分别提供编辑器入口和单一 ESM <code>runtime.js</code>；运行时扩展使用 <code>runtime.plugins</code> / <code>runtime.commands</code> / <code>runtime.commandGroups</code> / <code>runtime.scripts</code> 声明贡献并关联 <code>template</code>。模板仓库在 <code>template-arpg</code> 的 <code>yami.plugins</code> 中声明插件列表，组装时把原始 <code>.ymext</code> 包复制到工程 <code>extensions/</code> 并生成 <code>Data/extensions.json</code>，不再解压脚本或兼容旧版 manifest。</p>
 <p>插件 manifest 优先放在项目根目录的 <code>ymext.config.ts</code>（也支持 <code>.mts</code>/<code>.cts</code>/<code>.js</code>/<code>.mjs</code>/<code>.cjs</code>/<code>.json</code>），直接默认导出对象并用 <code>satisfies PluginManifest</code>（来自 <code>@open-yami/plugin-sdk</code>）获得完整类型提示；也仍支持 <code>package.json</code> 的 <code>yami.plugin</code>，两者同时存在时以配置文件为准。</p>
 <h2>扩展点</h2>
 <p>共 ${points.length} 个扩展点，详见 <a href="extension-points.html">扩展点参考</a> 或 <a href="extension-points.md">Markdown 版本</a>。</p>

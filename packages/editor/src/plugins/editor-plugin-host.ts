@@ -283,6 +283,12 @@ export function ensureEditorPluginHost(): Promise<PluginHost> {
 
 async function inferProjectTemplate(host: PluginHost): Promise<string | undefined> {
 	const { Data } = await import('@app/data/data-object.ts');
+	const { loadProjectExtensionPackages, projectExtensionsFile } =
+		await import('./project-extensions');
+	const loaded = loadProjectExtensionPackages(projectExtensionsFile());
+	const packageTemplate = loaded.packages.find((entry) => entry.manifest.template)?.manifest
+		.template;
+	if (packageTemplate) return packageTemplate;
 	const projectIds = new Set<string>();
 	for (const list of [Data.plugins, Data.commands]) {
 		if (!Array.isArray(list)) continue;
@@ -330,6 +336,10 @@ export async function notifyProjectOpened(): Promise<void> {
 	setHmrSessionProjectPath(summary.path);
 	const { setRuntimeTemplate } = await import('./runtime-bridge');
 	setRuntimeTemplate(template);
+	const { refreshProjectExtensions, syncProjectExtensionHostPlugins } =
+		await import('./project-extensions');
+	refreshProjectExtensions();
+	await syncProjectExtensionHostPlugins(host);
 	host.emit('project:opened', {
 		name: summary.name,
 		path: summary.path,
@@ -352,9 +362,13 @@ export async function notifyProjectClosed(): Promise<void> {
 	setHmrSessionProjectPath(null);
 	const { setRuntimeTemplate } = await import('./runtime-bridge');
 	setRuntimeTemplate('');
+	const { clearProjectExtensions, clearProjectExtensionHostPlugins } =
+		await import('./project-extensions');
+	clearProjectExtensions();
 	if (!hostPromise) return;
 	const host = await hostPromise.catch(() => null);
 	if (!host) return;
+	await clearProjectExtensionHostPlugins(host);
 	host.emit('project:closed', {});
 }
 

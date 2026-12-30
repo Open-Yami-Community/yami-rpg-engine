@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.scene-blur',
-	kind: 'command',
 	template: 'template-arpg',
 	displayName: 'Scene Blur',
 	description: 'Scene Blur extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.commands': [
@@ -66,7 +66,7 @@ export default {
 						default: 500
 					}
 				],
-				script: 'Assets/Extensions/scene-blur/SceneBlur.Command.ts',
+				script: 'SceneBlur.Command.ts',
 				enabled: true,
 				i18nKey: 'sceneBlurCommand'
 			}

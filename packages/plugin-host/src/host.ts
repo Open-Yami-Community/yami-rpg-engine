@@ -3,6 +3,7 @@ import {
 	CapabilityError,
 	EXTENSION_POINTS,
 	PLUGIN_API_VERSION,
+	derivePluginKind,
 	Scope,
 	satisfiesVersion,
 	validateEngines,
@@ -302,7 +303,7 @@ export class PluginHost {
 		const permissions = asStringArray(manifest.permissions) as PluginPermission[];
 		const info: PluginInfo = {
 			id,
-			kind: manifest.kind,
+			kind: derivePluginKind(manifest),
 			template: typeof manifest.template === 'string' ? manifest.template : undefined,
 			version: typeof manifest.version === 'string' ? manifest.version : '0.0.0',
 			displayName:
@@ -520,7 +521,7 @@ export class PluginHost {
 			: null;
 		record.info = {
 			...record.info,
-			kind: next.kind,
+			kind: derivePluginKind(next),
 			template: typeof next.template === 'string' ? next.template : undefined,
 			version: typeof next.version === 'string' ? next.version : '0.0.0',
 			displayName:

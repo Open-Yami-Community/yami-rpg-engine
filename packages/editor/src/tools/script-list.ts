@@ -5,8 +5,9 @@ import { getBrowserInstance, getBrowserStore } from '@app/stores/browser.ts';
 import { addClass, hasClass, removeClass } from '@app/utils/element-utils';
 import { elementDataOf } from '@app/utils/element-data';
 import { Command } from '@app/commands/command-object.ts';
-import { runtimeScriptById } from '@app/plugins/runtime-bridge';
+import { activeRuntimeScripts, runtimeScriptById } from '@app/plugins/runtime-bridge';
 import { reconstructRuntimeScript } from '@app/plugins/runtime-meta';
+import { openRuntimeScriptPicker } from '@app/composables/useRuntimeScriptPicker';
 import { FileItem } from '@app/services/file-system/file-item.ts';
 import { ParamHistory } from '@app/composables/useParamHistory';
 import { h } from 'vue';
@@ -159,6 +160,13 @@ export class ScriptListInterface implements IScriptListInterface {
 
 	open(script: ScriptData = createScriptData()) {
 		this.script = script;
+		if (typeof document !== 'undefined' && activeRuntimeScripts().length > 0) {
+			openRuntimeScriptPicker({
+				onSelect: (scriptId) => this.input(scriptId),
+				onChooseProjectFile: () => getSelectorInstance()?.open?.(this, false)
+			});
+			return;
+		}
 		getSelectorInstance()?.open?.(this, false);
 	}
 
@@ -171,8 +179,10 @@ export class ScriptListInterface implements IScriptListInterface {
 	}
 
 	input(scriptId: string) {
+		const changed = this.script!.id !== scriptId;
 		this.script!.id = scriptId;
 		if (runtimeScriptById(scriptId)) {
+			if (changed) this.script!.parameters = {};
 			this.script!.parameters ??= {};
 			reconstructRuntimeScript(this.script!);
 		}

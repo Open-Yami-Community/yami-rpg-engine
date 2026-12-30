@@ -19,6 +19,7 @@ import { clone as deepClone } from '@app/utils/object';
 import { getLogStore } from '@app/stores/log';
 import { activeRuntimeCommandGroups, activeRuntimeCommands } from '@app/plugins/runtime-bridge';
 import { lookupRuntimeMeta, reconstructRuntimeScript } from '@app/plugins/runtime-meta';
+import { projectRuntimeCommandState } from '@app/plugins/project-extensions';
 import { onCustomEvent } from '@app/events/custom-events';
 
 const t = (key: string, named?: Record<string, unknown>) =>
@@ -327,14 +328,16 @@ export async function loadCustomCommandList(): Promise<void> {
 	const orderedGroups: CustomGroupFolder[] = [];
 	const ungrouped: CustomCommandItem[] = [];
 	const commandNameMap: Record<string, string> = {};
-	const projectCommands = Array.isArray(Data.commands) ? Data.commands : [];
 	for (const command of activeRuntimeCommands()) {
 		const id = command.id;
 		const meta = lookupRuntimeMeta(id);
 		if (!meta || id in commandNameMap) {
 			continue;
 		}
-		const projectItem = projectCommands.find((entry) => entry.id === id);
+		const projectItem = projectRuntimeCommandState(
+			{ id: command.id, pluginId: command.pluginId },
+			false
+		);
 		if (projectItem && projectItem.enabled === false) {
 			continue;
 		}

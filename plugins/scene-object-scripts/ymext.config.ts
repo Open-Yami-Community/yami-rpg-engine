@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.scene-object-scripts',
-	kind: 'script',
 	template: 'template-arpg',
 	displayName: 'Scene Object Scripts',
 	description: 'Scene Object Scripts extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.scripts': [
@@ -33,7 +33,7 @@ export default {
 						default: ''
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Light_FollowActor.ts',
+				script: 'Light_FollowActor.ts',
 				i18nKey: 'lightFollowActor'
 			},
 			{
@@ -67,7 +67,7 @@ export default {
 						default: ''
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Actor_Charger.ts',
+				script: 'Actor_Charger.ts',
 				i18nKey: 'actorCharger'
 			},
 			{
@@ -140,7 +140,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_AnimTint.ts',
+				script: 'Trigger_AnimTint.ts',
 				i18nKey: 'triggerAnimTint'
 			},
 			{
@@ -148,7 +148,7 @@ export default {
 				title: 'Trigger - Rebound on Hit Walls',
 				role: 'scene',
 				parameters: [],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_ReboundOnHitWalls.ts',
+				script: 'Trigger_ReboundOnHitWalls.ts',
 				i18nKey: 'triggerReboundOnHitWalls'
 			},
 			{
@@ -206,7 +206,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_PointLight.ts',
+				script: 'Trigger_PointLight.ts',
 				i18nKey: 'triggerPointLight'
 			},
 			{
@@ -215,7 +215,7 @@ export default {
 				description: 'Always in the same position as the skill casting actor',
 				role: 'scene',
 				parameters: [],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_BindCasterActor.ts',
+				script: 'Trigger_BindCasterActor.ts',
 				i18nKey: 'triggerBindCasterActor'
 			},
 			{
@@ -232,7 +232,7 @@ export default {
 						default: 90
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_RotateAroundTheCaster.ts',
+				script: 'Trigger_RotateAroundTheCaster.ts',
 				i18nKey: 'triggerRotateAroundTheCaster'
 			},
 			{
@@ -266,7 +266,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_Tracker.ts',
+				script: 'Trigger_Tracker.ts',
 				i18nKey: 'triggerTracker'
 			},
 			{
@@ -299,7 +299,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/scene-object-scripts/Trigger_RandomParameters.ts',
+				script: 'Trigger_RandomParameters.ts',
 				i18nKey: 'triggerRandomParameters'
 			}
 		]

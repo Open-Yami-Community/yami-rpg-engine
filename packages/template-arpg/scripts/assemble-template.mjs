@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readPluginManifest } from '@open-yami/plugin-cli';
+import { packPlugin } from '@open-yami/plugin-cli/package';
 import { hashFile, zipFolder } from '../../../scripts/lib/resource-pack.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,20 +24,6 @@ if (!target) {
 	process.exit(1);
 }
 
-const RUNTIME_SCRIPT_GUID_RE = /^[0-9a-f]{16}$/;
-
-function runtimeScriptTarget(script, id) {
-	const directory = path.posix.dirname(script);
-	const filename = path.posix.basename(script);
-	if (/\.[0-9a-f]{16}\.\w+$/.test(filename)) return script;
-	const extension = path.posix.extname(filename);
-	const stem = filename.slice(0, filename.length - extension.length);
-	const guid = RUNTIME_SCRIPT_GUID_RE.test(id)
-		? id
-		: createHash('sha256').update(`${id}:${script}`).digest('hex').slice(0, 16);
-	return path.posix.join(directory, `${stem}.${guid}${extension}`);
-}
-
 function copyDir(source, destination) {
 	if (!fs.existsSync(source)) return;
 	fs.mkdirSync(destination, { recursive: true });
@@ -49,109 +35,153 @@ function copyDir(source, destination) {
 	}
 }
 
-function createRuntimeExtensions(templateId) {
-	return {
-		schemaVersion: 2,
-		template: templateId,
-		plugins: [],
-		commands: [],
-		commandGroups: [],
-		scripts: []
-	};
+function parameterDefault(parameter) {
+	if (!parameter || typeof parameter !== 'object') return '';
+	if (parameter.value !== undefined) return parameter.value;
+	if (parameter.default !== undefined) return parameter.default;
+	switch (parameter.type) {
+		case 'boolean':
+			return false;
+		case 'number':
+		case 'variable-number':
+			return 0;
+		case 'number[]':
+		case 'string[]':
+		case 'option[]':
+		case 'param-list':
+		case 'repeatable-group':
+			return [];
+		case 'color':
+			return 'ffffffff';
+		case 'option': {
+			const first = Array.isArray(parameter.options) ? parameter.options[0] : undefined;
+			return first && typeof first === 'object' ? (first.value ?? '') : (first ?? '');
+		}
+		default:
+			return '';
+	}
 }
 
-async function collectTemplatePlugin(extensions, name, templateId, assembleDir) {
+function pluginBuiltManifest(pluginDir) {
+	const manifestPath = path.join(pluginDir, 'dist', 'manifest.json');
+	if (!fs.existsSync(manifestPath)) return null;
+	try {
+		const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+		if (manifest.manifestVersion !== 3) return null;
+		const runtimeEntry = manifest.entries?.runtime;
+		if (runtimeEntry) {
+			const runtimePath = path.resolve(pluginDir, 'dist', runtimeEntry);
+			if (!fs.existsSync(runtimePath)) return null;
+		}
+		return manifest;
+	} catch {
+		return null;
+	}
+}
+
+function ensurePluginBuilt(pluginDir, name) {
+	if (pluginBuiltManifest(pluginDir)) return;
+	const cli = path.join(REPO_ROOT, 'packages', 'plugin-cli', 'bin', 'ymext.mjs');
+	const result = spawnSync(process.execPath, [cli, 'build'], {
+		cwd: pluginDir,
+		stdio: 'inherit'
+	});
+	if (result.status !== 0) {
+		throw new Error(`template plugin "${name}" build failed`);
+	}
+}
+
+async function collectTemplatePlugin(extensionsDir, packages, name, templateId, assembleDir) {
 	const pluginDir = path.join(REPO_ROOT, 'plugins', name);
 	if (!fs.existsSync(pluginDir)) {
 		throw new Error(`template plugin "${name}" is missing (${pluginDir})`);
 	}
-	const manifest = await readPluginManifest(pluginDir);
+	const sourceManifest = await readPluginManifest(pluginDir);
 	if (
-		!manifest ||
-		typeof manifest !== 'object' ||
-		manifest.manifestVersion !== 2 ||
-		typeof manifest.kind !== 'string' ||
-		!['runtime', 'command', 'script'].includes(manifest.kind)
+		!sourceManifest ||
+		typeof sourceManifest !== 'object' ||
+		sourceManifest.manifestVersion !== 3
 	) {
+		throw new Error(`template plugin "${name}" must use unified extension manifest v3`);
+	}
+	if (!templateId || sourceManifest.template !== templateId) {
 		throw new Error(
-			`template plugin "${name}" uses an unsupported legacy plugin layout; rewrite it as an extension v2 package`
+			`template plugin "${name}" targets "${String(sourceManifest.template)}" instead of "${templateId}"`
 		);
 	}
-	if (!templateId || manifest.template !== templateId) {
-		throw new Error(
-			`template plugin "${name}" targets "${String(manifest.template)}" instead of "${templateId}"`
-		);
+	ensurePluginBuilt(pluginDir, name);
+	const manifest = pluginBuiltManifest(pluginDir);
+	if (!manifest) {
+		throw new Error(`template plugin "${name}" has no valid v3 dist manifest`);
 	}
 	const contributes =
 		manifest.contributes && typeof manifest.contributes === 'object'
 			? manifest.contributes
 			: {};
-	const runtimeScripts = [];
-	const collectContribution = (key, entry, groupId) => {
-		if (!entry || typeof entry !== 'object') return;
-		const target =
-			typeof entry.script === 'string'
-				? runtimeScriptTarget(entry.script, typeof entry.id === 'string' ? entry.id : '')
-				: undefined;
-		extensions[key].push({
-			...entry,
-			...(groupId ? { groupId: entry.groupId ?? groupId } : {}),
-			script: target ?? entry.script,
-			pluginId: manifest.id,
-			template: manifest.template
-		});
-		if (target && typeof entry.script === 'string') {
-			runtimeScripts.push({ source: entry.script, target });
+	const fileName = `${manifest.id}-${manifest.version}.ymext`;
+	const outputPath = path.join(extensionsDir, fileName);
+	const result = packPlugin({ dir: pluginDir, out: outputPath });
+	fs.rmSync(`${outputPath}.json`, { force: true });
+	const plugins = {};
+	for (const contribution of Array.isArray(contributes['runtime.plugins'])
+		? contributes['runtime.plugins']
+		: []) {
+		if (!contribution || typeof contribution !== 'object') continue;
+		if (typeof contribution.id !== 'string' || contribution.id.length === 0) continue;
+		const parameters = {};
+		for (const parameter of Array.isArray(contribution.parameters)
+			? contribution.parameters
+			: []) {
+			if (!parameter || typeof parameter !== 'object') continue;
+			if (typeof parameter.key === 'string' && parameter.key.length > 0) {
+				parameters[parameter.key] = parameterDefault(parameter);
+			}
 		}
-	};
-	for (const [point, key] of [
-		['runtime.plugins', 'plugins'],
-		['runtime.commands', 'commands'],
-		['runtime.scripts', 'scripts']
-	]) {
-		const entries = contributes[point];
-		if (!Array.isArray(entries)) continue;
-		for (const entry of entries) collectContribution(key, entry);
+		plugins[contribution.id] = {
+			enabled: contribution.enabled !== false,
+			parameters
+		};
 	}
-	const commandGroups = contributes['runtime.commandGroups'];
-	if (Array.isArray(commandGroups)) {
-		for (const group of commandGroups) {
-			if (!group || typeof group !== 'object') continue;
-			const groupMeta = { ...group };
-			delete groupMeta.commands;
-			extensions.commandGroups.push({
-				...groupMeta,
-				pluginId: manifest.id,
-				template: manifest.template
-			});
-			if (Array.isArray(group.commands)) {
-				for (const command of group.commands) {
-					collectContribution('commands', command, group.id);
+	const commands = {};
+	const applyCommandState = (entry) => {
+		if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') return;
+		commands[entry.id] = {
+			enabled: entry.enabled !== false,
+			alias: typeof entry.alias === 'string' ? entry.alias : '',
+			keywords: typeof entry.keywords === 'string' ? entry.keywords : ''
+		};
+	};
+	for (const point of ['runtime.commands', 'runtime.commandGroups']) {
+		for (const entry of Array.isArray(contributes[point]) ? contributes[point] : []) {
+			if (point === 'runtime.commandGroups') {
+				for (const command of Array.isArray(entry?.commands) ? entry.commands : []) {
+					applyCommandState(command);
 				}
+			} else {
+				applyCommandState(entry);
 			}
 		}
 	}
-	let targetDir = '';
-	for (const script of runtimeScripts) {
-		targetDir = path.posix.dirname(script.target);
-		const source = path.join(pluginDir, 'runtime', path.basename(script.source));
-		if (!fs.existsSync(source)) {
-			throw new Error(`template plugin "${name}" runtime script is missing: ${source}`);
-		}
-		const destination = path.join(assembleDir, ...script.target.split('/'));
-		fs.mkdirSync(path.dirname(destination), { recursive: true });
-		fs.copyFileSync(source, destination);
-	}
+	packages.push({
+		id: manifest.id,
+		version: manifest.version,
+		file: fileName,
+		sha256: result.metadata.sha256,
+		enabled: true,
+		plugins,
+		commands
+	});
+	const assetsTarget = path.join('Assets', 'Extensions', name);
 	const assetsDir = path.join(pluginDir, 'assets');
-	if (fs.existsSync(assetsDir) && targetDir) {
-		const target = path.join(assembleDir, ...targetDir.split('/'));
+	if (fs.existsSync(assetsDir)) {
+		const target = path.join(assembleDir, ...assetsTarget.split('/'));
 		fs.mkdirSync(target, { recursive: true });
 		for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
 			if (!entry.isFile()) continue;
 			fs.copyFileSync(path.join(assetsDir, entry.name), path.join(target, entry.name));
 		}
 	}
-	process.stdout.write(`plugin: ${name} -> ${assembleDir}` + '\n');
+	process.stdout.write(`plugin: ${name} -> ${outputPath}` + '\n');
 }
 
 async function assemble() {
@@ -168,18 +198,74 @@ async function assemble() {
 
 	const plugins = Array.isArray(pkg.yami?.plugins) ? pkg.yami.plugins : [];
 	const templateId = typeof pkg.yami?.template === 'string' ? pkg.yami.template : '';
-	const extensions = createRuntimeExtensions(templateId);
+	const extensionsDir = path.join(assembleDir, 'extensions');
+	fs.mkdirSync(extensionsDir, { recursive: true });
+	const packages = [];
 	await plugins.reduce(async (previous, name) => {
 		await previous;
-		await collectTemplatePlugin(extensions, name, templateId, assembleDir);
+		await collectTemplatePlugin(extensionsDir, packages, name, templateId, assembleDir);
 	}, Promise.resolve());
+	const languageData = path.join(ROOT, 'languages', target.id, 'Data');
+	const readOptionalJson = (name, fallback) => {
+		const file = path.join(languageData, name);
+		if (!fs.existsSync(file)) return fallback;
+		try {
+			return JSON.parse(fs.readFileSync(file, 'utf8'));
+		} catch {
+			return fallback;
+		}
+	};
+	const legacyPlugins = readOptionalJson('plugins.json', []);
+	const legacyCommands = readOptionalJson('commands.json', []);
+	const commandPackage = new Map();
+	for (const pkg of packages) {
+		for (const id of Object.keys(pkg.commands)) commandPackage.set(id, pkg);
+	}
+	for (const legacyPlugin of Array.isArray(legacyPlugins) ? legacyPlugins : []) {
+		if (!legacyPlugin || typeof legacyPlugin.id !== 'string') continue;
+		for (const pkg of packages) {
+			const state = pkg.plugins[legacyPlugin.id];
+			if (!state) continue;
+			if (legacyPlugin.enabled === false) state.enabled = false;
+			if (legacyPlugin.parameters && typeof legacyPlugin.parameters === 'object') {
+				state.parameters = { ...state.parameters, ...legacyPlugin.parameters };
+			}
+		}
+	}
+	for (const legacyCommand of Array.isArray(legacyCommands) ? legacyCommands : []) {
+		if (!legacyCommand || typeof legacyCommand.id !== 'string') continue;
+		const pkg = commandPackage.get(legacyCommand.id);
+		if (!pkg) continue;
+		const state = pkg.commands[legacyCommand.id] ?? {};
+		state.enabled = legacyCommand.enabled !== false;
+		if (typeof legacyCommand.alias === 'string') state.alias = legacyCommand.alias;
+		if (typeof legacyCommand.keywords === 'string') state.keywords = legacyCommand.keywords;
+		pkg.commands[legacyCommand.id] = state;
+	}
+	copyDir(path.join(ROOT, 'languages', target.id), assembleDir);
 	const dataDir = path.join(assembleDir, 'Data');
 	fs.mkdirSync(dataDir, { recursive: true });
+	for (const legacyFile of ['plugins.json', 'commands.json']) {
+		fs.rmSync(path.join(dataDir, legacyFile), { force: true });
+	}
+	const manifestFile = path.join(dataDir, 'manifest.json');
+	if (fs.existsSync(manifestFile)) {
+		try {
+			const manifestData = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+			if (Array.isArray(manifestData.script)) {
+				manifestData.script = manifestData.script.filter(
+					(entry) => !String(entry?.path ?? '').startsWith('Assets/Extensions/')
+				);
+			}
+			fs.writeFileSync(manifestFile, `${JSON.stringify(manifestData, null, 2)}\n`);
+		} catch {
+			void 0;
+		}
+	}
 	fs.writeFileSync(
-		path.join(dataDir, 'runtime-plugins.json'),
-		`${JSON.stringify(extensions, null, 2)}\n`
+		path.join(dataDir, 'extensions.json'),
+		`${JSON.stringify({ schemaVersion: 1, packages }, null, 2)}\n`
 	);
-	copyDir(path.join(ROOT, 'languages', target.id), assembleDir);
 	process.stdout.write(`assembled: ${target.resource} -> ${assembleDir}` + '\n');
 
 	if (compile) {

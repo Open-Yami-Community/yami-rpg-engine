@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.map-marker',
-	kind: 'runtime',
 	template: 'template-arpg',
 	displayName: 'Map Marker',
 	description: 'Map Marker extension for template-arpg',
@@ -17,7 +16,8 @@ export default {
 	activationEvents: ['onTemplate:template-arpg'],
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -48,7 +48,7 @@ export default {
 						default: 0
 					}
 				],
-				script: 'Assets/Extensions/map-marker/MapMarker.ts',
+				script: 'MapMarker.ts',
 				version: '1.0',
 				requires: [],
 				i18nKey: 'mapMarker'
@@ -72,7 +72,7 @@ export default {
 						}
 					}
 				],
-				script: 'Assets/Extensions/map-marker/MapMarker.Command.ts',
+				script: 'MapMarker.Command.ts',
 				alias: '',
 				keywords: 'setMapMarker',
 				enabled: true,

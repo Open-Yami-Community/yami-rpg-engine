@@ -10,7 +10,7 @@ import {
 } from '@app/plugins/theme-bridge';
 
 const manifest = (id: string): PluginManifest => ({
-	manifestVersion: 2,
+	manifestVersion: 3,
 	kind: 'editor',
 	id,
 	version: '1.0.0',

@@ -24,7 +24,7 @@ function translate(key: string, fallback: string): string {
 function createManifest(): PluginManifest {
 	const title = translate('components.ai-assistant-window.title', 'AI Assistant');
 	return {
-		manifestVersion: 2,
+		manifestVersion: 3,
 		id: AI_PLUGIN_ID,
 		kind: 'editor',
 		displayName: title,

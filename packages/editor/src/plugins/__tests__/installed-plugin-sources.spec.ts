@@ -29,7 +29,7 @@ describe('installed plugin discovery via IPC gateway', () => {
 				entry: './dist/editor.js',
 				style: './editor.css',
 				manifest: {
-					manifestVersion: 2,
+					manifestVersion: 3,
 					kind: 'editor',
 					id: 'demo.hello',
 					version: '1.0.10',
@@ -55,7 +55,7 @@ describe('installed plugin discovery via IPC gateway', () => {
 				dir: '/plugins/first/2.1.0',
 				dirName: 'first.plugin',
 				entry: './dist/editor.js',
-				manifest: { manifestVersion: 2, kind: 'editor', id: 'first.plugin', entries: {} }
+				manifest: { manifestVersion: 3, kind: 'editor', id: 'first.plugin', entries: {} }
 			},
 			{
 				id: 'second.plugin',

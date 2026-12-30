@@ -1,9 +1,8 @@
 import type { PluginManifest } from '@open-yami/plugin-sdk';
 
 export default {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: '__PLUGIN_ID__',
-	kind: 'runtime',
 	template: '__PLUGIN_TEMPLATE_ID__',
 	displayName: '__PLUGIN_NAME__',
 	description: '__PLUGIN_DESCRIPTION__',
@@ -16,7 +15,8 @@ export default {
 	},
 	devEntry: './src/index.ts',
 	entries: {
-		editor: './dist/editor.js'
+		editor: './dist/editor.js',
+		runtime: './dist/runtime.js'
 	},
 	contributes: {
 		'runtime.plugins': [
@@ -24,7 +24,7 @@ export default {
 				id: '__PLUGIN_SCRIPT_ID__',
 				title: '__PLUGIN_NAME__',
 				description: '__PLUGIN_DESCRIPTION__',
-				script: 'Assets/Extensions/__PLUGIN_SLUG__/runtime.ts'
+				script: 'runtime.ts'
 			}
 		]
 	}

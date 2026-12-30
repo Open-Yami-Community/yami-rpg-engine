@@ -598,7 +598,7 @@ Reference.findAllGuids = function (targetGuid = '') {
 		resetFileId();
 		pushComment(get('plugin'));
 		const dir = 'Data/plugins.json';
-		const plugins = Data.plugins;
+		const plugins = Data.plugins ?? [];
 		for (let i = 0; i < plugins.length; i++) {
 			const plugin = plugins[i];
 			const json = JSON.stringify(plugin);
@@ -614,7 +614,7 @@ Reference.findAllGuids = function (targetGuid = '') {
 		resetFileId();
 		pushComment(get('command'));
 		const dir = 'Data/commands.json';
-		const commands = Data.commands;
+		const commands = Data.commands ?? [];
 		for (let i = 0; i < commands.length; i++) {
 			const command = commands[i];
 			const path = `${dir}/${i}`;

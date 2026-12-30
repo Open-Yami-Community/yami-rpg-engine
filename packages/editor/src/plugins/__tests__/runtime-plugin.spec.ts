@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { createStoredZip } from '../../../../plugin-cli/src/package.ts';
 import {
 	normalizeRuntimePluginValues,
 	parameterDefaultValue,
@@ -29,14 +34,23 @@ import {
 	runtimeMetaParameterError
 } from '@app/plugins/runtime-meta';
 import { buildRuntimePluginPackage } from '@app/plugins/runtime-plugin-package';
+import { Data } from '@app/data/data-object.ts';
+import { File } from '@app/file/file-system-core.ts';
+import {
+	clearProjectExtensions,
+	projectExtensionsFile,
+	projectRuntimePluginState,
+	refreshProjectExtensions
+} from '@app/plugins/project-extensions';
 
 const templateManifest: PluginManifest = {
-	manifestVersion: 2,
+	manifestVersion: 3,
 	id: 'template-arpg.demo',
 	kind: 'command',
 	template: 'template-arpg',
 	version: '1.0.0',
 	engines: { editor: '^1.0.0', core: '^1.0.0', pluginApi: '^2.0.0' },
+	entries: { editor: './editor.js', runtime: './runtime.js' },
 	contributes: {
 		'runtime.plugins': [
 			{
@@ -198,11 +212,12 @@ describe('runtime parameter lifecycle', () => {
 		const host = new PluginHost({ editorVersion: '1.0.0', coreVersion: '1.0.0' });
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
+				manifestVersion: 3,
 				id: 'script.params',
 				kind: 'script',
 				template: 'template-arpg',
 				version: '1.0.0',
+				entries: { runtime: './runtime.js' },
 				contributes: {
 					'runtime.scripts': [
 						{
@@ -248,12 +263,13 @@ describe('template-linked runtime extensions', () => {
 		});
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
-				id: 'editor.only',
-				kind: 'editor',
+				manifestVersion: 3,
+				id: 'other.template',
+				template: 'other-template',
 				version: '1.0.0',
+				entries: { runtime: './runtime.js' },
 				contributes: {
-					'runtime.commands': [{ id: 'editor-command', title: 'Editor Command' }]
+					'runtime.commands': [{ id: 'other-command', title: 'Other Command' }]
 				}
 			},
 			load: () => ({ default: definePlugin({}) })
@@ -261,14 +277,14 @@ describe('template-linked runtime extensions', () => {
 		attachRuntimeBridge(host);
 		expect(runtimeRegistryState.commands.map((command) => command.id)).toEqual([
 			'command-runtime',
-			'editor-command',
+			'other-command',
 			'nested-command'
 		]);
 		expect(runtimeRegistryState.commandGroups.map((group) => group.id)).toEqual([
 			'group-runtime'
 		]);
 		setRuntimeTemplate('');
-		expect(activeRuntimeCommands().map((command) => command.id)).toEqual(['editor-command']);
+		expect(activeRuntimeCommands()).toEqual([]);
 		setRuntimeTemplate('template-arpg');
 		expect(activeRuntimeCommandGroups().map((group) => group.id)).toEqual(['group-runtime']);
 		expect(
@@ -277,7 +293,6 @@ describe('template-linked runtime extensions', () => {
 		expect(activeRuntimePlugins().map((plugin) => plugin.id)).toEqual(['plugin-runtime']);
 		expect(activeRuntimeCommands().map((command) => command.id)).toEqual([
 			'command-runtime',
-			'editor-command',
 			'nested-command'
 		]);
 		expect(activeRuntimeScripts().map((script) => script.id)).toEqual(['script-runtime']);
@@ -347,11 +362,133 @@ describe('template-linked runtime extensions', () => {
 		]);
 		expect(packaged.scripts.map((entry) => entry.id)).toEqual(['s1']);
 	});
+	it('loads project extension packages from raw ymxt files and exposes runtime contributions', () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'yami-project-extensions-'));
+		const originalRoot = File.root;
+		const originalExtensions = Data.extensions;
+		const originalManifest = Data.manifest;
+		const sha256 = (value: Buffer | string) =>
+			crypto.createHash('sha256').update(value).digest('hex');
+		try {
+			const manifest = {
+				manifestVersion: 3,
+				id: 'acme.project-pkg',
+				template: 'template-arpg',
+				version: '1.0.0',
+				entries: { runtime: './runtime.js' },
+				contributes: {
+					'runtime.plugins': [
+						{
+							id: 'package-plugin',
+							title: 'Package Plugin',
+							parameters: [
+								{ key: 'count', type: 'number', title: 'Count', default: 2 }
+							]
+						}
+					],
+					'runtime.commands': [
+						{
+							id: 'package-command',
+							title: 'Package Command',
+							parameters: [
+								{
+									key: 'mode',
+									type: 'option',
+									default: 'a',
+									options: [{ label: 'A', value: 'a' }]
+								}
+							]
+						}
+					],
+					'runtime.scripts': [
+						{
+							id: 'package-script',
+							title: 'Package Script',
+							role: 'scene',
+							parameters: [
+								{ key: 'speed', type: 'number', title: 'Speed', default: 5 }
+							]
+						}
+					]
+				}
+			};
+			const manifestBytes = Buffer.from(JSON.stringify(manifest));
+			const runtimeBytes = Buffer.from('export default function activate() {}');
+			const integrity = Buffer.from(
+				JSON.stringify({
+					schemaVersion: 1,
+					algorithm: 'sha256',
+					files: {
+						'manifest.json': sha256(manifestBytes),
+						'runtime.js': sha256(runtimeBytes)
+					}
+				})
+			);
+			const zip = createStoredZip([
+				{ path: 'manifest.json', data: manifestBytes },
+				{ path: 'runtime.js', data: runtimeBytes },
+				{ path: 'integrity.json', data: integrity }
+			]);
+			const extensionsDir = path.join(root, 'extensions');
+			fs.mkdirSync(extensionsDir, { recursive: true });
+			fs.writeFileSync(path.join(extensionsDir, 'acme.project-pkg-1.0.0.ymext'), zip);
+			File.root = root;
+			Data.extensions = {
+				schemaVersion: 1,
+				packages: [
+					{
+						id: 'acme.project-pkg',
+						version: '1.0.0',
+						file: 'acme.project-pkg-1.0.0.ymext',
+						sha256: sha256(zip),
+						enabled: true,
+						plugins: {
+							'package-plugin': { enabled: true, parameters: { count: 4 } }
+						},
+						commands: {}
+					}
+				]
+			};
+			Data.manifest = {
+				project: { extensions: {} },
+				guidMap: {}
+			} as never;
+			setRuntimeTemplate('template-arpg');
+			refreshProjectExtensions();
+			expect(activeRuntimePlugins().map((plugin) => plugin.id)).toContain('package-plugin');
+			expect(
+				activeRuntimePlugins().find((plugin) => plugin.id === 'package-plugin')?.values
+			).toEqual({
+				count: 4
+			});
+			expect(activeRuntimeCommands().map((command) => command.id)).toContain(
+				'package-command'
+			);
+			expect(activeRuntimeScripts('scene').map((script) => script.id)).toContain(
+				'package-script'
+			);
+			expect(lookupRuntimeMeta('package-script')?.parameters[0]?.value).toBe(5);
+			const plugin = activeRuntimePlugins().find((entry) => entry.id === 'package-plugin');
+			expect(
+				plugin && projectRuntimePluginState(plugin as RuntimePluginSchema)?.parameters
+			).toEqual({
+				count: 4
+			});
+			expect(projectExtensionsFile().packages).toHaveLength(1);
+		} finally {
+			clearProjectExtensions();
+			File.root = originalRoot;
+			Data.extensions = originalExtensions;
+			Data.manifest = originalManifest;
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	});
+
 	it('executes commands declared inside runtime command groups', async () => {
 		const host = new PluginHost({ editorVersion: '1.0.0', coreVersion: '1.0.0' });
 		await host.addSource({
 			manifest: {
-				manifestVersion: 2,
+				manifestVersion: 3,
 				id: 'group.test',
 				kind: 'runtime',
 				template: 'template-arpg',

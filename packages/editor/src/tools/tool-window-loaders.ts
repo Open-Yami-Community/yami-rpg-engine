@@ -92,6 +92,7 @@ export const toolWindowLoaders: Record<string, () => Promise<{ default: Componen
 	windowProgress: () => import('../components/tools/WindowProgress.vue'),
 	zoom: () => import('../components/tools/Zoom.vue'),
 	rename: () => import('../components/tools/Rename.vue'),
+	'runtime-script-picker': () => import('../components/tools/RuntimeScriptPicker.vue'),
 	setKey: () => import('../components/tools/SetKey.vue'),
 	'request-keyValue': () => import('../components/tools/RequestKeyValue.vue'),
 	'arrayList-number': () => import('../components/tools/ArrayListNumber.vue'),
