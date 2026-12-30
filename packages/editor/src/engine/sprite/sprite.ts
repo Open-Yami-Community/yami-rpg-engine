@@ -1,7 +1,7 @@
 import { spriteNodes } from '@app/composables/sprite-nodes';
 import { screenScrollData } from '../screen-scroll-data';
 import { relate, getRelativeCoords } from '@app/utils/element-utils';
-import { addScrollbars, on, show, hide, clear, read, write } from '@app/utils/element-utils.ts';
+import { addScrollbars, show, hide, clear, read, write } from '@app/utils/element-utils.ts';
 import { Timer } from '@app/utils/timer';
 import { Inspector } from '@app/inspector/inspector.ts';
 import { Cursor } from '@app/composables/usePointerObjectWindow';
@@ -14,6 +14,7 @@ import type { YamiEvent, YamiMouseEvent } from '@app/types/editor-event';
 import { isDragKey } from '@app/utils/event-accessors';
 import { clamp, roundTo } from '@app/utils/math';
 import { getDevicePixelContentBoxSize } from '@app/utils/css';
+import { onCustomEvent } from '@app/events/custom-events';
 
 interface InspectorManagerData {
 	focusing: YamiElement | null;
@@ -122,15 +123,6 @@ export const Sprite = {
 	updateBackground: Palette?.updateBackground ?? (() => {})
 } satisfies Partial<SpriteModule> as SpriteModule;
 
-/** 骨架节点可能还没登记（页面未挂载）；`on` 对 null 会告警，这里直接跳过。 */
-const listen = (
-	el: HTMLElement | null,
-	type: string,
-	listener: (event: YamiEvent) => void
-): void => {
-	if (el) on(el, type, listener);
-};
-
 Sprite.initialize = function (this: typeof Sprite) {
 	const canvas = spriteNodes.pickHandle('canvas')?.element() as
 		| (HTMLCanvasElement & { dpr?: number })
@@ -174,22 +166,11 @@ Sprite.initialize = function (this: typeof Sprite) {
 			}
 		});
 		addScrollbars(screen);
-		on(screen, 'userscroll', this.screenUserscroll);
-		listen(
-			spriteNodes.pickHandle('propertiesDetail')?.element() ?? null,
-			'toggle',
-			this.windowResize
-		);
-		listen(
-			spriteNodes.pickHandle('spriteDetail')?.element() ?? null,
-			'toggle',
-			this.windowResize
-		);
 	}
 	// 全局监听只接一次：面板反复挂载不该重复注册 themechange。
 	if (!this._wired) {
 		this._wired = true;
-		window.addEventListener('themechange', this.themechange as EventListener);
+		onCustomEvent('themechange', this.themechange as EventListener);
 	}
 };
 

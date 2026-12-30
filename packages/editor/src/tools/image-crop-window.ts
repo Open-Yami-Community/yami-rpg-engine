@@ -3,8 +3,7 @@ import { getWindowHandle } from '@app/composables/window-handles';
 import { getImageCropHandles } from '@app/composables/image-crop-handles';
 import { relate, getRelativeCoords } from '@app/utils/element-utils';
 import { $ } from '@app/utils/dom';
-import { attachDoubleclick } from '@app/utils/doubleclick';
-import { on, hide, show, hasClass, read } from '@app/utils/element-utils.ts';
+import { hide, show, hasClass, read } from '@app/utils/element-utils.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { getYamiI18n } from '@app/i18n';
 
@@ -15,6 +14,7 @@ import { Path } from '@app/utils/config';
 import type { YamiElement } from '@app/types/element-api';
 import type { ControlApi } from '@app/composables/control-refs';
 import { clamp } from '@app/utils/math';
+import { onCustomEvent } from '@app/events/custom-events';
 
 type CropTarget = {
 	getAttribute?: (name: string) => string | null;
@@ -86,12 +86,7 @@ ImageClip.initialize = function (this: typeof ImageClip) {
 	if (this.bound) return;
 	if (!ensureDomBound()) return;
 	this.bound = true;
-	window.addEventListener('dprchange', this.dprchange);
-	on(this.window, 'closed', this.windowClosed);
-	on(this.window, 'resize', this.windowResize);
-	on(this.screen, 'keydown', this.screenKeydown);
-	this.marquee.addEventListener('pointerdown', this.marqueePointerdown);
-	attachDoubleclick(this.marquee, this.marqueeDoubleclick);
+	onCustomEvent('dprchange', this.dprchange);
 	if (this.target) this.loadImage!();
 };
 

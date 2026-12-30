@@ -1,12 +1,20 @@
 <template>
-	<YMCommonList ref="ym" :id="props.id" />
+	<YMCommonList
+		ref="ym"
+		:id="props.id"
+		@keydown="emit('keydown', $event)"
+		@doubleclick="emit('doubleclick', $event)"
+		@write="onWrite"
+		@select="onSelect"
+		@popup="onPopup"
+		@pointerdown="onPointerdown"
+	/>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import type { YamiMouseEvent } from '@app/types/editor-event';
 import { YMCommonList } from '@open-yami/ui-kit';
-import { listenDraggingScrollbarEvent } from '@app/utils/element-utils';
+import { handleDraggingScrollbarPointerdown } from '@app/utils/element-utils';
 
 interface Props {
 	id?: string;
@@ -18,6 +26,8 @@ const emit = defineEmits<{
 	write: [value: unknown];
 	select: [value: unknown];
 	popup: [value: unknown, clientX: number, clientY: number];
+	keydown: [event: KeyboardEvent];
+	doubleclick: [event: MouseEvent];
 }>();
 
 const ym = ref<{
@@ -37,11 +47,6 @@ const ym = ref<{
 	selectRelative(direction: 'up' | 'down'): void;
 	clearElements(start: number): void;
 	clear(): HTMLElement;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 
@@ -68,11 +73,6 @@ const scrollToItem = (index: number): void => ym.value?.scrollToItem(index);
 const selectRelative = (direction: 'up' | 'down'): void => ym.value?.selectRelative(direction);
 const clearElements = (start: number): void => ym.value?.clearElements(start);
 const clear = (): HTMLElement => ym.value?.clear() as HTMLElement;
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 defineExpose({
 	read,
@@ -90,25 +90,29 @@ defineExpose({
 	selectRelative,
 	clearElements,
 	clear,
-	on,
 	root
 });
+
+const onWrite = (value: unknown) => {
+	emit('write', value);
+};
+
+const onSelect = (value: unknown) => {
+	emit('select', value);
+};
+
+const onPopup = (value: unknown, clientX: number, clientY: number) => {
+	emit('popup', value, clientX, clientY);
+};
+
+const onPointerdown = (event: PointerEvent) => {
+	if (root.value) handleDraggingScrollbarPointerdown(root.value, event as never);
+};
 
 onMounted(() => {
 	// 包装层只托管 DOM（tabindex / 拖动滚动条）；方法一律转给 YMCommonList 实例
 	const el = root.value;
 	if (!el) return;
 	el.tabIndex = 0;
-	listenDraggingScrollbarEvent(el);
-	on('write', (e: Event & { value?: unknown }) => emit('write', e.value));
-	on('select', (e: Event & { value?: unknown }) => emit('select', e.value));
-	on('popup', (e: Event) =>
-		emit(
-			'popup',
-			(e as YamiMouseEvent).value,
-			(e as YamiMouseEvent).clientX,
-			(e as YamiMouseEvent).clientY
-		)
-	);
 });
 </script>

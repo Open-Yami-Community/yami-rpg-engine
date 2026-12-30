@@ -32,11 +32,6 @@ export interface AutoTileListHandle {
 	updateItem(index: number, patch: { text?: string }): void;
 	update(): void;
 	clear(): HTMLElement;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 }
 
 /** `autoTile` 窗口（模板 / 节点 / 帧三张列表 + 画布）。 */

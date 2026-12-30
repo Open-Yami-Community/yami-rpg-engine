@@ -5,19 +5,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
-import type { YamiEvent } from '@app/types/editor-event';
+import { computed, onMounted, ref } from 'vue';
 import { YMDetailBox } from '@open-yami/ui-kit';
 
 interface DetailBoxElement extends HTMLElement {
 	toggle(): void;
 	open(): void;
 	close(): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 }
 
 interface Props {
@@ -33,10 +27,6 @@ const emit = defineEmits<{
 	toggle: [value: string];
 }>();
 
-const state = reactive({
-	toggleEventEnabled: false
-});
-
 const ym = ref<{ root: HTMLElement | null; toggle(): void; open(): void; close(): void } | null>(
 	null
 );
@@ -48,27 +38,9 @@ const close = (): void => ym.value?.close();
 
 const onToggle = (value: string): void => {
 	emit('toggle', value);
-	if (state.toggleEventEnabled) {
-		const toggle = new Event('toggle');
-		(toggle as YamiEvent).value = value;
-		root.value?.dispatchEvent(toggle);
-	}
 };
 
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => {
-	const el = root.value;
-	if (!el) return;
-	el.addEventListener(type, listener as EventListener, options);
-	if (type === 'toggle') {
-		state.toggleEventEnabled = true;
-	}
-};
-
-defineExpose({ toggle, open, close, on, root });
+defineExpose({ toggle, open, close, root });
 
 onMounted(() => {
 	const el = root.value as DetailBoxElement | null;
@@ -83,6 +55,5 @@ onMounted(() => {
 	};
 	define('toggle', toggle);
 	define('close', close);
-	define('on', on);
 });
 </script>

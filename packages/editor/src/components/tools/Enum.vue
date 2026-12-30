@@ -6,6 +6,8 @@
 		mode="center"
 		@apply="onApply"
 		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
 	>
 		<template #title
 			><TitleBar
@@ -25,11 +27,20 @@
 				@record="onListRecord"
 				@open="onListOpen"
 				@popup="onListPopup"
+				@keydown="onListKeydown"
+				@pointerdown="onListPointerdown"
+				@pointerdown.capture="onListPointerdownCapture"
+				@doubleclick.capture="onListDoubleclick"
 			/>
 		</div>
 		<div class="field-set" id="enum-properties-fieldset">
 			<div class="legend">{{ t('components.enum-properties-flex.label') }}</div>
-			<div class="flex-box" id="enum-properties-flex" ref="panelRef">
+			<div
+				class="flex-box"
+				id="enum-properties-flex"
+				ref="panelRef"
+				@keydown="onPanelKeydown"
+			>
 				<div class="flex-item">
 					<div class="text">{{ t('components.enum-name.label') }}</div>
 					<TextBox
@@ -61,11 +72,12 @@
 						id="enum-note"
 						v-tip="t('components.enum-note.tip')"
 						ref="noteRef"
+						@input="onNoteInput"
 					/>
 				</div>
 			</div>
 		</div>
-		<TextBox id="enum-searcher" ref="searcherRef" name="search" />
+		<TextBox id="enum-searcher" ref="searcherRef" name="search" @input="onSearcherInput" />
 	</WindowFrame>
 </template>
 
@@ -73,6 +85,7 @@
 import { h, onMounted, onUnmounted, ref, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Enum } from '@app/enum/enum-window.ts';
+import { Reference } from '@app/log/related-references';
 import {
 	provideEnumHandles,
 	resetEnumHandles,
@@ -151,6 +164,33 @@ const onApply = () => {
 
 const onConfirm = () => {
 	Enum?.confirm?.();
+};
+const onWindowClose = (event: Event) => {
+	Enum?.windowClose?.(event);
+};
+const onWindowClosed = () => {
+	Enum?.windowClosed?.(new Event('closed'));
+};
+const onListKeydown = (event: KeyboardEvent) => {
+	if (Enum.list) Enum.listKeydown?.call(Enum.list, event);
+};
+const onListPointerdown = (event: PointerEvent) => {
+	if (Enum.list) Enum.listPointerdown?.call(Enum.list, event);
+};
+const onListPointerdownCapture = (event: PointerEvent) => {
+	if (Enum.list) Reference.getPointerdownListener!(Enum.list as never)(event);
+};
+const onListDoubleclick = (event: MouseEvent) => {
+	Enum?.listDoubleclick?.(event);
+};
+const onNoteInput = (value: string) => {
+	Enum?.noteInput?.({ value } as InputEvent & { value?: string });
+};
+const onPanelKeydown = (event: KeyboardEvent) => {
+	Enum?.panelKeydown?.(event);
+};
+const onSearcherInput = (value: string) => {
+	Enum?.searcherInput?.({ value } as InputEvent & { value?: string });
 };
 
 onMounted(() => {});

@@ -4,10 +4,18 @@ import { emitCustom, onCustom } from '../custom-events';
 describe('custom-events（类型化事件通道）', () => {
 	it('emitCustom：无载荷事件派发普通 Event，监听方能收到', () => {
 		const listener = vi.fn();
-		const off = onCustom('themechange', listener);
-		emitCustom('themechange');
+		const off = onCustom('localize', listener);
+		emitCustom('localize');
 		expect(listener).toHaveBeenCalledTimes(1);
-		expect(listener.mock.calls[0][1].type).toBe('themechange');
+		expect(listener.mock.calls[0][1].type).toBe('localize');
+		off();
+	});
+
+	it('emitCustom：themechange 的 value 字段可读', () => {
+		const seen: unknown[] = [];
+		const off = onCustom('themechange', (payload) => seen.push(payload.value));
+		emitCustom('themechange', { value: 'dark' });
+		expect(seen).toEqual(['dark']);
 		off();
 	});
 

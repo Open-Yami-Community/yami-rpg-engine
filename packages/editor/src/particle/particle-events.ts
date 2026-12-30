@@ -161,8 +161,11 @@ Particle.controlPointerdown = function (event: PointerEvent) {
 	}
 };
 
-Particle.speedInput = function (this: HTMLElement, _event: YamiEvent) {
-	getParticleStore().speed = read(this);
+Particle.speedInput = function (event: YamiEvent & { value?: number }) {
+	const speed = Number(event.value);
+	if (!Number.isNaN(speed)) {
+		getParticleStore().speed = speed;
+	}
 };
 
 Particle.zoomFocus = function (_event: YamiEvent) {

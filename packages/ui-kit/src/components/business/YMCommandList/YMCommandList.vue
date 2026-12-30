@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import {
 	commandListStatics,
 	createCommandListApi,
+	handleCommandListDoubleclickPointerdown,
 	type CommandListApiOptions,
 	type CommandRowDescriptor,
 	type CommandTextView
@@ -199,32 +200,48 @@ defineExpose({
 	root
 });
 
+const rootApi = (): CommandListRootElement | null => root.value as CommandListRootElement | null;
+
+const onRootScroll = (event: Event) => rootApi()?.resize(event);
+const onRootFocus = (event: Event) => rootApi()?.listFocus(event);
+const onRootBlur = (event: Event) => rootApi()?.listBlur(event);
+const onRootKeydown = (event: Event) => rootApi()?.keydown(event);
+const onRootPointerdown = (event: Event) => {
+	const el = rootApi();
+	if (!el) return;
+	el.pointerdown(event);
+	handleCommandListDoubleclickPointerdown(el, event as PointerEvent);
+};
+const onRootPointerup = (event: Event) => rootApi()?.pointerup(event);
+
 onMounted(() => {
 	const el = root.value;
 	if (!el) return;
 	createCommandListApi(el, props.options ?? {});
-	el.addEventListener('update', refreshRows);
-	el.addEventListener('rowmodel', refreshRows);
 	refreshRows();
 });
 
 onBeforeUnmount(() => {
 	const el = root.value as CommandListRootElement | null;
 	if (!el) return;
-	el.removeEventListener('update', refreshRows);
-	el.removeEventListener('rowmodel', refreshRows);
-	el.removeEventListener('scroll', el.resize);
-	el.removeEventListener('focus', el.listFocus);
-	el.removeEventListener('blur', el.listBlur);
-	el.removeEventListener('keydown', el.keydown);
-	el.removeEventListener('pointerdown', el.pointerdown);
-	el.removeEventListener('pointerup', el.pointerup);
 	window.removeEventListener('variablechange', el.windowVariableChange);
 });
 </script>
 
 <template>
-	<div ref="root" class="command-list" :id="props.id">
+	<div
+		ref="root"
+		class="command-list"
+		:id="props.id"
+		@update="refreshRows"
+		@rowmodel="refreshRows"
+		@scroll="onRootScroll"
+		@focus="onRootFocus"
+		@blur="onRootBlur"
+		@keydown="onRootKeydown"
+		@pointerdown="onRootPointerdown"
+		@pointerup="onRootPointerup"
+	>
 		<div
 			v-for="row in rows"
 			:key="row.key"

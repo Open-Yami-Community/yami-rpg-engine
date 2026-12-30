@@ -3,7 +3,7 @@ import { textBoxApiOf } from '@app/utils/text-box-api';
 import { getListConfig, treeListHandleOf } from '@open-yami/ui-kit';
 import { YamiIpc } from '@app/services/ipc/bridge.ts';
 import { Window } from '@app/tools/window-object.ts';
-import { on, clear, read, write, getFocus } from '@app/utils/element-utils.ts';
+import { clear, read, write, getFocus } from '@app/utils/element-utils.ts';
 import { ctrl } from '@app/utils/event-accessors';
 import { Data } from '@app/data/data-object.ts';
 import { File } from '@app/file/file-system-core.ts';
@@ -90,7 +90,7 @@ interface LocalizationShape {
 	listOpen: (event: MouseEvent) => void;
 	listPopup: (this: TreeListElement, event: YamiMouseEvent) => void;
 	panelInput: (language: string, value: string) => void;
-	searcherInput: (this: YamiElement, event: InputEvent) => void;
+	searcherInput: (event: InputEvent & { value?: string }) => void;
 	confirm: (this: LocalizationShape, event?: Event) => void;
 	apply: (this: LocalizationShape, event?: Event) => void;
 	fromExcel: (this: LocalizationShape, event: YamiEvent) => Promise<void>;
@@ -192,20 +192,6 @@ Localization.initialize = function () {
 		list.update();
 		this.changed = true;
 	};
-
-	on(localizationNodes.pickHandle('root'), 'close', this.windowClose);
-
-	on(list, 'keydown', this.listKeydown);
-	on(list, 'pointerdown', this.listPointerdown);
-	on(list, 'pointerdown', Reference.getPointerdownListener!(list), {
-		capture: true
-	});
-	on(list, 'doubleclick', this.listDoubleclick, { capture: true });
-	on(this.searcher, 'input', this.searcherInput);
-	on(this.searcher, 'compositionend', this.searcherInput);
-
-	on(localizationNodes.pickHandle('toExcel'), 'click', this.toExcel);
-	on(localizationNodes.pickHandle('fromExcel'), 'click', this.fromExcel);
 
 	ExportLanguage.initialize();
 	ImportLanguage.initialize();
@@ -649,11 +635,14 @@ Localization.panelInput = function (language: string, value: string) {
 	Localization.changed = true;
 };
 
-Localization.searcherInput = function (this: YamiElement, event: InputEvent) {
+Localization.searcherInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType === 'insertCompositionText') {
 		return;
 	}
-	const text = (this.input as { value: string }).value;
+	const text =
+		typeof event.value === 'string'
+			? event.value
+			: ((Localization.searcher as YamiElement).input as { value: string }).value;
 	Localization.list!.searchNodesDebounced(text);
 };
 

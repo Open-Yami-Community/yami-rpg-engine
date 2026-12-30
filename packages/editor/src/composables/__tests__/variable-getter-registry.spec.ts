@@ -165,7 +165,7 @@ describe('变量访问器窗口的控件交接', () => {
 		window.open(makeTarget(() => ({ type: 'local', key: '' })) as never);
 
 		const commonKey = byId('variableGetter-common-key') as HTMLElement;
-		commonKey.dispatchEvent(new Event('focus'));
+		commonKey.querySelector('input')?.dispatchEvent(new FocusEvent('focus'));
 		const items = TextSuggestion.data ?? [];
 
 		expect(items.map((item) => item.name)).toEqual(['n1']);

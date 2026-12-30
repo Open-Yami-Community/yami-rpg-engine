@@ -93,7 +93,7 @@ describe('YMFileBrowser', () => {
 		container.remove();
 	});
 
-	it('window 上的 os-dragstart / os-dragend 能到达并切换根元素上的拖放监听', async () => {
+	it('window 上的 os-dragstart / os-dragend 由模板事件接管，不再动态挂根元素监听', async () => {
 		const container = makeContainer();
 		const wrapper = mount(YMFileBrowser, { props: makeProps(), attachTo: container });
 		await nextTick();
@@ -109,12 +109,9 @@ describe('YMFileBrowser', () => {
 			.mockImplementation((type: string | symbol) => void removed.push(String(type)));
 
 		window.dispatchEvent(new Event('os-dragstart'));
-		expect(added).toContain('dragenter');
-		expect(added).toContain('drop');
-
+		expect(added).toEqual([]);
 		window.dispatchEvent(new Event('os-dragend'));
-		expect(removed).toContain('dragenter');
-		expect(removed).toContain('drop');
+		expect(removed).toEqual([]);
 
 		addSpy.mockRestore();
 		removeSpy.mockRestore();

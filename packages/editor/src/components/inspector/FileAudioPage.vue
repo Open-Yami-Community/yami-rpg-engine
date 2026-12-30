@@ -139,7 +139,6 @@ import DetailBox from '@app/components/common/DetailBox.vue';
 import DetailSummary from '@app/components/common/DetailSummary.vue';
 import SliderBox from '@app/components/common/SliderBox.vue';
 
-import { on } from '@app/utils/element-utils';
 const { t } = useI18n();
 
 const { form, sync, onParamInput: onParamInputEvent } = useFileAudioPage();
@@ -191,6 +190,8 @@ useEventListener(window, 'themechange', (event) => themechangeHandler.value?.(ev
 	enabled: themechangeEnabled
 });
 
+let pageResizeObserver: ResizeObserver | null = null;
+
 onMounted(() => {
 	const fileAudio = Inspector.fileAudio;
 	if (!fileAudio) return;
@@ -213,8 +214,14 @@ onMounted(() => {
 		themechangeHandler.value = onThemeChange;
 		themechangeEnabled.value = true;
 		// 页面根由 PageManager 渲染：按 DOM id 取（不再按 id 摸 inspectorEls）
-		const el = inspectorPageRoots.pickHandle('fileAudio');
-		if (el) on(el, 'resize', fileAudio.windowResize);
+		const el = inspectorPageRoots.pickHandle('fileAudio')?.element();
+		if (el && typeof ResizeObserver !== 'undefined') {
+			pageResizeObserver = new ResizeObserver(() => {
+				Inspector.fileAudio?.windowResize?.(new Event('resize') as never);
+			});
+			pageResizeObserver.observe(el);
+			onUnmounted(() => pageResizeObserver?.disconnect());
+		}
 	}
 
 	const bridgeApi: PageSyncApi = { sync };

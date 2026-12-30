@@ -1,5 +1,14 @@
 <template>
-	<WindowFrame ref="frame" id="imageClip" @confirm="onConfirm" @closed="imageClip.onWindowClosed">
+	<WindowFrame
+		ref="frame"
+		id="imageClip"
+		@confirm="onConfirm"
+		@open="onWindowOpen"
+		@closed="onWindowClosed"
+		@resize="onWindowResize"
+		@maximize="onWindowMaximize"
+		@unmaximize="onWindowUnmaximize"
+	>
 		<template #title
 			><TitleBar
 				>Image Clip
@@ -7,9 +16,20 @@
 				<div class="close"></div> </TitleBar
 		></template>
 
-		<div class="box" id="imageClip-screen" ref="screenEl" tabindex="-1">
+		<div
+			class="box"
+			id="imageClip-screen"
+			ref="screenEl"
+			tabindex="-1"
+			@keydown="onScreenKeydown"
+		>
 			<img id="imageClip-image" alt="" ref="imageEl" />
-			<MarqueeArea id="imageClip-marquee" ref="marqueeRef" />
+			<MarqueeArea
+				id="imageClip-marquee"
+				ref="marqueeRef"
+				@pointerdown="onMarqueePointerdown"
+				@doubleclick="onMarqueeDoubleclick"
+			/>
 		</div>
 		<div class="flex-box" id="imageClip-flex">
 			<NumberBox id="imageClip-x" min="0" max="10000" v-model="form.x" @input="onParamInput"
@@ -46,6 +66,8 @@ import {
 	type CropMarquee
 } from '@app/composables/image-crop-handles';
 import { ImageClip } from '@app/tools/image-crop-window.ts';
+import { hasClass } from '@app/utils/element-utils';
+import { Timer } from '@app/utils/timer';
 import { useImageClipWindow } from '@app/composables/useImageClipWindow';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
@@ -64,6 +86,33 @@ const onParamInput = () => {
 };
 const onConfirm = () => {
 	imageClip.confirm();
+};
+const isWindowMaximized = () => hasClass(frame.value?.rootEl() as HTMLElement, 'maximized');
+const onWindowOpen = () => {
+	Timer.windowOpen?.(isWindowMaximized());
+};
+const onWindowClosed = () => {
+	Timer.windowClosed?.(isWindowMaximized());
+	imageClip.onWindowClosed();
+	ImageClip?.windowClosed?.(new Event('closed'));
+};
+const onWindowMaximize = () => {
+	Timer.windowMaximize?.();
+};
+const onWindowUnmaximize = () => {
+	Timer.windowUnmaximize?.();
+};
+const onWindowResize = () => {
+	ImageClip?.windowResize?.(new Event('resize'));
+};
+const onScreenKeydown = (event: KeyboardEvent) => {
+	ImageClip?.screenKeydown?.(event);
+};
+const onMarqueePointerdown = (event: PointerEvent) => {
+	ImageClip?.marqueePointerdown?.(event as never);
+};
+const onMarqueeDoubleclick = (event: MouseEvent) => {
+	ImageClip?.marqueeDoubleclick?.(event);
 };
 
 /** 长期持有的四个节点一次交给单例（它跨 open/close 复用，不是每次取一次的形状）。 */

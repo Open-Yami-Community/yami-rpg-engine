@@ -400,8 +400,10 @@ describe('Teleport 装载端到端（唯一装载路径）', () => {
 			clientY: 0
 		};
 		Layout.navDragstart!.call(leaves[0].nav, event as never);
+		await nextTick();
 		expect(workspaceA.querySelectorAll('group-region')).toHaveLength(2);
 		Layout.navDragend!(event as never);
+		await nextTick();
 		expect(workspaceA.querySelectorAll('group-region')).toHaveLength(0);
 		expect(mounts.value).toBe(VALUES.length);
 	});

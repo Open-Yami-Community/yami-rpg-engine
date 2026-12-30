@@ -1,15 +1,12 @@
 <template>
-	<YMCommandList ref="ym" :id="props.id" :options="commandListOptions" />
+	<YMCommandList ref="ym" :id="props.id" :options="commandListOptions" @update="onUpdate" />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { YMCommandList } from '@open-yami/ui-kit';
 import { commandListOptions } from '@app/components/command-list';
-import {
-	applyCommandListInstanceOverride,
-	ensureUpdateCommandElementOverride
-} from '@app/module/eslints';
+import { applyCommandListInstanceOverride, handleCommandListUpdate } from '@app/module/eslints';
 
 interface Props {
 	id?: string;
@@ -109,14 +106,16 @@ defineExpose({
 	doubleclick: method('doubleclick'),
 	windowPointerup: method('windowPointerup'),
 	windowPointermove: method('windowPointermove'),
-	windowVariableChange: method('windowVariableChange'),
-	on: method('on')
+	windowVariableChange: method('windowVariableChange')
 });
+
+const onUpdate = () => {
+	if (root.value) handleCommandListUpdate(root.value);
+};
 
 onMounted(() => {
 	const el = root.value;
 	if (!el) return;
-	ensureUpdateCommandElementOverride();
 	applyCommandListInstanceOverride(el);
 });
 </script>

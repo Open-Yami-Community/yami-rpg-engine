@@ -2,11 +2,12 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { getListConfig } from '@ui-kit/utils/list-config';
 import {
-	attachDoubleclick,
+	addElementListener,
 	clamp,
 	cmdOrCtrlKey,
 	css,
 	dispatchChangeEvent,
+	handleDoubleclickPointerdown,
 	hasClass,
 	isInContent,
 	macRedoKey,
@@ -1158,6 +1159,12 @@ const doubleclick = (event: Event): void => {
 	}
 };
 
+const onRootPointerdown = (event: PointerEvent): void => {
+	pointerdown(event);
+	const element = el;
+	if (element) handleDoubleclickPointerdown(element, event, (e) => doubleclick(e));
+};
+
 const windowPointerup = (event: PointerEvent): void => {
 	const self = api;
 	const { dragging } = self;
@@ -1204,7 +1211,7 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	el!.addEventListener(type, listener as EventListener, options);
+	addElementListener(el, type, listener, options);
 };
 
 defineExpose(api);
@@ -1266,7 +1273,6 @@ onMounted(() => {
 		get: getPaddingTop
 	});
 	api.scrollListener = attachScrollListener(host);
-	attachDoubleclick(host, doubleclick);
 	// 元素上不再挂方法：外部宿主经 defineExpose(api) 使用，host 只做 DOM。
 	Object.assign(api, {
 		bind,
@@ -1387,8 +1393,9 @@ const bindRow = (row: ParamRow, target: unknown): void => {
 		@focus="listFocus"
 		@blur="listBlur"
 		@keydown="keydown"
-		@pointerdown="pointerdown"
+		@pointerdown="onRootPointerdown"
 		@pointerup="pointerup"
+		@doubleclick="doubleclick"
 		@change="onSelfChange"
 	>
 		<div

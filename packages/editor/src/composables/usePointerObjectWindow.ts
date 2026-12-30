@@ -1,23 +1,25 @@
-﻿import { addClass, removeClass } from '@app/utils/element-utils';
+import { reactive } from 'vue';
 
 interface PointerObjectWindow {
-	readonly region: HTMLElement;
+	readonly classes: Set<string>;
 	open: (className: string) => void;
 	close: (className: string) => void;
 }
 
+const activeClasses = reactive(new Set<string>());
+
 const open = (className: string): void => {
-	addClass(document.getElementById('cursor-region'), className);
+	activeClasses.add(className);
 };
 
 const close = (className: string): void => {
-	removeClass(document.getElementById('cursor-region'), className);
+	activeClasses.delete(className);
 };
 
 export function usePointerObjectWindow(): PointerObjectWindow {
 	return {
-		get region() {
-			return document.getElementById('cursor-region')!;
+		get classes() {
+			return activeClasses;
 		},
 		open,
 		close
@@ -25,12 +27,12 @@ export function usePointerObjectWindow(): PointerObjectWindow {
 }
 
 export const Cursor: {
-	readonly region: HTMLElement;
+	readonly classes: Set<string>;
 	open: (className: string) => void;
 	close: (className: string) => void;
 } = {
-	get region() {
-		return document.getElementById('cursor-region')!;
+	get classes() {
+		return activeClasses;
 	},
 	open,
 	close

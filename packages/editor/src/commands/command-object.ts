@@ -100,6 +100,7 @@ interface CommandCustomShape {
 	parse: (id: string, parameters: Record<string, unknown>) => Record<string, unknown>[];
 	load: (id: string, parameters: Record<string, unknown>) => void;
 	save: () => void;
+	windowClosed: () => void;
 	loadCommandList: () => void;
 	windowLocalize: (event: Event) => void;
 	windowX: number | null;

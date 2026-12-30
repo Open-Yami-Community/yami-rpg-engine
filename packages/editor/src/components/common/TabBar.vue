@@ -1,12 +1,18 @@
 <template>
-	<YMTabBar ref="ym" :id="props.id" :update-app-region="updateAppRegion" />
+	<YMTabBar
+		ref="ym"
+		:id="props.id"
+		:update-app-region="updateAppRegion"
+		@select="onSelect"
+		@closed="onClosed"
+		@popup="onPopup"
+	/>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { YMTabBar } from '@open-yami/ui-kit';
 import { getLazyWindow } from '@app/tools/window-registry';
-import { on as onElement } from '@app/utils/element-utils';
 
 const Title = getLazyWindow('title', () =>
 	import('@app/tools/window-cluster').then((m) => m.Title)
@@ -56,11 +62,6 @@ const ym = ref<{
 	closeTabsToTheRight(item: TabItemData): void;
 	find(meta: TabItemMeta): TabItemData | undefined;
 	clear(): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
@@ -79,11 +80,6 @@ const closeOtherTabs = (item: TabItemData): void => ym.value?.closeOtherTabs(ite
 const closeTabsToTheRight = (item: TabItemData): void => ym.value?.closeTabsToTheRight(item);
 const find = (meta: TabItemMeta): TabItemData | undefined => ym.value?.find(meta);
 const clear = (): void => ym.value?.clear();
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 defineExpose({
 	read,
@@ -99,16 +95,35 @@ defineExpose({
 	closeTabsToTheRight,
 	find,
 	clear,
-	on,
 	root
 });
 
-onMounted(() => {
-	const el = root.value;
-	if (!el) return;
+const onSelect = (value: TabItemData | undefined): void => {
+	const event = new Event('select') as Event & { value?: TabItemData };
+	event.value = value;
+	emit('select', event);
+};
 
-	onElement(el, 'select', (event: Event & { value?: TabItemData }) => emit('select', event));
-	onElement(el, 'closed', (event: Event & { value?: TabItemData }) => emit('closed', event));
-	onElement(el, 'popup', (event: Event & { value?: TabItemData }) => emit('popup', event));
-});
+const onClosed = (closedItems: TabItemData[], lastValue: TabItemData | undefined): void => {
+	const event = new Event('closed') as Event & {
+		value?: TabItemData;
+		closedItems: TabItemData[];
+		lastValue?: TabItemData;
+	};
+	event.closedItems = closedItems;
+	event.lastValue = lastValue;
+	emit('closed', event);
+};
+
+const onPopup = (value: TabItemData | null, clientX: number, clientY: number): void => {
+	const event = new Event('popup') as Event & {
+		value?: TabItemData;
+		clientX: number;
+		clientY: number;
+	};
+	event.value = value ?? undefined;
+	event.clientX = clientX;
+	event.clientY = clientY;
+	emit('popup', event);
+};
 </script>

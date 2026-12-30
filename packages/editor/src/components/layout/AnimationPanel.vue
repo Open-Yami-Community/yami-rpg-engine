@@ -70,12 +70,16 @@
 				:ref="bind('screen')"
 				tabindex="-1"
 				@keydown="onAnimationScreenKeydown"
-				v-wheel="onAnimationScreenWheel"
+				@blur="onAnimationScreenBlur"
+				@userscroll="onAnimationScreenUserscroll"
+				@wheel="onAnimationScreenWheel"
 			>
 				<MarqueeArea
 					id="animation-marquee"
 					:ref="bind('marquee')"
 					@pointerdown="onAnimationMarqueePointerdown"
+					@pointermove="onAnimationMarqueePointermove"
+					@pointerleave="onAnimationMarqueePointerleave"
 					@doubleclick="onAnimationMarqueeDoubleclick"
 				></MarqueeArea>
 			</div>
@@ -172,6 +176,18 @@ const onAnimationMarqueePointerdown = (event: PointerEvent) => {
 };
 const onAnimationMarqueeDoubleclick = (event: PointerEvent) => {
 	Animation?.marqueeDoubleclick?.(event);
+};
+const onAnimationScreenBlur = (event: FocusEvent) => {
+	Animation?.screenBlur?.(event as never);
+};
+const onAnimationScreenUserscroll = (event: Event) => {
+	Animation?.screenUserscroll?.(event);
+};
+const onAnimationMarqueePointermove = (event: PointerEvent) => {
+	Animation?.marqueePointermove?.(event as never);
+};
+const onAnimationMarqueePointerleave = (event: PointerEvent) => {
+	Animation?.marqueePointerleave?.(event as never);
 };
 const { bind, dispose } = animationNodes.scoped();
 onUnmounted(dispose);

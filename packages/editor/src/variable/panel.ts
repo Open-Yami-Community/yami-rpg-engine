@@ -113,21 +113,27 @@ Variable.typeInput = function (event: Event & { value?: string }) {
 	Variable.changed = true;
 };
 
-Variable.valueInput = function (this: HTMLElement, event: Event) {
-	if ((event as InputEvent).inputType !== 'insertCompositionText') {
+Variable.valueInput = function (event: Event & { inputType?: string; value?: unknown }) {
+	if (event.inputType !== 'insertCompositionText') {
 		const item = getVariableStore().state.selected!;
 		Variable.saveHistory(item, 'value', item.value);
-		item.value = read(this);
+		item.value =
+			'value' in event
+				? event.value
+				: read((event.target as HTMLElement | null) ?? Variable.inputs.value);
 		Variable.list.update();
 		Variable.changed = true;
 	}
 };
 
-Variable.noteInput = function (this: HTMLElement, event: Event) {
-	if ((event as InputEvent).inputType !== 'insertCompositionText') {
+Variable.noteInput = function (event: Event & { inputType?: string; value?: unknown }) {
+	if (event.inputType !== 'insertCompositionText') {
 		const item = getVariableStore().state.selected!;
 		Variable.saveHistory(item, 'note', item.note);
-		item.note = read(this);
+		item.note =
+			'value' in event
+				? event.value
+				: read((event.target as HTMLElement | null) ?? Variable.inputs.note);
 		Variable.list.update();
 		Variable.changed = true;
 	}

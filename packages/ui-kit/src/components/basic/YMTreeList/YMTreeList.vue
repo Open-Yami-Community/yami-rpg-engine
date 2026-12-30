@@ -12,6 +12,7 @@ import {
 	type PropType,
 	type VNodeChild
 } from 'vue';
+import { isInContent } from '@ui-kit/utils/dom';
 import { createTreeListHandle, type TreeListHost } from './tree-api';
 import type { TreeItem } from './tree-core';
 import {
@@ -34,6 +35,15 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
 	padded: false
 });
+
+const emit = defineEmits<{
+	select: [event: Event];
+	record: [event: Event];
+	popup: [event: Event];
+	open: [event: Event];
+	change: [event: Event];
+	update: [event: Event];
+}>();
 
 const NodeContent = defineComponent({
 	props: {
@@ -76,6 +86,74 @@ const windowRows = computed<TreeRenderRow[]>(() => {
 });
 
 const listOf = (): TreeListHost | null => list.value;
+
+let lastTreeDoubleclick: PointerEvent | null = null;
+
+const onRootScroll = (): void => {
+	listOf()?.resize();
+};
+const onRootKeydown = (event: KeyboardEvent): void => {
+	listOf()?.keydown(event);
+};
+const onRootPointerdown = (event: PointerEvent): void => {
+	const host = listOf();
+	const element = root.value;
+	if (!host || !element) return;
+	host.pointerdown(event);
+	const pointer = event as PointerEvent & { doubleclickProcessed?: boolean };
+	if (
+		event.ctrlKey ||
+		event.metaKey ||
+		event.altKey ||
+		event.shiftKey ||
+		pointer.doubleclickProcessed
+	) {
+		return;
+	}
+	pointer.doubleclickProcessed = true;
+	if (event.button !== 0) {
+		lastTreeDoubleclick = null;
+		return;
+	}
+	if (
+		lastTreeDoubleclick !== null &&
+		event.target === lastTreeDoubleclick.target &&
+		event.timeStamp - lastTreeDoubleclick.timeStamp < 500 &&
+		Math.abs(event.clientX - lastTreeDoubleclick.clientX) < 4 &&
+		Math.abs(event.clientY - lastTreeDoubleclick.clientY) < 4 &&
+		isInContent(element, event)
+	) {
+		host.doubleclick(event);
+		lastTreeDoubleclick = null;
+	} else {
+		lastTreeDoubleclick = event;
+	}
+};
+const onRootPointerup = (event: PointerEvent): void => {
+	listOf()?.pointerup(event);
+};
+const onRootDragstart = (event: DragEvent): void => {
+	listOf()?.dragstart(event as never);
+};
+const onRootDragend = (event: DragEvent): void => {
+	listOf()?.dragend(event);
+};
+const onRootDragenter = (event: DragEvent): void => {
+	listOf()?.dragenter(event);
+};
+const onRootDragleave = (event: DragEvent): void => {
+	listOf()?.dragleave(event);
+};
+const onRootDragover = (event: DragEvent): void => {
+	listOf()?.dragover(event);
+};
+const onRootDrop = (event: DragEvent): void => {
+	listOf()?.drop(event);
+};
+const onRootChange = (event: Event): void => {
+	listOf()?.dataChange(event);
+	emit('change', event);
+};
 
 const rowClasses = (row: TreeRenderRow): string[] => {
 	const base = [
@@ -124,6 +202,12 @@ onMounted(() => {
 		renderNodeIcon: props.renderNodeIcon
 	});
 	list.value = host;
+	host.selectEventEnabled = true;
+	host.unselectEventEnabled = true;
+	host.recordEventEnabled = true;
+	host.popupEventEnabled = true;
+	host.openEventEnabled = true;
+	host.updateEventEnabled = true;
 	state.value = host.renderState ?? null;
 	if (state.value !== null) {
 		watch(windowRows, () => {
@@ -148,7 +232,28 @@ defineExpose({ root, list });
 </script>
 
 <template>
-	<div ref="root" class="tree-list" :id="props.id" tabindex="0">
+	<div
+		ref="root"
+		class="tree-list"
+		:id="props.id"
+		tabindex="0"
+		@select="emit('select', $event)"
+		@record="emit('record', $event)"
+		@popup="emit('popup', $event)"
+		@open="emit('open', $event)"
+		@change="onRootChange"
+		@update="emit('update', $event)"
+		@scroll="onRootScroll"
+		@keydown="onRootKeydown"
+		@pointerdown="onRootPointerdown"
+		@pointerup="onRootPointerup"
+		@dragstart="onRootDragstart"
+		@dragend="onRootDragend"
+		@dragenter="onRootDragenter"
+		@dragleave="onRootDragleave"
+		@dragover="onRootDragover"
+		@drop="onRootDrop"
+	>
 		<template v-if="state !== null">
 			<div
 				class="scroll-spacer top"

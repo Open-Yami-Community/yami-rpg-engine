@@ -1,7 +1,13 @@
 <template>
 	<div class="page-frame" id="animation-motion" :ref="bind('motion')" value="animation-motion">
 		<div class="box" id="animation-list-head" :ref="bind('listHead')">
-			<TextBox id="animation-searcher" :ref="bind('searcher')" name="search"></TextBox>
+			<TextBox
+				id="animation-searcher"
+				:ref="bind('searcher')"
+				name="search"
+				@input="onAnimationSearcherInput"
+				@compositionend="onAnimationSearcherInput"
+			></TextBox>
 		</div>
 		<TreeList
 			id="animation-list"
@@ -14,6 +20,8 @@
 			@open="onAnimationListOpen"
 			@popup="onAnimationListPopup"
 			@change="onAnimationListChange"
+			@keydown="onAnimationListKeydown"
+			@pointerdown="onAnimationListPointerdown"
 		></TreeList>
 	</div>
 </template>
@@ -54,6 +62,19 @@ const onAnimationListPopup = (event: Event & { value?: unknown }) => {
 };
 const onAnimationListChange = (event: Event) => {
 	Animation?.listChange?.(event);
+};
+const onAnimationSearcherInput = (value: string | Event) => {
+	const text =
+		typeof value === 'string'
+			? value
+			: ((value.target as HTMLInputElement | null)?.value ?? '');
+	Animation?.searcherInput?.({ value: text } as never);
+};
+const onAnimationListKeydown = (event: KeyboardEvent) => {
+	if (Animation.list) Animation.listKeydown?.call(Animation.list as never, event);
+};
+const onAnimationListPointerdown = (event: PointerEvent) => {
+	if (Animation.list) Animation.listPointerdown?.call(Animation.list as never, event);
 };
 const { bind, dispose } = animationNodes.scoped();
 onUnmounted(dispose);

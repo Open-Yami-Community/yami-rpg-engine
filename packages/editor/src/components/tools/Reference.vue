@@ -6,7 +6,7 @@
 				<div class="close"></div></TitleBar
 		></template>
 
-		<CommonList id="reference-list" ref="listRef" />
+		<CommonList id="reference-list" ref="listRef" @popup="onListPopup" />
 	</WindowFrame>
 </template>
 
@@ -25,7 +25,6 @@ import {
 	registerReferenceUpdate,
 	type ReferenceItem
 } from '@app/log/related-references.ts';
-import { on } from '@app/utils/element-utils';
 
 const updateItems = (items: ReferenceItem[]): void => {
 	// 控件能力只在**组件实例**上（元素上不再挂 reload/appendElement/update）：
@@ -61,12 +60,14 @@ onMounted(() => {
 	provideReference(bridgeApi);
 	onUnmounted(() => resetReference(bridgeApi));
 	registerReferenceUpdate(updateItems);
-	const root = listRef.value?.root ?? null;
-	if (root)
-		on(root, 'popup', (event) =>
-			Reference.listPopup?.(event as PointerEvent & { value?: never })
-		);
 });
+const onListPopup = (value: unknown, clientX: number, clientY: number) => {
+	Reference.listPopup?.({
+		value,
+		clientX,
+		clientY
+	} as PointerEvent & { value?: never });
+};
 </script>
 
 <style lang="scss">

@@ -29,6 +29,30 @@ describe('CommandSuggestion.listUpdate：只在建议会话内显示', () => {
 		expect(list.classList.contains('hidden')).toBe(true);
 	});
 
+	it('树列表句柄作为 this 时通过 element 切换显隐并定位', () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const element = document.createElement('div');
+		document.body.appendChild(element);
+		const handle = { element };
+		CommandSuggestion.widget = { x: 10, y: 10, style: {} } as never;
+		CommandSuggestion.list = handle as never;
+
+		CommandSuggestion.active = false;
+		expect(() =>
+			CommandSuggestion.listUpdate!.call(handle as never, new Event('update'))
+		).not.toThrow();
+		expect(element.classList.contains('hidden')).toBe(true);
+
+		CommandSuggestion.active = true;
+		expect(() =>
+			CommandSuggestion.listUpdate!.call(handle as never, new Event('update'))
+		).not.toThrow();
+		expect(element.classList.contains('hidden')).toBe(false);
+		expect(element.style.left).toBe('10px');
+		expect(error).not.toHaveBeenCalled();
+		error.mockRestore();
+	});
+
 	it('open 会激活会话，windowClose 复位', () => {
 		Window.open = vi.fn();
 		const list = document.createElement('div') as unknown as HTMLElement & {

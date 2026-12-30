@@ -1,5 +1,13 @@
 <template>
-	<WindowFrame id="script" :ref="controlRef('script')" @confirm="onConfirm">
+	<WindowFrame
+		id="script"
+		:ref="controlRef('script')"
+		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+		@resize="onWindowResize"
+		@keydown="onWindowKeydown"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.script.title') }}
@@ -8,6 +16,7 @@
 					id="script-change"
 					:ref="controlRef('script-change')"
 					name="script-change-ts"
+					@click="onChangeClick"
 				>
 					切换为TS
 				</button>
@@ -28,7 +37,6 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useScriptCommandSchema } from '@app/composables/commands/useScriptCommandSchema';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
@@ -41,15 +49,32 @@ type Id = 'script' | 'script-change' | 'script-mark' | 'script-script' | 'script
 const { controls, controlRef } = useControlRefs<Id>();
 
 const { t } = useI18n();
-const { save, initialize } = useScriptCommandSchema({ controls: () => controls });
+const { save, changeLanguage, windowClose, windowClosed, windowResize, windowKeydown } =
+	useScriptCommandSchema({ controls: () => controls });
 
 const onConfirm = () => {
 	save();
 };
 
-onMounted(() => {
-	initialize();
-});
+const onChangeClick = () => {
+	void changeLanguage();
+};
+
+const onWindowClose = (event: Event) => {
+	windowClose(event);
+};
+
+const onWindowClosed = () => {
+	windowClosed();
+};
+
+const onWindowResize = () => {
+	windowResize();
+};
+
+const onWindowKeydown = (event: KeyboardEvent) => {
+	windowKeydown(event);
+};
 </script>
 
 <style lang="scss">

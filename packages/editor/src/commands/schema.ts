@@ -3,7 +3,7 @@ import { $ } from '@app/utils/dom';
 import { markRaw } from 'vue';
 import { Window } from '@app/tools/window-object.ts';
 import { onToolWindowMounted } from '@app/tools/tool-window-host';
-import { getFocus, on, read, write } from '@app/utils/element-utils';
+import { getFocus, read, write } from '@app/utils/element-utils';
 import { reportError } from '@app/utils/safe';
 import { ActorGetter } from '@app/commands/accessors/actor-accessor-window.ts';
 import { AncestorGetter } from '@app/commands/accessors/ancestor-accessor-window.ts';
@@ -153,13 +153,7 @@ export class CommandSchema {
 	initialize(): boolean {
 		if (this.onInitialize) {
 			this.onInitialize!();
-			return true;
 		}
-		const confirm = $(`#${this.confirmId}`);
-		if (!confirm) {
-			return false;
-		}
-		on(confirm, 'click', () => this.save!());
 		return true;
 	}
 

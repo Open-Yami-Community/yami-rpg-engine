@@ -1,7 +1,12 @@
 <template>
 	<div class="field-set" id="variable-properties-fieldset">
 		<div class="legend">{{ t('components.variable-properties-flex.label') }}</div>
-		<div class="flex-box" id="variable-properties-flex" :ref="bind('properties')">
+		<div
+			class="flex-box"
+			id="variable-properties-flex"
+			:ref="bind('properties')"
+			@keydown="onPanelKeydown"
+		>
 			<div class="flex-item">
 				<div class="text">{{ t('components.variable-name.label') }}</div>
 				<TextBox
@@ -153,6 +158,7 @@
 							min="-1000000000"
 							max="1000000000"
 							decimals="10"
+							@input="onValueInput"
 						/>
 					</div>
 					<div class="page-frame" value="string">
@@ -160,6 +166,7 @@
 							id="variable-value-string"
 							v-tip="t('components.variable-value-string.tip')"
 							:ref="bind('valueString')"
+							@input="onValueInput"
 						/>
 					</div>
 				</PageManager>
@@ -171,6 +178,7 @@
 					id="variable-note"
 					v-tip="t('components.variable-note.tip')"
 					:ref="bind('note')"
+					@input="onNoteInput"
 				/>
 			</div>
 		</div>
@@ -223,5 +231,14 @@ const onTypeWrite = (value: number | string | boolean) => {
 		lastTypeWriteValue = value;
 		Variable?.typeWrite?.({ value } as Event & { value: number | string | boolean });
 	}
+};
+const onValueInput = (value: unknown) => {
+	Variable?.valueInput?.({ value } as Event & { inputType?: string; value?: unknown });
+};
+const onNoteInput = (value: string) => {
+	Variable?.noteInput?.({ value } as Event & { inputType?: string; value?: unknown });
+};
+const onPanelKeydown = (event: KeyboardEvent) => {
+	Variable?.panelKeydown?.(event);
 };
 </script>

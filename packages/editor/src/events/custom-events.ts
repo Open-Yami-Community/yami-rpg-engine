@@ -3,19 +3,21 @@ import { createPayloadEvent, readPayload } from '@open-yami/ui-kit';
 export interface CustomEventPayloads {
 	localizationchange: undefined;
 	localize: undefined;
-	themechange: undefined;
+	themechange: { value?: 'light' | 'dark' };
 	datachange: { key?: string; last?: unknown };
 	'editor-context-change': undefined;
 	variablechange: undefined;
 	enumchange: undefined;
 	dirchange: undefined;
 	dprchange: undefined;
+	resourcechange: undefined;
 	'script-change': undefined;
 	'home-recent-update': undefined;
 	'update-log-update': undefined;
 	'os-dragstart': undefined;
 	'os-dragend': undefined;
 	'vue-app-mounted': undefined;
+	webglcontextrestored: undefined;
 	'boot-ready': { ok: boolean };
 	'yami:error': { detail?: { message?: string } | string };
 }
@@ -47,4 +49,15 @@ export function onCustom<K extends CustomEventName>(
 		listener(readPayload<CustomEventPayloads[K]>(event), event);
 	window.addEventListener(type, handler);
 	return () => window.removeEventListener(type, handler);
+}
+
+type CustomEventOf<K extends CustomEventName> = Event &
+	(CustomEventPayloads[K] extends undefined ? unknown : CustomEventPayloads[K]);
+
+export function onCustomEvent<K extends CustomEventName>(
+	type: K,
+	listener: (event: CustomEventOf<K>) => void
+): () => void {
+	window.addEventListener(type, listener as EventListener);
+	return () => window.removeEventListener(type, listener as EventListener);
 }

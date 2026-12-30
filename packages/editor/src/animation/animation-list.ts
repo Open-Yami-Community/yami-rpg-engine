@@ -17,7 +17,7 @@ import { ctrl, isDragKey } from '@app/utils/event-accessors';
 import { Command } from '@app/commands/command-object.ts';
 import { Cursor } from '@app/composables/usePointerObjectWindow';
 import { Menu } from '@app/components/menu-list.ts';
-import { TreeList } from '@app/components/tree-list.ts';
+import { TreeList, type TreeListElement } from '@app/components/tree-list.ts';
 import { Enum } from '@app/enum/enum-window.ts';
 import { Inspector } from '@app/inspector/inspector.ts';
 import { headNavOf, lastNavItemOf } from '@app/engine/layout/layout.ts';
@@ -70,9 +70,10 @@ interface TimelineRulerElementData {
 const innerRulerData = (el: unknown): TimelineRulerElementData =>
 	elementDataOf<TimelineRulerElementData>(el);
 
-Animation.searcherInput = function (this: typeof Animation, event: Event & { inputType?: string }) {
+Animation.searcherInput = function (event: Event & { inputType?: string; value?: string }) {
 	if (event.inputType !== 'insertCompositionText') {
-		const text = this.input!.value;
+		const text =
+			typeof event.value === 'string' ? event.value : String(read(Animation.searcher) ?? '');
 		Animation.list.searchNodesDebounced!(text);
 	}
 };
@@ -294,8 +295,8 @@ Animation.layerListScroll = function (this: typeof Animation & HTMLElement, _eve
 	}
 };
 
-Animation.layerListKeydown = function (this: typeof Animation & HTMLElement, event: KeyboardEvent) {
-	if (event.target !== this || !this.data) {
+Animation.layerListKeydown = function (this: TreeListElement, event: KeyboardEvent) {
+	if (event.target !== this.element || !this.data) {
 		return;
 	}
 	const item = read(this);

@@ -52,12 +52,13 @@ import {
 } from 'vue';
 import {
 	addClass,
+	addElementListener,
 	hasClass,
 	hasScrollBar,
 	isInContent,
 	rect,
 	removeClass,
-	attachDoubleclick,
+	handleDoubleclickPointerdown,
 	focusWithOptions
 } from '@ui-kit/utils/dom';
 import { useEventListener } from '@ui-kit/composables/useEventListener';
@@ -169,6 +170,14 @@ interface Props {
 	setIconClip?: IconClipHost;
 }
 
+const emit = defineEmits<{
+	keydown: [event: KeyboardEvent];
+	open: [event: Event];
+	select: [event: Event];
+	unselect: [event: Event];
+	popup: [event: Event];
+}>();
+
 const props = withDefaults(defineProps<Props>(), {
 	dataApi: () => DATA_DEFAULTS,
 	windowApi: () => WINDOW_DEFAULTS,
@@ -264,10 +273,6 @@ let activeFile: FileNode | null = null;
 let flatFiles: FileNode[] = [];
 let selections: FileNode[] = [];
 let pressing: ((event: PointerEvent) => void) | null = null;
-let openEventEnabled = false;
-let selectEventEnabled = false;
-let unselectEventEnabled = false;
-let popupEventEnabled = false;
 const renaming = ref<{ index: number; value: string } | null>(null);
 const renameInput = ref<HTMLInputElement | null>(null);
 let resizeObserver: ResizeObserver | null = null;
@@ -789,11 +794,10 @@ function select(...files: FileNode[]): void {
 	unselect();
 	selections = files;
 	refreshRowSelection();
-	if (selectEventEnabled) {
-		const select = new Event('select') as FileBodyEvent;
-		select.value = files;
-		node.dispatchEvent(select);
-	}
+	const select = new Event('select') as FileBodyEvent;
+	select.value = files;
+	node.dispatchEvent(select);
+	emit('select', select);
 }
 
 /**
@@ -811,11 +815,10 @@ function unselect(): void {
 		renameInput.value?.blur();
 		selections = [];
 		refreshRowSelection();
-		if (unselectEventEnabled) {
-			const unselect = new Event('unselect') as FileBodyEvent;
-			unselect.value = files;
-			node.dispatchEvent(unselect);
-		}
+		const unselect = new Event('unselect') as FileBodyEvent;
+		unselect.value = files;
+		node.dispatchEvent(unselect);
+		emit('unselect', unselect);
 	}
 }
 
@@ -985,10 +988,11 @@ function openFile(file: FileNode): void {
 		nav?.load?.(file);
 		nav?.scrollToSelection?.('middle');
 	}
-	if ((file instanceof FileItem || file?.meta?.guid) && openEventEnabled) {
+	if (file instanceof FileItem || file?.meta?.guid) {
 		const open = new Event('open') as FileBodyEvent;
 		open.value = file;
 		node.dispatchEvent(open);
+		emit('open', open);
 	}
 }
 
@@ -1340,6 +1344,11 @@ function clear(): HTMLElement {
 }
 
 function keydown(event: KeyboardEvent): void {
+	handleKeydown(event);
+	emit('keydown', event);
+}
+
+function handleKeydown(event: KeyboardEvent): void {
 	const node = el.value as FileBodyPaneApi;
 	if ((event as KeyboardEvent & { cmdOrCtrlKey?: boolean }).cmdOrCtrlKey) {
 		switch (event.code) {
@@ -1443,7 +1452,7 @@ function keydown(event: KeyboardEvent): void {
 	}
 }
 
-function pointerdown(event: PointerEvent): void {
+function handleFileBodyPointerdown(event: PointerEvent): void {
 	const node = el.value as FileBodyPaneApi;
 	cancelRenaming();
 	switch (event.button) {
@@ -1573,15 +1582,22 @@ function pointerup(event: PointerEvent): void {
 			}
 			break;
 		case 2:
-			if (document.activeElement === content && popupEventEnabled) {
+			if (document.activeElement === content) {
 				const popup = new Event('popup') as FileBodyEvent;
 				popup.raw = event;
 				popup.clientX = event.clientX;
 				popup.clientY = event.clientY;
 				node.dispatchEvent(popup);
+				emit('popup', popup);
 			}
 			break;
 	}
+}
+
+function pointerdown(event: PointerEvent): void {
+	handleFileBodyPointerdown(event);
+	const node = el.value as FileBodyPaneApi;
+	if (node) handleDoubleclickPointerdown(node, event, (e) => doubleclick(e));
 }
 
 function doubleclick(event: Event): void {
@@ -1649,21 +1665,7 @@ function on(
 	options?: boolean | AddEventListenerOptions
 ): void {
 	const node = el.value as FileBodyPaneApi;
-	node.addEventListener(type, listener, options);
-	switch (type) {
-		case 'open':
-			openEventEnabled = true;
-			break;
-		case 'select':
-			selectEventEnabled = true;
-			break;
-		case 'unselect':
-			unselectEventEnabled = true;
-			break;
-		case 'popup':
-			popupEventEnabled = true;
-			break;
-	}
+	addElementListener(node, type, listener, options);
 }
 
 /** window 上的 `resize` / `keydown` 处理器。 */
@@ -1722,8 +1724,6 @@ onMounted(() => {
 		end: -1,
 		cpl: -1
 	});
-
-	attachDoubleclick(node, doubleclick);
 
 	if (typeof ResizeObserver !== 'undefined') {
 		resizeObserver = new ResizeObserver(() => {

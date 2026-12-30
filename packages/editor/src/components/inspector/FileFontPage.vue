@@ -86,7 +86,6 @@ import DetailBox from '@app/components/common/DetailBox.vue';
 import DetailSummary from '@app/components/common/DetailSummary.vue';
 import TextBox from '@app/components/common/TextBox.vue';
 
-import { on } from '@app/utils/element-utils';
 const { t } = useI18n();
 
 const { form, sync } = useFileFontPage();
@@ -124,14 +123,22 @@ const bridgeApi: FileFontPageBridge = {
 	}
 };
 
+let pageResizeObserver: ResizeObserver | null = null;
+
 onMounted(() => {
 	const fileFont = Inspector.fileFont;
 	if (!fileFont) return;
 	fileFont.previews = previewIds
 		.map((id) => previews.get(id))
 		.filter((el): el is HTMLElement => el != null) as NonNullable<typeof fileFont.previews>;
-	const el = inspectorPageRoots.pickHandle('fileFont');
-	if (el) on(el, 'resize', fileFont.windowResize);
+	const el = inspectorPageRoots.pickHandle('fileFont')?.element();
+	if (el && typeof ResizeObserver !== 'undefined') {
+		pageResizeObserver = new ResizeObserver(() => {
+			Inspector.fileFont?.windowResize?.();
+		});
+		pageResizeObserver.observe(el);
+		onUnmounted(() => pageResizeObserver?.disconnect());
+	}
 	provideFileFontPageBridge(bridgeApi);
 	onUnmounted(() => resetFileFontPageBridge(bridgeApi));
 	sync();

@@ -1,5 +1,5 @@
 <template>
-	<WindowFrame id="if" :ref="controlRef('if')" @confirm="onConfirm">
+	<WindowFrame id="if" :ref="controlRef('if')" @confirm="onConfirm" @closed="onWindowClosed">
 		<template #title
 			><TitleBar
 				>{{ t('components.if.title') }}
@@ -31,7 +31,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { on } from '@app/utils/element-utils.ts';
 import { useIfBranchSchema } from '@app/composables/useIfBranchSchema';
 
 const IfBranch = useIfBranchSchema();
@@ -55,9 +54,12 @@ const onConfirm = () => {
 	save();
 };
 
+const onWindowClosed = () => {
+	windowClosed(new Event('closed'));
+};
+
 onMounted(() => {
 	controls['if-branches']?.bind?.(IfBranch);
-	on(controls['if'], 'closed', () => windowClosed(new Event('closed')));
 });
 </script>
 

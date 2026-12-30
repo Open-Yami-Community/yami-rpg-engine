@@ -5,7 +5,7 @@
 			id="fileActor-sprites"
 			v-tip="t('components.fileActor-sprites.tip')"
 			ref="elSprites"
-			@change="onListChange"
+			@change="onSpritesChange"
 			class="inspector-list"
 			flexible
 		/>
@@ -91,6 +91,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Inspector } from '@app/inspector/inspector.ts';
+import { Scene } from '@app/scene/scene-window.ts';
 import {
 	provideFileActorMeta,
 	resetFileActorMeta,
@@ -109,6 +110,21 @@ const { t } = useI18n();
 
 const onListChange = () => {
 	Inspector?.fileActor?.listChange?.();
+};
+
+const onSpritesChange = () => {
+	onListChange();
+	const fileActor = Inspector.fileActor as { meta?: { guid?: string } } | null;
+	const guid = fileActor?.meta?.guid;
+	if (!guid) return;
+	if (Scene.actors instanceof Array) {
+		for (const actor of Scene.actors) {
+			if (actor.actorId === guid) {
+				Scene.destroyObjectContext!(actor);
+				Scene.loadActorContext!(actor);
+			}
+		}
+	}
 };
 
 const elSprites = ref<InstanceType<typeof ParamList> | null>(null);

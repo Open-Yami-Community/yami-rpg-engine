@@ -1,10 +1,9 @@
 import { defineStore } from 'pinia';
-import { selectorNodes } from '@app/composables/page-shell-nodes';
 import { GlobalClipboard } from '@app/utils/clipboard';
 import type { MenuItem } from '@open-yami/ui-kit';
 import { getWindowStore } from '@app/stores/window';
 import { shallowRef } from 'vue';
-import { clear, hasClass, on as onElement } from '@app/utils/element-utils';
+import { clear, hasClass } from '@app/utils/element-utils';
 import { getDataStore } from '@app/stores/data';
 import { AudioManager } from '@app/audio/audio-manager.ts';
 import { Menu } from '@app/components/menu-list.ts';
@@ -22,7 +21,6 @@ import { pinia } from './pinia';
 import { fileItemElementOf } from '@app/utils/dom';
 import { applyLocalizedTip } from '@app/utils/localized-items';
 import type { YamiElement } from '@app/types/element-api';
-import type { ControlApi } from '@app/composables/control-refs';
 
 import type {
 	FileBrowserBodyHandle,
@@ -98,16 +96,6 @@ export const useSelectorStore = defineStore('selector', () => {
 		// oxlint-disable-next-line unbound-method
 		const bodySelect = Selector.body?.select;
 		Selector.body?.setActivateFile?.(bodySelect ?? null);
-		Selector.body?.on?.('keydown', bodyKeydown);
-		Selector.body?.on?.('open', bodyOpen);
-		Selector.body?.on?.('popup', bodyPopup);
-		const searcher = Selector.head?.searcher;
-		searcher?.on?.('keydown', (event) => searcherKeydown(event as KeyboardEvent));
-		const panel =
-			(selectorNodes.getTarget('panel') as ControlApi | null) ??
-			selectorNodes.pickHandle('panel')?.element();
-		onElement(panel, 'closed', windowClosed);
-		onElement(panel, 'resize', windowResize);
 		EventBus.once('editor_loaded', () => {
 			applyLocalizedTip(Selector.head?.searcher?.root, 'selector-search');
 		});

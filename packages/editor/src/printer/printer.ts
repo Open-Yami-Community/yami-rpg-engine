@@ -1047,7 +1047,7 @@ export class Printer {
 		};
 
 		// oxlint-disable-next-line unbound-method
-		window.addEventListener('datachange', this.datachange);
+		onCustomEvent('datachange', this.datachange);
 	}
 
 	static loadDefault() {
@@ -1376,6 +1376,7 @@ import { getPrinterStore } from '@app/stores/printer';
 import { clone as deepClone } from '@app/utils/object';
 import { empty as fnEmpty } from '@app/utils/function';
 import { remove } from '@app/utils/array';
+import { onCustomEvent } from '@app/events/custom-events';
 
 for (const key of printerBridgeKeys) {
 	Object.defineProperty(Printer, key, {

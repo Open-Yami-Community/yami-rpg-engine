@@ -8,7 +8,7 @@ import { nextTick } from 'vue';
 import { CommandList } from '@app/components/command-list.ts';
 import {
 	applyCommandListInstanceOverride,
-	ensureUpdateCommandElementOverride,
+	handleCommandListUpdate,
 	updateCommandElement
 } from '@app/module/eslints.ts';
 import { YMCommandList, type CommandListApiOptions } from '@open-yami/ui-kit';
@@ -148,7 +148,7 @@ describe('eslints 折叠线显示（区块竖线收尾）', () => {
 		(items as unknown as { count: number }).count = items.length;
 		el.elements = items;
 		applyCommandListInstanceOverride(el as never);
-		el.dispatchEvent(new Event('update'));
+		handleCommandListUpdate(el as never);
 	};
 
 	it('顶层块 header line-start；顶层普通行（含最后一行）不显示折叠线', () => {
@@ -314,7 +314,6 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 	});
 
 	it('循环块 + 顶层等待 + 最后一行：块 header line-start、块结束行（footer）line-end、顶层普通行隐藏', async () => {
-		ensureUpdateCommandElementOverride();
 		const el = (await mountCommandList(makeOptions())) as unknown as HTMLElement & {
 			write: (data: unknown[]) => void;
 			update: () => void;
@@ -343,7 +342,7 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 			{ id: 'repeat', params: {} }
 		]);
 		api(el).update();
-		el.dispatchEvent(new Event('update'));
+		handleCommandListUpdate(el);
 
 		await nextTick();
 		await nextTick();
@@ -378,7 +377,6 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 	});
 
 	it('write 后立即经 resize 应用折叠线（不依赖额外 update 派发）', async () => {
-		ensureUpdateCommandElementOverride();
 		const el = (await mountCommandList(makeOptions())) as unknown as HTMLElement & {
 			write: (data: unknown[]) => void;
 			elements: {
@@ -401,6 +399,7 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 			},
 			{ id: 'wait', params: {} }
 		]);
+		handleCommandListUpdate(el);
 
 		await nextTick();
 		await nextTick();
@@ -419,7 +418,6 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 	});
 
 	it('同一命令多个 children（if 的多分支）：行 key 全唯一，模型与渲染行数一致', async () => {
-		ensureUpdateCommandElementOverride();
 		const options = makeOptions();
 		options.command!.parse = (item: Record<string, unknown>) =>
 			item.id === 'if'
@@ -452,7 +450,6 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 	});
 
 	it('滚动后行首 mark 与可见窗口对齐（不会再出现整排缺 ">"）', async () => {
-		ensureUpdateCommandElementOverride();
 		const el = (await mountCommandList(makeOptions())) as unknown as HTMLElement & {
 			write: (data: unknown[]) => void;
 			elements: { count: number; start: number } & Array<{ mark?: string }>;
@@ -468,6 +465,7 @@ describe('eslints + CommandList 集成（Block 块最后一行折叠线）', () 
 			{ id: 'w3', params: {} },
 			{ id: 'w4', params: {} }
 		]);
+		handleCommandListUpdate(el);
 		await nextTick();
 		await nextTick();
 

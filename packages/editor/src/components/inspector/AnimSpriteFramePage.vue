@@ -1,5 +1,5 @@
 <template>
-	<DetailBox id="animSpriteFrame-properties-detail" open>
+	<DetailBox id="animSpriteFrame-properties-detail" open @toggle="onDetailToggle">
 		<DetailSummary>{{
 			t('components.animSpriteFrame-properties-grid.label') || 'Frame'
 		}}</DetailSummary>
@@ -269,6 +269,10 @@ import SliderBox from '@app/components/common/SliderBox.vue';
 import AnimSpriteFrameSpriteSection from './anim-sprite-frame/AnimSpriteFrameSpriteSection.vue';
 
 const { t } = useI18n();
+
+const onDetailToggle = () => {
+	Sprite?.windowResize?.(new Event('toggle') as never);
+};
 
 const { form, sync, onParamInput: onParamInputEvent } = useAnimSpriteFramePage();
 

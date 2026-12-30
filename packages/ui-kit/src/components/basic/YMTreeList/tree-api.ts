@@ -15,8 +15,7 @@ import {
 	hasScrollBar,
 	debounce,
 	dispatchChangeEvent,
-	dispatchUpdateEvent,
-	attachDoubleclick
+	dispatchUpdateEvent
 } from '@ui-kit/utils/dom';
 import { Timer } from '@ui-kit/utils/timer';
 import { type CommonListLike, commonListUpdateHeadAndFoot } from '@ui-kit/utils/common-list';
@@ -484,12 +483,6 @@ export interface TreeListHost {
 	dragover(event: DragEvent): void;
 	drop(event: DragEvent): void;
 	dataChange(event: Event): void;
-	dragListeners: {
-		dragenter: (event: DragEvent) => void;
-		dragleave: (event: DragEvent) => void;
-		dragover: (event: DragEvent) => void;
-		drop: (event: DragEvent) => void;
-	};
 
 	renderNodeExtras?: (item: TreeItem, container: HTMLElement) => void;
 	renderNodeIcon?: (item: TreeItem, container: HTMLElement) => void;
@@ -1491,11 +1484,6 @@ export const treeListPrototype: Record<string, (this: TreeListHost, ...args: nev
 				addClass(event.hint.root, 'for-list');
 				this.element.parentNode!.insertBefore(hide(event.hint.root), this.element);
 				addClass(this.element, 'dragging');
-				const listeners = this.dragListeners;
-				this.addEventListener('dragenter', listeners.dragenter);
-				this.addEventListener('dragleave', listeners.dragleave);
-				this.addEventListener('dragover', listeners.dragover);
-				this.addEventListener('drop', listeners.drop);
 			}
 		},
 
@@ -1506,11 +1494,6 @@ export const treeListPrototype: Record<string, (this: TreeListHost, ...args: nev
 				this.element.parentNode!.removeChild(data.dragging.hint!.root);
 				data.dragging = null;
 				this.syncRenderRows();
-				const listeners = this.dragListeners;
-				this.removeEventListener('dragenter', listeners.dragenter);
-				this.removeEventListener('dragleave', listeners.dragleave);
-				this.removeEventListener('dragover', listeners.dragover);
-				this.removeEventListener('drop', listeners.drop);
 			}
 		},
 
@@ -1937,22 +1920,6 @@ export function createTreeListHandle(
 	handle.openEventEnabled = false;
 	handle.updateEventEnabled = false;
 	element.tabIndex = 0;
-
-	handle.dragListeners = {
-		dragenter: (event) => handle.dragenter(event),
-		dragleave: (event) => handle.dragleave(event),
-		dragover: (event) => handle.dragover(event),
-		drop: (event) => handle.drop(event)
-	};
-
-	element.addEventListener('scroll', () => handle.resize());
-	element.addEventListener('keydown', (event) => handle.keydown(event));
-	element.addEventListener('pointerdown', (event) => handle.pointerdown(event));
-	element.addEventListener('pointerup', (event) => handle.pointerup(event));
-	attachDoubleclick(element, (event) => handle.doubleclick(event));
-	element.addEventListener('dragstart', (event) => handle.dragstart(event as TreeListDragEvent));
-	element.addEventListener('dragend', (event) => handle.dragend(event));
-	element.addEventListener('change', (event) => handle.dataChange(event));
 
 	treeListHandles.set(element, handle);
 	return handle;

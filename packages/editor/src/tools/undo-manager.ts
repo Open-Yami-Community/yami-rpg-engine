@@ -5,33 +5,35 @@ type ActiveEditorShape = {
 	history?: { canUndo(): boolean; canRedo(): boolean } | null;
 };
 
-export const UndoManager = {
-	active: null as ActiveEditorShape | null,
+export class UndoManagerService {
+	active: ActiveEditorShape | null = null;
 
-	onActiveChange: null as (() => void) | null,
+	onActiveChange: (() => void) | null = null;
 
-	setActive(editor: ActiveEditorShape | null) {
+	setActive(editor: ActiveEditorShape | null): void {
 		this.active = editor;
 		this.onActiveChange?.();
-	},
+	}
 
-	getActive() {
+	getActive(): ActiveEditorShape | null {
 		return this.active;
-	},
+	}
 
-	undo() {
+	undo(): void {
 		this.active?.undo?.();
-	},
+	}
 
-	redo() {
+	redo(): void {
 		this.active?.redo?.();
-	},
+	}
 
-	canUndo() {
+	canUndo(): boolean {
 		return this.active?.history?.canUndo() ?? false;
-	},
+	}
 
-	canRedo() {
+	canRedo(): boolean {
 		return this.active?.history?.canRedo() ?? false;
 	}
-};
+}
+
+export const UndoManager = new UndoManagerService();

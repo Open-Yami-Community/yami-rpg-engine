@@ -1,5 +1,5 @@
 <template>
-	<WindowFrame id="autoTile-frameIndex" ref="frame" no-buttons>
+	<WindowFrame id="autoTile-frameIndex" ref="frame" no-buttons @closed="onWindowClosed">
 		<template #title
 			><TitleBar
 				>{{ t('components.autoTile-frameIndex.title') }}
@@ -11,7 +11,13 @@
 				<img id="autoTile-frameIndex-image" alt="" ref="imageRef" />
 				<div class="box" id="autoTile-frameIndex-mask" ref="maskRef" />
 			</div>
-			<MarqueeArea id="autoTile-frameIndex-marquee" ref="marqueeRef" />
+			<MarqueeArea
+				id="autoTile-frameIndex-marquee"
+				ref="marqueeRef"
+				@pointerdown="onMarqueePointerdown"
+				@pointermove="onMarqueePointermove"
+				@pointerleave="onMarqueePointerleave"
+			/>
 			<div class="text" id="autoTile-frameIndex-info" ref="infoRef" />
 		</div>
 	</WindowFrame>
@@ -29,6 +35,7 @@ import { useI18n } from 'vue-i18n';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
 import MarqueeArea from '@app/components/common/MarqueeArea.vue';
+import { TileFrame } from '@app/palette/tile-frame-index.ts';
 
 const { t } = useI18n();
 
@@ -48,6 +55,19 @@ const rootOf = (target: unknown): YamiElement | null => {
 };
 
 let handles: FrameIndexHandles | null = null;
+
+const onWindowClosed = () => {
+	TileFrame?.windowClosed?.(new Event('closed'));
+};
+const onMarqueePointerdown = (event: PointerEvent) => {
+	TileFrame?.marqueePointerdown?.(event as never);
+};
+const onMarqueePointermove = (event: PointerEvent) => {
+	TileFrame?.marqueePointermove?.(event as never);
+};
+const onMarqueePointerleave = (event: PointerEvent) => {
+	TileFrame?.marqueePointerleave?.(event as never);
+};
 
 onMounted(() => {
 	const win = rootOf(frame.value);

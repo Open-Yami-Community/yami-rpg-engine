@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { isInitialized, markInitialized } from '@ui-kit/utils/init-flag';
 import { createTextBoxCore } from './text-box-core';
+import { addElementListener, dispatchTextInputEvent } from '@ui-kit/utils/dom';
 
 interface Props {
 	id?: string;
@@ -97,7 +98,12 @@ const updateCloseButton = (): void => {
  * 实测唯一同时启用两者的是 `editor/src/scene/scene-window.ts`，
  * 顺序固定为「先 `addCloseButton`、后 `addKeydownFilter`」—— 这里按同一顺序合并。
  */
+function dispatchTextEvent(event: Event): void {
+	dispatchTextInputEvent(event.target, event.type as never, event);
+}
+
 function onRootKeydown(event: KeyboardEvent): void {
+	dispatchTextEvent(event);
 	if (closeButtonActive.value) {
 		switch (event.code) {
 			case 'Escape':
@@ -154,23 +160,13 @@ const on = (
 ): void => {
 	const el = root.value;
 	if (!el) return;
-	el.addEventListener(type, listener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'focus':
-			if (!state.focusEventEnabled) {
-				state.focusEventEnabled = true;
-				inputEl.value?.addEventListener('focus', () => {
-					el.dispatchEvent(new FocusEvent('focus'));
-				});
-			}
+			state.focusEventEnabled = true;
 			break;
 		case 'blur':
-			if (!state.blurEventEnabled) {
-				state.blurEventEnabled = true;
-				inputEl.value?.addEventListener('blur', () => {
-					el.dispatchEvent(new FocusEvent('blur'));
-				});
-			}
+			state.blurEventEnabled = true;
 			break;
 	}
 };
@@ -201,9 +197,15 @@ const onInput = (): void => {
 
 const onChange = (): void => emit('change', read());
 
-const onFocus = (event: FocusEvent): void => emit('focus', event);
+const onFocus = (event: FocusEvent): void => {
+	if (state.focusEventEnabled) root.value?.dispatchEvent(new FocusEvent('focus'));
+	emit('focus', event);
+};
 
-const onBlur = (event: FocusEvent): void => emit('blur', event);
+const onBlur = (event: FocusEvent): void => {
+	if (state.blurEventEnabled) root.value?.dispatchEvent(new FocusEvent('blur'));
+	emit('blur', event);
+};
 
 defineExpose({
 	read,
@@ -253,6 +255,9 @@ onMounted(initializeApi);
 		:class="$style.box"
 		:id="props.id"
 		@keydown="onRootKeydown"
+		@keyup="dispatchTextEvent"
+		@pointerdown="dispatchTextEvent"
+		@pointerup="dispatchTextEvent"
 		@input="onRootInput"
 	>
 		<input

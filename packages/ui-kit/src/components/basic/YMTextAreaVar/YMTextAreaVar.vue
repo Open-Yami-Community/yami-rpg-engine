@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { addElementListener } from '@ui-kit/utils/dom';
 import YMTextArea from '@ui-kit/components/basic/YMTextArea/YMTextArea.vue';
 
 interface Props {
@@ -134,7 +135,7 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	root.value?.addEventListener(type, listener, options);
+	addElementListener(root.value, type, listener, options);
 };
 
 const keydown = (event: KeyboardEvent): void => {

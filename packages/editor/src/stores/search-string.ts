@@ -3,7 +3,7 @@ import { searchStringNodes } from '@app/composables/search-string-nodes';
 import { shallowRef } from 'vue';
 import { pinia } from './pinia';
 import { Window } from '@app/tools/window-object.ts';
-import { disable, enable, on, read, write } from '@app/utils/element-utils.ts';
+import { disable, enable, read, write } from '@app/utils/element-utils.ts';
 import type { YamiElement } from '@app/types/element-api';
 
 interface SearchMode {
@@ -48,15 +48,6 @@ export const SearchString = new (class {
 		this.search = searchStringNodes.pickHandle('search')?.element() as YamiElement;
 		this.previousButton = searchStringNodes.pickHandle('previous')?.element() as YamiElement;
 		this.nextButton = searchStringNodes.pickHandle('next')?.element() as YamiElement;
-		on(win, 'keydown', (e: KeyboardEvent) => {
-			if (e.key == 'Enter' && this.lastArr.length > 0) {
-				this.next();
-			}
-		});
-		on(win, 'closed', () => this.close());
-		if (this.previousButton) on(this.previousButton, 'click', () => this.previous());
-		if (this.nextButton) on(this.nextButton, 'click', () => this.next());
-		if (this.search) on(this.search, 'input', (e: Event) => this.input(e));
 	}
 	refresh() {
 		if (!this.search) return;

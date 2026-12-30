@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame id="transition" :ref="controlRef('transition')" @confirm="onConfirm">
+	<WindowFrame
+		id="transition"
+		:ref="controlRef('transition')"
+		@confirm="onConfirm"
+		@open="onOpen"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.transition.title') }}
@@ -63,7 +69,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { on } from '@app/utils/element-utils';
 import { useTransitionCommandSchema } from '@app/composables/commands/useTransitionCommandSchema';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
@@ -106,11 +111,17 @@ const bridgeApi: TransitionBridge = {
 	}
 };
 
+const onOpen = () => {
+	open();
+};
+
+const onWindowClosed = () => {
+	windowClosed(new Event('closed'));
+};
+
 onMounted(() => {
 	provideTransitionBridge(bridgeApi);
 	onUnmounted(() => resetTransitionBridge(bridgeApi));
-	on(controls['transition'], 'open', () => open());
-	on(controls['transition'], 'closed', () => windowClosed(new Event('closed')));
 });
 </script>
 

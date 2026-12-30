@@ -2,7 +2,7 @@ import { Data } from '@app/data/data-object.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { Log } from '@app/log/log-window.ts';
 import { Printer } from '@app/printer/printer.ts';
-import { emitCustom } from '@app/events/custom-events';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 
 export const GameLocal: {
 	active: string;
@@ -47,7 +47,7 @@ interface LanguageSettings {
 GameLocal.initialize = function () {
 	void this.setLanguage(Data.config.localization.default);
 
-	window.addEventListener('datachange', this.datachange as EventListener);
+	onCustomEvent('datachange', this.datachange as EventListener);
 };
 
 GameLocal.setLanguage = async function (language: string) {

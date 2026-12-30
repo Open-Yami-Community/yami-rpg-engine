@@ -2,7 +2,7 @@ import { treeListHandleOf, getListConfig } from '@open-yami/ui-kit';
 import { textBoxApiOf } from '@app/utils/text-box-api';
 
 import { Window } from '@app/tools/window-object.ts';
-import { clear, getFocus, hide, on, read, show, write } from '@app/utils/element-utils.ts';
+import { clear, getFocus, hide, read, show, write } from '@app/utils/element-utils.ts';
 import { getAttributeHandles } from '@app/composables/attribute-handles';
 import { ctrl } from '@app/utils/event-accessors';
 import { folderGroupOf } from '@app/utils/folder-group';
@@ -112,10 +112,10 @@ interface AttributeWindowShape {
 	keyInput: (event: InputEvent & { target: HTMLInputElement }) => void;
 	typeWrite: (event: YamiEvent) => void;
 	typeInput: (event: YamiEvent) => void;
-	enumInput: (event: YamiEvent) => void;
-	noteInput: (this: HTMLElement, event: InputEvent) => void;
+	enumInput: (event: YamiEvent & { value?: unknown }) => void;
+	noteInput: (event: InputEvent & { value?: string }) => void;
 	panelKeydown: (event: KeyboardEvent) => void;
-	searcherInput: (this: YamiElement, event: InputEvent) => void;
+	searcherInput: (event: InputEvent & { value?: string }) => void;
 	confirm: (this: typeof Attribute, event?: Event) => void;
 	apply: (this: typeof Attribute, event?: Event) => void;
 	list_saveScroll: (this: TreeListElement) => void;
@@ -302,24 +302,6 @@ Attribute.initialize = function (this: typeof Attribute) {
 		}
 		getAttributeStore().state.changed = true;
 	};
-
-	const handles = getAttributeHandles();
-	if (handles) {
-		on(handles.root, 'close', this.windowClose);
-		on(handles.root, 'closed', this.windowClosed);
-	}
-	on(list, 'keydown', this.listKeydown);
-	on(list, 'pointerdown', this.listPointerdown);
-	on(list, 'pointerdown', Reference.getPointerdownListener!(list), {
-		capture: true
-	});
-	on(list, 'doubleclick', this.listDoubleclick, { capture: true });
-	on(this.inputs.enum, 'input', this.enumInput);
-	on(this.inputs.note, 'input', this.noteInput);
-	on(this.inputs.note, 'compositionend', this.noteInput);
-	on(this.panel, 'keydown', this.panelKeydown);
-	on(this.searcher, 'input', this.searcherInput);
-	on(this.searcher, 'compositionend', this.searcherInput);
 };
 
 Attribute.open = function (
@@ -842,18 +824,18 @@ Attribute.typeInput = function (event: YamiEvent) {
 	getAttributeStore().state.changed = true;
 };
 
-Attribute.enumInput = function (event: YamiEvent) {
+Attribute.enumInput = function (event: YamiEvent & { value?: unknown }) {
 	const item = getAttributeStore().state.selected as AttributeItem;
 	Attribute.saveHistory(item, 'enum', item.enum);
-	item.enum = event.value;
+	item.enum = event.value as string;
 	getAttributeStore().state.changed = true;
 };
 
-Attribute.noteInput = function (this: HTMLElement, event: InputEvent) {
+Attribute.noteInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType !== 'insertCompositionText') {
 		const item = getAttributeStore().state.selected as AttributeItem;
 		Attribute.saveHistory(item, 'note', item.note);
-		item.note = read(this);
+		item.note = typeof event.value === 'string' ? event.value : read(Attribute.inputs.note);
 		Attribute.list!.update();
 		getAttributeStore().state.changed = true;
 	}
@@ -877,11 +859,14 @@ Attribute.panelKeydown = function (event: KeyboardEvent) {
 	}
 };
 
-Attribute.searcherInput = function (this: YamiElement, event: InputEvent) {
+Attribute.searcherInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType === 'insertCompositionText') {
 		return;
 	}
-	const text = (this.input as { value: string }).value;
+	const text =
+		typeof event.value === 'string'
+			? event.value
+			: ((Attribute.searcher as YamiElement).input as { value: string }).value;
 	Attribute.list!.searchNodesDebounced(text);
 };
 

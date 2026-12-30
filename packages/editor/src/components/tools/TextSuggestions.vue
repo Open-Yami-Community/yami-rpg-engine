@@ -4,6 +4,9 @@
 		:ref="bind('suggestions')"
 		class="hidden"
 		:node-icon-renderer="nodeIconRenderer"
+		@pointerdown="onListPointerdown"
+		@update="onListUpdate"
+		@open="onListOpen"
 	/>
 </template>
 
@@ -11,6 +14,7 @@
 import { h, onMounted, onUnmounted, type VNode } from 'vue';
 import TreeList from '@app/components/common/TreeList.vue';
 import { textSuggestionNodes } from '@app/composables/suggestion-nodes';
+import { TextSuggestion } from '@app/commands/text-tip.ts';
 
 const nodeIconRenderer = (item: unknown): VNode[] => {
 	const node = item as { icon?: string };
@@ -20,6 +24,22 @@ const nodeIconRenderer = (item: unknown): VNode[] => {
 
 const { bind, dispose } = textSuggestionNodes.scoped();
 onUnmounted(dispose);
+
+const onListPointerdown = (event: Event) => {
+	if (TextSuggestion.list) {
+		TextSuggestion.listPointerdown?.call(TextSuggestion.list as never, event);
+	}
+};
+const onListUpdate = (event: Event) => {
+	if (TextSuggestion.list) {
+		TextSuggestion.listUpdate?.call(TextSuggestion.list as never, event);
+	}
+};
+const onListOpen = (event: Event) => {
+	if (TextSuggestion.list) {
+		TextSuggestion.listOpen?.call(TextSuggestion.list as never, event as never);
+	}
+};
 
 onMounted(() => {});
 </script>

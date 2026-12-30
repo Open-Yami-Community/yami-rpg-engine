@@ -62,7 +62,10 @@ vi.mock('@app/stores/inspector.ts', () => ({
 		getEditor: inspectorMock.getEditor
 	})
 }));
-vi.mock('@app/events/custom-events.ts', () => ({ emitCustom: emitMock }));
+vi.mock('@app/events/custom-events.ts', () => ({
+	emitCustom: emitMock,
+	onCustomEvent: () => () => {}
+}));
 
 const dataTarget = Data as unknown as Record<string, unknown>;
 const original = {

@@ -5,8 +5,7 @@ import { textBoxApiOf } from '@app/utils/text-box-api';
 import { useColorWindow, type ColorForm } from '@app/composables/useColorWindow';
 import { radioProxyMap, type RadioProxyElement } from '@open-yami/ui-kit';
 import { elementDataOf } from '@open-yami/ui-kit';
-import { $ } from '@app/utils/dom';
-import { relate, getRelativeCoords, on, read, setTooltip } from '@app/utils/element-utils';
+import { relate, getRelativeCoords, read, setTooltip } from '@app/utils/element-utils';
 import { File } from '@app/file/file-system-core.ts';
 import { getUIStore } from '@app/stores/ui';
 import { Menu } from '@app/components/menu-list.ts';
@@ -88,14 +87,6 @@ Color.initialize = function (this: typeof Color) {
 
 	const colorIndex = radioProxyMap['color-index'] as RadioProxyElement | undefined;
 	if (colorIndex) colorIndex.cancelable = true;
-
-	const root = colorNodes.getTarget('root') ?? colorNodes.pickHandle('root');
-	on(root, 'closed', this.windowClosed);
-	on(colorNodes.pickHandle('paletteFrame'), 'pointerdown', this.palettePointerdown);
-	on(colorNodes.pickHandle('pillarFrame'), 'pointerdown', this.pillarPointerdown);
-	$('[name="color-index"]').forEach((el) =>
-		el.addEventListener('pointerdown', this.indexedColorPointerdown!)
-	);
 };
 
 Color.open = function (this: typeof Color, ...args: unknown[]) {

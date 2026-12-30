@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { addElementListener } from '@ui-kit/utils/dom';
 import { createPayloadEvent } from '@ui-kit/utils/payload-event';
 import { useEventListener } from '@ui-kit/composables/useEventListener';
 
@@ -109,7 +110,7 @@ const on = (
 ): void => {
 	const el = root.value;
 	if (!el) return;
-	el.addEventListener(type, listener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'input':
 			inputEventEnabled = true;

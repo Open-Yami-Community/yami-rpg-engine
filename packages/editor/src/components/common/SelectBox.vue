@@ -11,13 +11,15 @@
 		@input="onInput"
 		@write="onWrite"
 		@change="onChange"
+		@focus="onFocus"
+		@blur="onBlur"
 	/>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { YMSelectBox, elementDataOf, setElementCapabilities } from '@open-yami/ui-kit';
+import { YMSelectBox, setElementCapabilities } from '@open-yami/ui-kit';
 import { setTooltip as setTooltipElement } from '@app/utils/element-utils';
 import { Select } from '@app/components/select-list.ts';
 import { parseLocalTip } from '@app/localize/dom-localizer';
@@ -41,6 +43,7 @@ interface SelectBoxElement extends HTMLElement {
 	setItemNames(options: Record<string, string | { name?: string; tip?: string }>): void;
 	setTooltip(tip: string | (() => string)): void;
 	createTooltip(): void;
+	getDataItems(): Array<{ tip?: string }>;
 	clear(): HTMLElement;
 	enableHiddenMode(): { relate(entries: unknown): void };
 	relate(entries: unknown): void;
@@ -69,6 +72,8 @@ const emit = defineEmits<{
 	write: [value: unknown];
 	input: [value: unknown];
 	change: [value: unknown];
+	focus: [event: FocusEvent];
+	blur: [event: FocusEvent];
 }>();
 
 let originalTip = '';
@@ -89,16 +94,12 @@ const ym = ref<{
 	loadItems(items: unknown[]): HTMLElement;
 	setItemNames(options: Record<string, string | { name?: string; tip?: string }>): void;
 	clear(): HTMLElement;
+	getDataItems(): Array<{ tip?: string }>;
 	enableHiddenMode(): { relate(entries: unknown): void };
 	relate(entries: unknown): void;
 	toggleRelatedElements(): void;
 	enableElement(element: unknown): void;
 	disableElement(element: unknown): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const focus = (): void => root.value?.focus();
@@ -179,7 +180,7 @@ const createTooltip = (): void => {
 	if (!el) return;
 	let tip = originalTip ?? '';
 	let options = '';
-	const items = elementDataOf<{ dataItems?: Array<{ tip?: string }> | null }>(el).dataItems ?? [];
+	const items = ym.value?.getDataItems() ?? [];
 	for (const item of items) {
 		if (item.tip) {
 			options += item.tip + '\n';
@@ -215,15 +216,15 @@ const onInput = (value: unknown): void => {
 	emit('input', value);
 };
 
+const onFocus = (event: FocusEvent) => {
+	emit('focus', event);
+};
+const onBlur = (event: FocusEvent) => {
+	emit('blur', event);
+};
 const onWrite = (value: unknown): void => emit('write', value);
 
 const onChange = (value: unknown): void => emit('change', value);
-
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 defineExpose({
 	read,
@@ -249,7 +250,6 @@ defineExpose({
 	disableElement,
 	focus,
 	setRelatedVisible,
-	on,
 	root
 });
 

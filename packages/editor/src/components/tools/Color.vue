@@ -7,29 +7,119 @@
 		></template>
 
 		<canvas id="color-palette-canvas" :ref="bind('paletteCanvas')" width="256" height="194" />
-		<div class="box" id="color-palette-frame" :ref="bind('paletteFrame')">
+		<div
+			class="box"
+			id="color-palette-frame"
+			:ref="bind('paletteFrame')"
+			@pointerdown="onPalettePointerdown"
+		>
 			<div class="box" id="color-palette-cursor" :ref="bind('paletteCursor')" />
 		</div>
 		<div class="grid-box" id="color-index-grid">
-			<RadioBox name="color-index" value="0" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="1" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="2" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="3" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="4" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="5" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="6" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="7" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="8" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="9" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="10" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="11" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="12" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="13" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="14" @input="onIndexedInput" />
-			<RadioBox name="color-index" value="15" @input="onIndexedInput" />
+			<RadioBox
+				name="color-index"
+				value="0"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="1"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="2"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="3"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="4"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="5"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="6"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="7"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="8"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="9"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="10"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="11"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="12"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="13"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="14"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
+			<RadioBox
+				name="color-index"
+				value="15"
+				@input="onIndexedInput"
+				@pointerdown="onIndexedPointerdown"
+			/>
 		</div>
 		<canvas id="color-pillar-canvas" :ref="bind('pillarCanvas')" width="20" height="256" />
-		<div class="box" id="color-pillar-frame" :ref="bind('pillarFrame')">
+		<div
+			class="box"
+			id="color-pillar-frame"
+			:ref="bind('pillarFrame')"
+			@pointerdown="onPillarPointerdown"
+		>
 			<div class="box" id="color-pillar-cursor" :ref="bind('pillarCursor')" />
 		</div>
 		<div class="box" id="color-viewer-frame">
@@ -126,6 +216,15 @@ const onHexInput = () => {
 };
 const onConfirm = () => {
 	color.confirm();
+};
+const onPalettePointerdown = (event: PointerEvent) => {
+	Color?.palettePointerdown?.(event as never);
+};
+const onPillarPointerdown = (event: PointerEvent) => {
+	Color?.pillarPointerdown?.(event as never);
+};
+const onIndexedPointerdown = (event: PointerEvent) => {
+	Color?.indexedColorPointerdown?.(event);
 };
 
 const { bind, dispose } = colorNodes.scoped();

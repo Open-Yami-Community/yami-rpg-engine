@@ -1,5 +1,10 @@
 <template>
-	<WindowFrame id="showChoices" :ref="controlRef('showChoices')" @confirm="onConfirm">
+	<WindowFrame
+		id="showChoices"
+		:ref="controlRef('showChoices')"
+		@confirm="onConfirm"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.showChoices.title') }}
@@ -30,7 +35,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { on } from '@app/utils/element-utils.ts';
 import { useChoicesSchema } from '@app/composables/useChoicesSchema';
 
 const Choices = useChoicesSchema();
@@ -54,9 +58,12 @@ const onConfirm = () => {
 	save();
 };
 
+const onWindowClosed = () => {
+	windowClosed(new Event('closed'));
+};
+
 onMounted(() => {
 	controls['showChoices-choices']?.bind?.(Choices);
-	on(controls['showChoices'], 'closed', () => windowClosed(new Event('closed')));
 });
 </script>
 

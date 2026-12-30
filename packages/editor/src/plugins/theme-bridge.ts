@@ -1,6 +1,7 @@
 import type { Disposable, ThemeContribution } from '@open-yami/plugin-sdk';
 import type { PluginHost } from '@open-yami/plugin-host';
 import { getTitleStore } from '@app/stores/title';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 
 export interface PluginThemeEntry {
 	readonly id: string;
@@ -75,7 +76,7 @@ function setBaseKind(kind: 'light' | 'dark'): void {
 	if (kind === 'dark') root.classList.add('dark');
 	else root.classList.remove('dark');
 	getTitleStore().theme = kind;
-	window.dispatchEvent(new Event('themechange'));
+	emitCustom('themechange', {});
 }
 
 function applyEntry(entry: PluginThemeEntry): void {
@@ -133,7 +134,7 @@ export function attachThemeBridge(host: PluginHost): void {
 	if (!bound) {
 		bound = true;
 		activeId = storageGet();
-		window.addEventListener('themechange', () => {
+		onCustomEvent('themechange', () => {
 			if (applying) return;
 			if (activeId === null && overrideNames.length === 0) return;
 			activeId = null;

@@ -1,13 +1,14 @@
 import { relate, getRelativeCoords } from '@app/utils/element-utils';
 import { getFrameIndexHandles } from '@app/composables/frame-index-handles';
 import { Window } from '@app/tools/window-object.ts';
-import { on, rect, css } from '@app/utils/element-utils.ts';
+import { rect, css } from '@app/utils/element-utils.ts';
 
 import { AutoTile } from './auto-tile.ts';
 import { Palette } from './palette.ts';
 import { Cursor } from '@app/composables/usePointerObjectWindow';
 import type { YamiElement } from '@app/types/element-api';
 import { clamp } from '@app/utils/math';
+import { onCustomEvent } from '@app/events/custom-events';
 
 interface TileFrameMarquee extends YamiElement {
 	visible: boolean;
@@ -84,11 +85,7 @@ export const TileFrame = {
 
 TileFrame.initialize = function (this: typeof TileFrame) {
 	if (!this.window) return;
-	window.addEventListener('dprchange', this.dprchange);
-	on(this.window, 'closed', this.windowClosed);
-	on(this.marquee, 'pointerdown', this.marqueePointerdown);
-	on(this.marquee, 'pointermove', this.marqueePointermove);
-	on(this.marquee, 'pointerleave', this.marqueePointerleave);
+	onCustomEvent('dprchange', this.dprchange);
 };
 
 TileFrame.open = function (this: typeof TileFrame) {

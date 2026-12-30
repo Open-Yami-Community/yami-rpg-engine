@@ -10,7 +10,7 @@ import type {
 } from './event-editor.ts';
 import { getListConfig, treeRowCount, treeRowItemAt, type TreeListHost } from '@open-yami/ui-kit';
 import { Window } from '@app/tools/window-object.ts';
-import { on, read } from '@app/utils/element-utils.ts';
+import { read } from '@app/utils/element-utils.ts';
 import { getElementData } from '@app/utils/element-data';
 import { getYamiI18n } from '@app/i18n';
 
@@ -21,6 +21,7 @@ import { Data } from '@app/data/data-object.ts';
 import { getEventEditorStore } from '@app/stores/event-editor';
 import type { YamiElement } from '@app/types/element-api';
 import { ROW_HEIGHT } from '@app/constants/editor.ts';
+import { onCustomEvent } from '@app/events/custom-events';
 
 function ensureDomBound() {
 	if (EventEditor.list) return;
@@ -211,25 +212,10 @@ function bindListMethods() {
 	} as ((item: unknown) => unknown) & ((item: EventListItem) => void);
 }
 
-const boundCommandLists = new WeakSet<HTMLElement>();
-
-/**
- * 命令列表的事件监听（change / update / scroll）。
- *
- * 窗口是懒挂载的：initialize 可能早于 CommandList 建出，早绑会静默丢监听 →
- * 编辑后 item.changed 一直是 false，点确定等于什么都没保存。
- * 这里做成可重试、幂等（WeakSet 防重复），initialize 与每次 openCommandList 都调一次。
- */
 const bindCommandList = function (this: EventEditorShape): void {
 	const el = eventEditorNodes.pickHandle('commands')?.element();
 	if (!el) return;
 	this.commandList = el as EventEditorShape['commandList'];
-	if (boundCommandLists.has(el)) return;
-	boundCommandLists.add(el);
-	on(el, 'change', this.commandListChange!);
-	on(el, 'input', this.commandListChange!);
-	on(el, 'update', this.commandListUpdate!);
-	on(el, 'scroll', this.commandListScroll!);
 };
 
 EventEditor.bindCommandList = bindCommandList;
@@ -513,17 +499,6 @@ EventEditor.initialize = function (this: EventEditorShape) {
 	this.commandList.style.paddingBottom = `${PADDING_BOTTOM + 10}px`;
 	this.innerGutter.style.paddingBottom = `${PADDING_BOTTOM}px`;
 
-	window.addEventListener('localize', this.windowLocalize!);
-	const frame = eventEditorNodes.pickHandle('root');
-	if (frame) {
-		on(frame, 'close', this.windowClose!);
-		on(frame, 'closed', this.windowClosed!);
-		on(frame, 'resize', this.windowResize!);
-	}
-	on(this.list, 'pointerdown', this.listPointerdown!, { capture: true });
-	on(this.list, 'select', this.listSelect!);
-	on(this.list, 'popup', this.listPopup!);
-	const typeEl = eventEditorNodes.pickHandle('type');
-	if (typeEl) on(typeEl, 'input', this.typeInput!);
+	onCustomEvent('localize', this.windowLocalize!);
 	this.bindCommandList!();
 };

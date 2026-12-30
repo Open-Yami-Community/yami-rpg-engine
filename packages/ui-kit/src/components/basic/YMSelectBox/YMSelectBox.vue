@@ -172,6 +172,16 @@ const onPointerdown = (event: PointerEvent): void => {
 /** 根元素上的 `change` → Vue emit（模板 `@change` 绑定，见下）。 */
 const onChange = (): void => emit('change', read());
 
+const onInput = (event: Event): void => {
+	const value = (event as Event & { value?: unknown }).value;
+	emit('update:modelValue', value);
+	emit('input', value);
+};
+
+const onWrite = (event: Event): void => {
+	emit('write', (event as Event & { value?: unknown }).value);
+};
+
 defineExpose({
 	read,
 	write,
@@ -193,6 +203,8 @@ defineExpose({
 	enableElement,
 	disableElement,
 	on,
+	getDataItems: (): SelectItem[] => state.dataItems ?? [],
+	isInvalid: (): boolean => state.invalid,
 	root,
 	initializeApi
 });
@@ -219,12 +231,9 @@ function initializeApi(): void {
 	elementDataOf<SelectBoxHost>(el).read = read;
 	elementDataOf<{ invalid?: boolean }>(el).invalid = state.invalid;
 	(el as SelectBoxHost).hideUnrelated = state.hideUnrelated;
+	state.inputEventEnabled = true;
+	state.writeEventEnabled = true;
 	loadItems(props.items);
-	on('input', (e: Event & { value?: unknown }) => {
-		emit('update:modelValue', e.value);
-		emit('input', e.value);
-	});
-	on('write', (e: Event & { value?: unknown }) => emit('write', e.value));
 	if (props.modelValue !== null) write(props.modelValue);
 	if (props.disabled) disable();
 	elementDataOf<SelectBoxHost>(el).input = input;
@@ -252,6 +261,8 @@ onBeforeUnmount(() => {
 		:aria-controls="popupId"
 		@keydown="onKeydown"
 		@pointerdown="onPointerdown"
+		@input="onInput"
+		@write="onWrite"
 		@change="onChange"
 	>
 		<div class="select-box-text" ref="info" :data-v-ref="''" />

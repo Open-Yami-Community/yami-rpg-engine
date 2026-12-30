@@ -18,6 +18,14 @@
 		:set-icon-clip="setIconClipAdapter"
 		:on-browser-mount="onBrowserMount"
 		:on-selector-mount="onSelectorMount"
+		@searcher-keydown="onSearcherKeydown"
+		@searcher-focus="onSearcherFocus"
+		@searcher-blur="onSearcherBlur"
+		@body-keydown="onBodyKeydown"
+		@body-open="onBodyOpen"
+		@body-select="onBodySelect"
+		@body-unselect="onBodyUnselect"
+		@body-popup="onBodyPopup"
 	/>
 </template>
 
@@ -59,6 +67,7 @@ import { getBrowserStore, type FileBrowserInstance } from '@app/stores/browser.t
 import { getSelectorStore, type SelectorInstance } from '@app/stores/selector.ts';
 import { GlobalClipboard } from '@app/utils/clipboard';
 import { useToastService } from '@app/composables/useToastService';
+import { BrowserSearchHistory } from '@app/module/browser-search-history.ts';
 
 interface Props {
 	id?: string;
@@ -216,6 +225,43 @@ const setIconClipAdapter: IconClipHost = (
 
 const onBrowserMount = (): void => getBrowserStore().initialize();
 const onSelectorMount = (): void => getSelectorStore().initialize();
+
+const onSearcherKeydown = (event: KeyboardEvent): void => {
+	if (props.bridge === 'selector') getSelectorStore().searcherKeydown(event);
+};
+
+const onSearcherFocus = (event: FocusEvent): void => {
+	if (props.bridge === 'selector') return;
+	BrowserSearchHistory.focus?.call(event.target as HTMLInputElement);
+};
+
+const onSearcherBlur = (event: FocusEvent): void => {
+	if (props.bridge === 'selector') return;
+	BrowserSearchHistory.blur?.call(event.target as HTMLInputElement);
+};
+
+const onBodyKeydown = (event: KeyboardEvent): void => {
+	if (props.bridge === 'selector') getSelectorStore().bodyKeydown(event);
+	else getBrowserStore().bodyKeydown(event);
+};
+
+const onBodyOpen = (event: Event): void => {
+	if (props.bridge === 'selector') getSelectorStore().bodyOpen(event);
+	else getBrowserStore().bodyOpen(event as never);
+};
+
+const onBodySelect = (event: Event): void => {
+	if (props.bridge !== 'selector') getBrowserStore().bodySelect(event as never);
+};
+
+const onBodyUnselect = (event: Event): void => {
+	if (props.bridge !== 'selector') getBrowserStore().bodyUnselect(event as never);
+};
+
+const onBodyPopup = (event: Event): void => {
+	if (props.bridge === 'selector') getSelectorStore().bodyPopup(event as never);
+	else getBrowserStore().bodyPopup(event as never);
+};
 
 /** ui-kit `YMFileBrowser` 的实例类型（`defineExpose` 出来的那套成员） */
 type YmFileBrowserInstance = InstanceType<typeof YMFileBrowser>;

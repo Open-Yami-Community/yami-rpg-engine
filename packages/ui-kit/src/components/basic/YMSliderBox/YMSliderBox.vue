@@ -28,6 +28,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
 	'update:modelValue': [value: number];
 	input: [value: number];
+	focus: [event: FocusEvent];
+	blur: [event: FocusEvent];
 }>();
 
 const root = ref<HTMLElement | null>(null);
@@ -117,7 +119,9 @@ defineExpose({ root, bar, filler, input: inputEl, read, write, updateFiller });
 			tabindex="-1"
 			:disabled="disabled"
 			@input="onInput"
-			v-wheel="onWheel"
+			@focus="emit('focus', $event)"
+			@blur="emit('blur', $event)"
+			@wheel="onWheel"
 		/>
 	</div>
 </template>

@@ -6,15 +6,18 @@ import type { ParticleHistoryData } from './particle-window.ts';
 import { getListConfig } from '@open-yami/ui-kit';
 import { objectDragRef, writeObjectDrag } from '@app/services/object-drag.ts';
 import type { ParticleLayerShape } from './particle-window.ts';
-import { addSetScrollMethod, hide, on } from '@app/utils/element-utils.ts';
+import { addSetScrollMethod, hide } from '@app/utils/element-utils.ts';
+import { observeElementSize } from '@app/utils/dom';
 import { History } from '@app/tools/history.ts';
 import { Timer } from '@app/utils/timer';
 import { Matrix } from '@app/engine/webgl/matrix2.ts';
 import { getParticleStore } from '@app/stores/particle';
-import { GL } from '@app/engine/webgl/webgl-init.ts';
 import { ParticleEngine } from '@app/engine/particle/particle-engine.ts';
 import type { YamiElement } from '@app/types/element-api';
 import { roundTo } from '@app/utils/math';
+import { onCustomEvent } from '@app/events/custom-events';
+
+let resizeDisposers: Array<() => void> = [];
 
 Particle.initialize = function () {
 	this.page = particlePanelNodes.pickHandle('page')?.element() as YamiElement;
@@ -138,22 +141,14 @@ Particle.initialize = function () {
 		Particle.planToSave!();
 	};
 
-	window.addEventListener('themechange', this.themechange!);
-	window.addEventListener('datachange', this.datachange!);
+	onCustomEvent('themechange', this.themechange!);
+	onCustomEvent('datachange', this.datachange!);
 	window.addEventListener('keydown', this.keydown!);
-	on(this.page, 'resize', this.windowResize!);
-	on(GL.canvas, 'webglcontextrestored', this.webglRestored!);
-	on(particlePanelNodes.pickHandle('speed'), 'input', this.speedInput!);
-	on(this.screen, 'userscroll', this.screenUserscroll!);
-	on(this.screen, 'blur', this.screenBlur!);
-	on(this.marquee, 'pointermove', this.marqueePointermove!);
-	on(this.marquee, 'pointerleave', this.marqueePointerleave!);
-	on(this.list, 'keydown', this.listKeydown!);
-	on(this.list, 'keydown', this.listKeydown!);
-	on(this.list, 'select', this.listSelect!);
-	on(this.list, 'record', this.listRecord!);
-	on(this.list, 'popup', this.listPopup!);
-	on(this.list, 'change', this.listChange!);
+	resizeDisposers.forEach((dispose) => dispose());
+	resizeDisposers = [
+		observeElementSize(this.page, () => this.windowResize?.(new Event('resize')))
+	];
+	onCustomEvent('webglcontextrestored', this.webglRestored!);
 };
 
 Particle.Emitter = ParticleEngine.Emitter!;

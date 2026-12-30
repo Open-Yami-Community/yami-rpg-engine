@@ -16,7 +16,6 @@ export interface EngineNodeHandle {
 	clear(): void;
 	focus(): void;
 	setVisible(visible: boolean): void;
-	on(type: string, listener: (event: Event) => void, options?: AddEventListenerOptions): void;
 }
 
 export function engineNodeHandleOf(target: unknown, key: string): EngineNodeHandle {
@@ -70,13 +69,6 @@ export function engineNodeHandleOf(target: unknown, key: string): EngineNodeHand
 			if (!el) return;
 			if (visible) show(el);
 			else hide(el);
-		},
-		on: (type, listener, options) => {
-			if (control?.on) {
-				control.on(type, listener, options);
-				return;
-			}
-			element()?.addEventListener(type, listener, options);
 		}
 	};
 }

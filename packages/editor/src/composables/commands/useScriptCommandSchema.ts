@@ -1,6 +1,6 @@
 import { YamiIpc } from '@app/services/ipc/bridge.ts';
 import { type ControlApi } from '@app/composables/control-refs';
-import { elementOf, getFocus, hasClass, hide, on, show } from '@app/utils/element-utils.ts';
+import { elementOf, getFocus, hasClass, hide, show } from '@app/utils/element-utils.ts';
 import { Command } from '@app/commands/command-object.ts';
 import { commit } from '@app/composables/useCommandSchema';
 import { Editor } from '@app/services/project/editor.ts';
@@ -276,7 +276,6 @@ let editor: ScriptEditor | null = null;
 let model: ScriptModel | null = null;
 let versionId = 0;
 let changed = false;
-let bound = false;
 let typesDispose: unknown[] = [];
 
 const form: { script: string } = {
@@ -378,26 +377,6 @@ const createEditor = async (): Promise<void> => {
 		}
 	} as Parameters<typeof monaco.editor.create>[1]);
 	model = editor!.getModel();
-
-	// `script-change` 在模板里是 `<button>`：`name` 是表单控件成员，不在 HTMLElement 上
-	const changeButton = control('script-change') as (HTMLElement & { name?: string }) | null;
-	on(changeButton, 'click', async () => {
-		const currentLanguage = editor!.getModel()!.getLanguageId();
-		let languageId = currentLanguage === 'javascript' ? 'typescript' : 'javascript';
-		const get = (key: string) => t('confirmation.' + key);
-		if (changeButton) {
-			changeButton.name =
-				currentLanguage === 'javascript' ? 'script-change-ts' : 'script-change-js';
-			changeButton.textContent = get(
-				currentLanguage === 'javascript' ? 'script-change-js' : 'script-change-ts'
-			);
-		}
-		const monaco = await getMonaco();
-		monaco.editor.setModelLanguage(
-			model! as Parameters<typeof monaco.editor.setModelLanguage>[0],
-			languageId
-		);
-	});
 
 	editor!.getFocus = function (this: { focus: () => void }) {
 		setTimeout(() => this.focus!());
@@ -508,54 +487,68 @@ const save = async (): Promise<void> => {
 	commit({ script });
 };
 
-const initialize = (): void => {
-	if (bound) return;
-	bound = true;
-	const frame = control('script');
-	on(frame, 'close', (event: Event) => {
-		if (changed) {
-			event.preventDefault();
-			const get = (key: string) => t('confirmation.' + key);
-			getWindowStore().confirm(
+const changeLanguage = async (): Promise<void> => {
+	const currentLanguage = editor!.getModel()!.getLanguageId();
+	const languageId = currentLanguage === 'javascript' ? 'typescript' : 'javascript';
+	const get = (key: string) => t('confirmation.' + key);
+	const changeButton = control('script-change') as (HTMLElement & { name?: string }) | null;
+	if (changeButton) {
+		changeButton.name =
+			currentLanguage === 'javascript' ? 'script-change-ts' : 'script-change-js';
+		changeButton.textContent = get(
+			currentLanguage === 'javascript' ? 'script-change-js' : 'script-change-ts'
+		);
+	}
+	const monaco = await getMonaco();
+	monaco.editor.setModelLanguage(
+		model! as Parameters<typeof monaco.editor.setModelLanguage>[0],
+		languageId
+	);
+};
+
+const windowClose = (event: Event): void => {
+	if (changed) {
+		event.preventDefault();
+		const get = (key: string) => t('confirmation.' + key);
+		getWindowStore().confirm(
+			{
+				message: get('closeUnsavedScript'),
+				close: () => {
+					getFocus(editor);
+				}
+			},
+			[
 				{
-					message: get('closeUnsavedScript'),
-					close: () => {
-						getFocus(editor);
+					label: get('yes'),
+					click: () => {
+						setChangeState(false);
+						getWindowStore().close('script');
 					}
 				},
-				[
-					{
-						label: get('yes'),
-						click: () => {
-							setChangeState(false);
-							getWindowStore().close('script');
-						}
-					},
-					{
-						label: get('no')
-					}
-				]
-			);
+				{
+					label: get('no')
+				}
+			]
+		);
+	}
+};
+
+const windowResize = (): void => {
+	resize();
+};
+
+const windowClosed = (): void => {
+	model?.setValue('');
+};
+
+const windowKeydown = (event: KeyboardEvent): void => {
+	if (hasClass(event.target, 'inputarea')) {
+		switch (event.code) {
+			case 'Enter':
+				event.stopPropagation();
+				break;
 		}
-	});
-
-	on(frame, 'resize', () => {
-		resize();
-	});
-
-	on(frame, 'closed', () => {
-		model?.setValue('');
-	});
-
-	on(frame, 'keydown', (event: KeyboardEvent) => {
-		if (hasClass(event.target, 'inputarea')) {
-			switch (event.code) {
-				case 'Enter':
-					event.stopPropagation();
-					break;
-			}
-		}
-	});
+	}
 };
 
 Command.cases.script.customLoad = load;
@@ -569,5 +562,14 @@ export interface ScriptSchemaOptions {
 
 export function useScriptCommandSchema(options: ScriptSchemaOptions = {}) {
 	if (options.controls) controlsOf = options.controls;
-	return { form, save, load, initialize };
+	return {
+		form,
+		save,
+		load,
+		changeLanguage,
+		windowClose,
+		windowResize,
+		windowClosed,
+		windowKeydown
+	};
 }

@@ -8,6 +8,7 @@
 		@input="onInput"
 		@focus="onFocus"
 		@blur="onBlur"
+		@pointerdown="onPointerdown"
 	/>
 </template>
 
@@ -15,7 +16,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { YMTextArea, setElementCapabilities } from '@open-yami/ui-kit';
 import { TextHistory, type HistoryTextAreaElement } from '@open-yami/ui-kit';
-import { listenDraggingScrollbarEvent } from '@app/utils/element-utils';
+import { handleDraggingScrollbarPointerdown } from '@app/utils/element-utils';
 
 interface TextAreaElement extends HTMLElement {
 	input: HTMLTextAreaElement;
@@ -25,11 +26,6 @@ interface TextAreaElement extends HTMLElement {
 	enable(): void;
 	disable(): void;
 	getFocus(mode?: string): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 }
 
 import { useRelatedVisibility } from '@app/composables/useRelatedVisibility';
@@ -62,11 +58,6 @@ const ym = ref<{
 	enable(): void;
 	disable(): void;
 	getFocus(mode?: string): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const setRelatedVisible = useRelatedVisibility(root);
@@ -80,11 +71,6 @@ const insert = (value: string): void => ym.value?.insert(value);
 const enable = (): void => ym.value?.enable();
 const disable = (): void => ym.value?.disable();
 const getFocus = (mode?: string): void => ym.value?.getFocus(mode);
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 const onInput = (value: string): void => {
 	emit('update:modelValue', value);
@@ -95,14 +81,18 @@ const onFocus = (event: FocusEvent): void => emit('focus', event);
 
 const onBlur = (event: FocusEvent): void => emit('blur', event);
 
-defineExpose({ read, write, insert, enable, disable, getFocus, on, setRelatedVisible, root });
+const onPointerdown = (event: PointerEvent): void => {
+	const input = ym.value?.input;
+	if (input) handleDraggingScrollbarPointerdown(input, event as never);
+};
+
+defineExpose({ read, write, insert, enable, disable, getFocus, setRelatedVisible, root });
 
 onMounted(() => {
 	const el = root.value as TextAreaElement | null;
 	const input = ym.value?.input ?? null;
 	if (!el || !input) return;
 	(input as HistoryTextAreaElement).history = new TextHistory(input);
-	listenDraggingScrollbarEvent(input);
 	setElementCapabilities(el, { enable, disable, getFocus });
 });
 </script>

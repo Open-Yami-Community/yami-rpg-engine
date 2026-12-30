@@ -11,14 +11,15 @@
 		:id="props.id"
 		:label="props.label"
 		@input="onInput"
+		@focus="onInputFocus"
+		@blur="onInputBlur"
 		@pointerdown="focusInput"
 	/>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { YMSliderBox, elementDataOf } from '@open-yami/ui-kit';
-import { addClass, removeClass, hideChildNodes, showChildNodes } from '@app/utils/element-utils';
+import { computed, onMounted, ref, watch } from 'vue';
+import { YMSliderBox } from '@open-yami/ui-kit';
 
 interface Props {
 	id?: string;
@@ -87,39 +88,52 @@ const onInputBlur = (event: FocusEvent): void => {
 	root.value?.dispatchEvent(new FocusEvent('blur'));
 };
 
-let sliderInput: HTMLInputElement | null = null;
+let syncTarget: HTMLElement | null = null;
 
 const enable = (): void => {
-	const el = root.value;
-	if (el && isDisabled.value) {
-		isDisabled.value = false;
-		removeClass(el, 'disabled');
-		showChildNodes(el);
-	}
+	isDisabled.value = false;
 };
 
 const disable = (): void => {
-	const el = root.value;
-	if (el && !isDisabled.value) {
-		isDisabled.value = true;
-		addClass(el, 'disabled');
-		hideChildNodes(el);
-	}
+	isDisabled.value = true;
 };
 
 const synchronize = (target: { root?: HTMLElement | null } | null): void => {
-	const el = root.value;
-	const syncTarget = target?.root ?? null;
-	if (!el || !(syncTarget instanceof HTMLElement)) return;
-	elementDataOf<{ synchronizer?: HTMLElement | null }>(el).synchronizer = syncTarget;
+	syncTarget = target?.root ?? null;
 };
+
+const syncFocus = (): void => {
+	if (syncTarget instanceof HTMLElement) {
+		syncTarget.dispatchEvent(new FocusEvent('focus'));
+	}
+};
+
+const syncBlur = (): void => {
+	if (syncTarget instanceof HTMLElement) {
+		syncTarget.dispatchEvent(new FocusEvent('blur'));
+	}
+};
+
+const getSyncTarget = (): HTMLElement | null => syncTarget;
 
 const onInput = (value: number): void => {
 	emit('update:modelValue', value);
 	emit('input', value);
 };
 
-defineExpose({ read, write, enable, disable, updateFiller, synchronize, root, input });
+defineExpose({
+	read,
+	write,
+	enable,
+	disable,
+	updateFiller,
+	synchronize,
+	syncFocus,
+	syncBlur,
+	getSyncTarget,
+	root,
+	input
+});
 
 watch(
 	() => props.disabled,
@@ -127,15 +141,6 @@ watch(
 );
 
 onMounted(() => {
-	sliderInput = input.value;
-	sliderInput?.addEventListener('focus', onInputFocus);
-	sliderInput?.addEventListener('blur', onInputBlur);
 	if (props.disabled) disable();
-});
-
-onBeforeUnmount(() => {
-	sliderInput?.removeEventListener('focus', onInputFocus);
-	sliderInput?.removeEventListener('blur', onInputBlur);
-	sliderInput = null;
 });
 </script>

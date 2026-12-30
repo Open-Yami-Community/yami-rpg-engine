@@ -347,8 +347,8 @@ export function setupIfConditionFields(fields: IfConditionFieldMap): void {
 		],
 		(items) => fields['if-condition-other-key']?.loadItems?.(items)
 	);
+}
 
-	fields['if-condition']?.on?.('open', () => {
-		fields['if-condition-actor-teamId']?.loadItems?.(Data.createTeamItems!());
-	});
+export function onIfConditionWindowOpen(fields: IfConditionFieldMap): void {
+	fields['if-condition-actor-teamId']?.loadItems?.(Data.createTeamItems!());
 }

@@ -7,8 +7,6 @@ import { getLayoutNode, LAYOUT_NODE_IDS } from '@app/composables/layout-nodes';
 import { queryElementsByIds } from '@app/utils/dom';
 import { getBrowserInstance } from '@app/stores/browser.ts';
 import {
-	on,
-	off,
 	addClass,
 	removeClass,
 	hasClass,
@@ -633,8 +631,7 @@ Layout.initialize = function () {
   .command-list, file-body-content, .detail-summary`;
 
 	window.addEventListener('resize', this.windowResize!);
-	window.addEventListener('localize', this.windowLocalize!);
-	on(this.manager, 'switch', this.pageSwitch!);
+	onCustomEvent('localize', this.windowLocalize!);
 	Reflect.set(window, '__yamiLayoutDebug', () => this.logDiagnostics!(true));
 };
 
@@ -1265,7 +1262,13 @@ Layout.loadLayoutSchemeVueTeleport = async function (
 			navPointerdown: this.navPointerdown!,
 			navDragstart: this.navDragstart!,
 			navDragend: this.navDragend!,
-			borderPointerdown: this.borderPointerdown!
+			navDragenter: this.navDragenter!,
+			navDragleave: this.navDragleave!,
+			navDrop: this.navDrop!,
+			regionDragleave: this.regionDragleave!,
+			regionDragover: this.regionDragover!,
+			borderPointerdown: this.borderPointerdown!,
+			isDragging: () => getLayoutStore().dragging !== null
 		});
 		vueTreeHandles.set(page, handle);
 	} else if (vueTreeHandles.get(page) === undefined && layoutRootOf(page) === null) {
@@ -1326,7 +1329,13 @@ async function mountSchemeIntoPage(
 		navPointerdown: Layout.navPointerdown!,
 		navDragstart: Layout.navDragstart!,
 		navDragend: Layout.navDragend!,
-		borderPointerdown: Layout.borderPointerdown!
+		navDragenter: Layout.navDragenter!,
+		navDragleave: Layout.navDragleave!,
+		navDrop: Layout.navDrop!,
+		regionDragleave: Layout.regionDragleave!,
+		regionDragover: Layout.regionDragover!,
+		borderPointerdown: Layout.borderPointerdown!,
+		isDragging: () => getLayoutStore().dragging !== null
 	});
 	vueTreeHandles.set(page, handle);
 
@@ -1676,22 +1685,6 @@ Layout.navDragstart = function (this: typeof Layout, event: LayoutDragEvent) {
 		addClass(event.hint.root, 'for-group');
 		window.addEventListener('dragenter', Layout.navDragover!);
 		window.addEventListener('dragover', Layout.navDragover!);
-		const groups = Layout.getKeyGroups!();
-		const navs: HTMLElement[] = (event.navs = []);
-		const regions: HTMLElement[] = (event.regions = []);
-		for (const group of groups) {
-			const nav = group.nav;
-			on(nav, 'dragenter', Layout.navDragenter!);
-			on(nav, 'dragleave', Layout.navDragleave!);
-			on(nav, 'drop', Layout.navDrop!);
-			navs.push(nav);
-			const region = renderElement(h('group-region', { class: 'group-region' }));
-			on(region, 'dragleave', Layout.regionDragleave!);
-			on(region, 'dragover', Layout.regionDragover!);
-			on(region, 'drop', Layout.navDrop!);
-			group.appendChild(region);
-			regions.push(region);
-		}
 		for (const head of Layout.heads ?? []) {
 			if (head instanceof HTMLElement) head.style.pointerEvents = 'none';
 		}
@@ -1703,17 +1696,6 @@ Layout.navDragend = function (_event: EditorEvent) {
 	if (dragging) {
 		window.removeEventListener('dragenter', Layout.navDragover!);
 		window.removeEventListener('dragover', Layout.navDragover!);
-		for (const nav of dragging.navs) {
-			off(nav, 'dragenter', Layout.navDragenter!);
-			off(nav, 'dragleave', Layout.navDragleave!);
-			off(nav, 'drop', Layout.navDrop!);
-		}
-		for (const region of dragging.regions) {
-			off(region, 'dragleave', Layout.regionDragleave!);
-			off(region, 'dragover', Layout.regionDragover!);
-			off(region, 'drop', Layout.navDrop!);
-			region.remove();
-		}
 		for (const head of Layout.heads ?? []) {
 			if (head instanceof HTMLElement) head.style.pointerEvents = '';
 		}
@@ -2112,6 +2094,7 @@ import type { EditorEvent, YamiEvent, YamiMouseEvent } from '@app/types/editor-e
 import { clamp, roundTo } from '@app/utils/math';
 import { empty as fnEmpty } from '@app/utils/function';
 import { rasterize, getDevicePixelContentBoxSize } from '@app/utils/css';
+import { onCustomEvent } from '@app/events/custom-events';
 
 for (const key of layoutBridgeKeys) {
 	Object.defineProperty(Layout, key, {

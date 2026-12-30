@@ -18,12 +18,10 @@ import { ObjectFolder } from './default-object-folder.ts';
 import type { MenuItem } from '@open-yami/ui-kit';
 import type { YamiMouseEvent } from '@app/types/editor-event';
 
-Scene.searcherInput = function (
-	this: HTMLElement & { input?: HTMLInputElement | null },
-	event: InputEvent
-) {
+Scene.searcherInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType !== 'insertCompositionText') {
-		const text = this.input!.value;
+		const text =
+			typeof event.value === 'string' ? event.value : String(read(Scene.searcher) ?? '');
 		Scene.list.searchNodesDebounced(text);
 	}
 };

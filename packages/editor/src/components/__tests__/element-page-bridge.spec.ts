@@ -1,4 +1,5 @@
 import { inspectorPageSync } from '@app/composables/inspector-page-sync';
+import { setActiveInspectorType } from '@app/plugins/inspector-bridge';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { initYamiI18n } from '@app/i18n';
@@ -180,7 +181,7 @@ describe('UIImagePage（uiElement inspector 响应式双向绑定桥接）', () 
 		document.body.appendChild(manager);
 		const wrapper = await mountPage();
 		manager.active = windowPage.page;
-		manager.dispatchEvent(new Event('switch'));
+		setActiveInspectorType('uiWindow');
 		await wrapper.vm.$nextTick();
 		for (const id of ['uiElement-general-group', 'uiElement-transform-group']) {
 			expect(windowPage.head.contains(document.getElementById(id))).toBe(true);
@@ -193,7 +194,7 @@ describe('UIImagePage（uiElement inspector 响应式双向绑定桥接）', () 
 			expect(windowPage.tail.contains(document.getElementById(id))).toBe(true);
 		}
 		manager.active = image.page;
-		manager.dispatchEvent(new Event('switch'));
+		setActiveInspectorType('uiImage');
 		await wrapper.vm.$nextTick();
 		for (const id of ['uiElement-general-group', 'uiElement-transform-group']) {
 			expect(image.head.contains(document.getElementById(id))).toBe(true);

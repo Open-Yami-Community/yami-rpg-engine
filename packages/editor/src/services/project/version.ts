@@ -2,6 +2,8 @@ import { getLazyWindow } from '@app/tools/window-registry';
 import { getDirectoryTree } from '@app/services/file-system/directory-tree.ts';
 import { Editor } from './editor.ts';
 import { Updater } from '@app/services/updater/updater.ts';
+import { Data } from '@app/data/data-object.ts';
+import { Project } from '@app/data/project-settings-window.ts';
 
 const File = getLazyWindow('file', () => import('@app/tools/window-cluster').then((m) => m.File));
 
@@ -33,6 +35,10 @@ async function checkForProjectUpdates(this: typeof Editor) {
 		Editor.project!.version = ver2!;
 
 		void getDirectoryTree()?.update();
+	}
+	if (!Data.config.deadzone) {
+		Data.config.deadzone = 0.4;
+		Project.changed = true;
 	}
 }
 

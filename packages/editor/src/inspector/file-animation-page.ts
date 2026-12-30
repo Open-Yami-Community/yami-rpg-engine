@@ -2,7 +2,7 @@ import { reactive } from 'vue';
 import { animationNodes } from '@app/composables/animation-nodes';
 import { getElementWriter } from '@app/utils/dom';
 import { Window } from '@app/tools/window-object.ts';
-import { addClass, on, removeClass } from '@app/utils/element-utils';
+import { addClass, removeClass } from '@app/utils/element-utils';
 import { Animation } from '@app/animation/animation-window.ts';
 import { Command } from '@app/commands/command-object.ts';
 import { requestFocus } from '@app/directives/focus';
@@ -82,15 +82,6 @@ import { Inspector } from '@app/inspector/inspector.ts';
 			this.list = list;
 
 			this.history = new ParamHistory(FileAnimation, FileAnimation.owner as never, list);
-
-			on(list, 'change', (_event: Event) => {
-				if (Animation.sprites) {
-					if (Animation.sprites.listItems) {
-						Animation.sprites.listItems = undefined;
-					}
-					Animation.loadTextures!();
-				}
-			});
 		},
 		parse: function ({
 			name,

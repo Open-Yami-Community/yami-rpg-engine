@@ -7,7 +7,7 @@ import {
 } from '@open-yami/ui-kit';
 import { getWindowStore } from '@app/stores/window';
 import { getTeamHandles } from '@app/composables/team-handles';
-import { getFocus, hasClass, on } from '@app/utils/element-utils.ts';
+import { getFocus, hasClass } from '@app/utils/element-utils.ts';
 import { ctrl } from '@app/utils/event-accessors';
 import { File } from '@app/file/file-system-core.ts';
 import { GL } from '@app/engine/webgl/webgl-init.ts';
@@ -26,6 +26,7 @@ import '@app/utils/object';
 import { getTeamStore } from '@app/stores/team';
 import type { TeamDataShape } from '@app/stores/team';
 import type { YamiEvent } from '@app/types/editor-event';
+import { emitCustom } from '@app/events/custom-events';
 import { computeIndexDigits } from '@app/utils/number';
 
 const Clipboard = GlobalClipboard;
@@ -114,11 +115,6 @@ function initialize(): void {
 	listElement.bind(() => getTeamStore().data);
 	// oxlint-disable-next-line unbound-method
 	getListConfig(listElement).updaters.push(listElement.updateTextNode as (item: unknown) => void);
-
-	on(handles.root, 'close', windowClose);
-	on(handles.root, 'closed', windowClosed);
-	on(listElement, 'keydown', listKeydown);
-	on(listElement, 'pointerdown', listPointerdown);
 }
 
 function open(_data?: unknown): void {
@@ -428,9 +424,7 @@ function confirm(_event?: Event): void {
 		changed = false;
 		packTeams();
 		File.planToSave!(Data.manifest.project.teams);
-		const datachange = new Event('datachange') as YamiEvent;
-		datachange.key = 'teams';
-		window.dispatchEvent(datachange);
+		emitCustom('datachange', { key: 'teams' });
 	}
 	getWindowStore().close('team');
 }

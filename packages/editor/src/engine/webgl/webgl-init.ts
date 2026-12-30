@@ -1,4 +1,7 @@
 import type { YamiEvent } from '@app/types/editor-event';
+import { createApp } from 'vue';
+import WebGLCanvas from '@app/components/common/WebGLCanvas.vue';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 // oxlint-disable-next-line no-explicit-any
 export let GL: any;
 
@@ -24,34 +27,18 @@ interface WebGLPrototypeBufferData {
 	) => void;
 }
 
-(() => {
-	const canvas = document.createElement('canvas');
-	canvas.width = 0;
-	canvas.height = 0;
-	canvas.style.position = 'absolute';
-	canvas.style.width = '100%';
-	canvas.style.height = '100%';
-
+const initializeCanvas = (canvas: HTMLCanvasElement): void => {
 	const background: Record<string, BackgroundColor> = {
 		light: { r: 0xc8, g: 0xc8, b: 0xc8 },
 		dark: { r: 0x20, g: 0x20, b: 0x20 }
 	};
 
-	window.addEventListener('themechange', function (event: YamiEvent) {
+	onCustomEvent('themechange', function (event: YamiEvent) {
 		if (!GL) return;
 		const { r, g, b } = background[event.value];
 		GL.BACKGROUND_RED = r / 255;
 		GL.BACKGROUND_GREEN = g / 255;
 		GL.BACKGROUND_BLUE = b / 255;
-	});
-
-	canvas.addEventListener('webglcontextlost', function (event) {
-		event.preventDefault();
-		setTimeout(() => GL.WEBGL_lose_context.restoreContext());
-	});
-
-	canvas.addEventListener('webglcontextrestored', function (_event) {
-		GL.restore();
 	});
 
 	const options = {
@@ -114,4 +101,17 @@ interface WebGLPrototypeBufferData {
 	}
 
 	GL.WEBGL_lose_context = GL.getExtension('WEBGL_lose_context');
-})();
+};
+
+const canvasHost = document.createElement('div');
+createApp(WebGLCanvas, {
+	onCanvas: (canvas: HTMLCanvasElement) => initializeCanvas(canvas),
+	onLost: (event: Event) => {
+		event.preventDefault();
+		setTimeout(() => GL?.WEBGL_lose_context?.restoreContext());
+	},
+	onRestored: () => {
+		GL?.restore?.();
+		emitCustom('webglcontextrestored');
+	}
+}).mount(canvasHost);

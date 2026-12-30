@@ -1,3 +1,4 @@
+import { addElementListener } from '@ui-kit/utils/dom';
 import { elementDataOf } from '@ui-kit/utils/element-data';
 import {
 	disableElement as disableElementCapability,
@@ -371,7 +372,7 @@ export function createSelectBoxCore(
 	): void => {
 		const root = getRoot();
 		if (!root) return;
-		root.addEventListener(type, listener as EventListener, options);
+		addElementListener(root, type, listener, options);
 		switch (type) {
 			case 'write':
 				state.writeEventEnabled = true;

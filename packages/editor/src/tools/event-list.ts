@@ -16,6 +16,7 @@ const t = (key: string, named?: Record<string, unknown>) =>
 import { IListInterface } from '@app/types/list-interface.ts';
 import { HistoryData, IUndoRedoHistory } from '@app/types/history.ts';
 import type { YamiElement, YamiElementApi } from '@app/types/element-api';
+import { onCustomEvent } from '@app/events/custom-events';
 
 interface EventListTargetShape {
 	guid?: string;
@@ -104,7 +105,7 @@ export class EventListInterface implements IListInterface {
 		config.localizeListener = () => {
 			if (list.data) list.update();
 		};
-		window.addEventListener('localize', config.localizeListener);
+		onCustomEvent('localize', config.localizeListener);
 	}
 
 	parse(event: EventListEventShape) {

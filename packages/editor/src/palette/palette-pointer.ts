@@ -244,6 +244,7 @@ Palette.marqueePointerdown = function (
 }.bind(Palette);
 
 Palette.marqueePointermove = function (this: typeof Palette, event: PointerEvent) {
+	if (getPaletteStore().mode === 'normal') return;
 	if (this.dragging === null) {
 		const tileset = getPaletteStore().tileset;
 		if (!tileset) return;
@@ -258,6 +259,7 @@ Palette.marqueePointermove = function (this: typeof Palette, event: PointerEvent
 }.bind(Palette);
 
 Palette.marqueePointerleave = function (this: typeof Palette, _event: PointerEvent) {
+	if (getPaletteStore().mode === 'normal') return;
 	if (getPaletteStore().activeIndex !== null) {
 		getPaletteStore().activeIndex = null;
 		this.updateInfo(null);
@@ -266,7 +268,9 @@ Palette.marqueePointerleave = function (this: typeof Palette, _event: PointerEve
 }.bind(Palette);
 
 Palette.marqueeDoubleclick = function (this: typeof Palette, event: PointerEvent) {
-	if (getPaletteStore().mode === 'tag') {
+	const mode = getPaletteStore().mode;
+	if (mode === 'priority' || mode === 'terrain' || mode === 'edit') return;
+	if (mode === 'tag') {
 		const { x, y } = this.getTileCoords(event, true);
 		this.editTagAt(x, y);
 		return;

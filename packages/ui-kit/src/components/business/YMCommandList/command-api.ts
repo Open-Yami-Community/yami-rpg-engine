@@ -3,7 +3,6 @@ import { writeClipboardText } from '@ui-kit/utils/clipboard';
 import {
 	relate,
 	addClass,
-	attachDoubleclick,
 	clamp,
 	cmdOrCtrlKey,
 	css,
@@ -223,6 +222,7 @@ export interface CommandListApiOptions {
 	getVariable?: (key: string) => { name: string } | null | undefined;
 	ctrl?: (key: string) => string;
 	setTooltip?: (el: HTMLElement, tip: string) => void;
+	openEdit?: (list: HTMLElement) => void;
 }
 
 /** 按变量文本的 `name`（`local-number-speed` 这类 id）在**已渲染**的行里找文本元素 */
@@ -3287,6 +3287,10 @@ export const commandListPrototype: Record<
 		if (this.read()) {
 			this.scheduleCheckVariables();
 		}
+	},
+
+	openEdit: function (this: CommandListHost): void {
+		this.__options.openEdit?.(this);
 	}
 };
 
@@ -3299,15 +3303,54 @@ type CommandListMethodHost = Record<string, (this: CommandListHost, ...args: unk
 const commandListMethods = (): CommandListMethodHost =>
 	commandListPrototype as CommandListMethodHost;
 
+const commandListControllers = new WeakMap<HTMLElement, CommandListController>();
+
+export class CommandListController {
+	private table: CommandListMethodHost;
+
+	constructor(
+		readonly host: CommandListHost,
+		table: CommandListMethodHost
+	) {
+		this.table = table;
+		this.installMethods();
+	}
+
+	rebind(table: CommandListMethodHost): void {
+		this.table = table;
+		this.installMethods();
+	}
+
+	invoke(name: string, args: unknown[]): unknown {
+		const method = this.table[name];
+		return method ? method.apply(this.host, args) : undefined;
+	}
+
+	private installMethods(): void {
+		const list = this.host;
+		for (const name of Object.keys(this.table)) {
+			if (
+				name === 'windowPointerup' ||
+				name === 'windowPointermove' ||
+				name === 'windowVariableChange'
+			) {
+				continue;
+			}
+			Object.defineProperty(list, name, {
+				configurable: true,
+				writable: true,
+				value: (...args: unknown[]): unknown => this.invoke(name, args)
+			});
+		}
+	}
+}
+
+export function commandListControllerOf(el: HTMLElement): CommandListController | undefined {
+	return commandListControllers.get(el);
+}
+
 /** 挂在这个元素上的原生监听引用：热更重绑要能**精确**移除（同引用才能 remove）。 */
 interface CommandListListenerRefs {
-	scroll: EventListener;
-	focus: EventListener;
-	blur: EventListener;
-	keydown: EventListener;
-	pointerdown: EventListener;
-	pointerup: EventListener;
-	detachDoubleclick: () => void;
 	variableChange: EventListener;
 }
 
@@ -3331,42 +3374,54 @@ const detachCommandListListeners = (list: CommandListHost): void => {
 	const data = commandListListenerData(list);
 	const listeners = data.commandListListeners;
 	if (!listeners) return;
-	list.removeEventListener('scroll', listeners.scroll);
-	list.removeEventListener('focus', listeners.focus);
-	list.removeEventListener('blur', listeners.blur);
-	list.removeEventListener('keydown', listeners.keydown);
-	list.removeEventListener('pointerdown', listeners.pointerdown);
-	list.removeEventListener('pointerup', listeners.pointerup);
 	window.removeEventListener('variablechange', listeners.variableChange);
-	listeners.detachDoubleclick();
 	delete data.commandListListeners;
 };
 
 const attachCommandListListeners = (list: CommandListHost): void => {
 	detachCommandListListeners(list);
-	const proto = commandListMethods();
 	const listeners: CommandListListenerRefs = {
-		scroll: proto.resize as EventListener,
-		focus: proto.listFocus as EventListener,
-		blur: proto.listBlur as EventListener,
-		keydown: proto.keydown as EventListener,
-		pointerdown: proto.pointerdown as EventListener,
-		pointerup: proto.pointerup as EventListener,
-		detachDoubleclick: attachDoubleclick(
-			list,
-			proto.doubleclick as (event: PointerEvent) => void
-		),
 		variableChange: list.windowVariableChange as EventListener
 	};
-	list.addEventListener('scroll', listeners.scroll);
-	list.addEventListener('focus', listeners.focus);
-	list.addEventListener('blur', listeners.blur);
-	list.addEventListener('keydown', listeners.keydown);
-	list.addEventListener('pointerdown', listeners.pointerdown);
-	list.addEventListener('pointerup', listeners.pointerup);
 	window.addEventListener('variablechange', listeners.variableChange);
 	commandListListenerData(list).commandListListeners = listeners;
 };
+
+let lastCommandDoubleclick: PointerEvent | null = null;
+
+export function handleCommandListDoubleclickPointerdown(
+	list: HTMLElement,
+	event: PointerEvent
+): void {
+	const pointer = event as PointerEvent & { doubleclickProcessed?: boolean };
+	if (
+		event.ctrlKey ||
+		event.metaKey ||
+		event.altKey ||
+		event.shiftKey ||
+		pointer.doubleclickProcessed
+	) {
+		return;
+	}
+	pointer.doubleclickProcessed = true;
+	if (event.button !== 0) {
+		lastCommandDoubleclick = null;
+		return;
+	}
+	if (
+		lastCommandDoubleclick !== null &&
+		event.target === lastCommandDoubleclick.target &&
+		event.timeStamp - lastCommandDoubleclick.timeStamp < 500 &&
+		Math.abs(event.clientX - lastCommandDoubleclick.clientX) < 4 &&
+		Math.abs(event.clientY - lastCommandDoubleclick.clientY) < 4 &&
+		isInContent(list, event)
+	) {
+		(list as unknown as CommandListHost).doubleclick(event);
+		lastCommandDoubleclick = null;
+	} else {
+		lastCommandDoubleclick = event;
+	}
+}
 
 export function createCommandListApi(
 	el: HTMLElement,
@@ -3376,10 +3431,8 @@ export function createCommandListApi(
 	const listData = commandListData(list);
 	list.__options = options;
 
-	if (Object.getPrototypeOf(commandListPrototype) !== HTMLElement.prototype) {
-		Object.setPrototypeOf(commandListPrototype, HTMLElement.prototype);
-	}
-	Object.setPrototypeOf(list, commandListPrototype);
+	const controller = new CommandListController(list, commandListMethods());
+	commandListControllers.set(list, controller);
 
 	elementDataOf<{ _initialized?: boolean }>(list)._initialized = false;
 	list._paddingTop = 0;
@@ -3440,10 +3493,9 @@ export function createCommandListApi(
 export function rebindCommandListApi(el: HTMLElement): HTMLElement {
 	const list = el as CommandListHost;
 	detachCommandListListeners(list);
-	if (Object.getPrototypeOf(commandListPrototype) !== HTMLElement.prototype) {
-		Object.setPrototypeOf(commandListPrototype, HTMLElement.prototype);
-	}
-	Object.setPrototypeOf(list, commandListPrototype);
+	const existing = commandListControllers.get(list);
+	if (existing) existing.rebind(commandListMethods());
+	else commandListControllers.set(list, new CommandListController(list, commandListMethods()));
 	bindCommandListOwnMembers(list);
 	attachCommandListListeners(list);
 	return el;

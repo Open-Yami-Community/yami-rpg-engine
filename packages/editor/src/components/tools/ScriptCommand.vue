@@ -1,5 +1,10 @@
 <template>
-	<WindowFrame id="scriptCommand" :ref="bind('frame')" @confirm="onConfirm">
+	<WindowFrame
+		id="scriptCommand"
+		:ref="bind('frame')"
+		@confirm="onConfirm"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>Custom Command
@@ -32,6 +37,10 @@ onUnmounted(dispose);
 
 const onConfirm = () => {
 	Command?.custom?.save?.();
+};
+
+const onWindowClosed = () => {
+	Command?.custom?.windowClosed?.();
 };
 
 onMounted(() => {});

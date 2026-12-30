@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
-import { dispatchResizeEvent } from '@ui-kit/utils/dom';
+import { addElementListener, dispatchResizeEvent } from '@ui-kit/utils/dom';
 import { createPayloadEvent } from '@ui-kit/utils/payload-event';
 
 interface Props {
@@ -79,7 +79,7 @@ const on = (
 ): void => {
 	const element = root.value;
 	if (!element) return;
-	element.addEventListener(type, listener, options);
+	addElementListener(element, type, listener, options);
 	if (type === 'switch') {
 		state.switchEventEnabled = true;
 	}

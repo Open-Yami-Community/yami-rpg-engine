@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ScriptListInterface } from '@app/tools/script-list.ts';
+import { ScriptListInterface, handleScriptListEvent } from '@app/tools/script-list.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { elementDataOf } from '@app/utils/element-data';
 
@@ -9,8 +9,10 @@ describe('ScriptList 编辑按钮（行元素数据回归）', () => {
 	let box: HTMLElement;
 	let originalGetPath: typeof File.getPath;
 
-	const fire = (target: EventTarget, type: string): void => {
-		target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0 }));
+	const fire = (target: EventTarget, type: 'pointerdown' | 'pointerup'): void => {
+		const event = new PointerEvent(type, { bubbles: true, button: 0 });
+		target.dispatchEvent(event);
+		handleScriptListEvent(list, type, event);
 	};
 
 	/** `File.getPath` 的签名是 `FileMethod | null`，直接 spyOn 推不出类型，手工换一个记录用替身 */

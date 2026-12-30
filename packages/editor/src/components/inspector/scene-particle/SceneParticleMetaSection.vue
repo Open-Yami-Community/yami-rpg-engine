@@ -9,6 +9,7 @@
 			ref="elConditions"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<DetailBox open>
@@ -20,6 +21,7 @@
 			class="inspector-list"
 			filter="particle"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<DetailBox open>
@@ -32,6 +34,7 @@
 			ref="elScripts"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<ParameterPane id="sceneParticle-parameter-pane" ref="elParameterPane"></ParameterPane>
@@ -51,13 +54,16 @@ import DetailSummary from '@app/components/common/DetailSummary.vue';
 import ParamList from '@app/components/common/ParamList.vue';
 import ParameterPane from '@app/components/common/ParameterPane.vue';
 
-import { on } from '@app/utils/element-utils';
 const { t } = useI18n();
 
 const elConditions = ref<InstanceType<typeof ParamList> | null>(null);
 const elEvents = ref<InstanceType<typeof ParamList> | null>(null);
 const elScripts = ref<InstanceType<typeof ParamList> | null>(null);
 const elParameterPane = ref<InstanceType<typeof ParameterPane> | null>(null);
+
+const onListChange = () => {
+	Scene.listChange?.(new Event('change'));
+};
 
 onMounted(() => {
 	sceneParticleNodes.set('conditions', elConditions.value);
@@ -73,13 +79,6 @@ onMounted(() => {
 			new ScriptListInterface(editor as { target?: { id: string } }, Scene)
 		);
 		elParameterPane.value?.bind(elScripts.value);
-		[
-			sceneParticleNodes.pickHandle('conditions'),
-			sceneParticleNodes.pickHandle('events'),
-			sceneParticleNodes.pickHandle('scripts')
-		].forEach((el) => {
-			if (el) on(el, 'change', Scene.listChange);
-		});
 	} catch (e) {
 		console.warn('[SceneParticlePage] meta init skipped:', (e as Error)?.message);
 	}

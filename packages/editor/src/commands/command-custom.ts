@@ -19,6 +19,7 @@ import { clone as deepClone } from '@app/utils/object';
 import { getLogStore } from '@app/stores/log';
 import { activeRuntimeCommandGroups, activeRuntimeCommands } from '@app/plugins/runtime-bridge';
 import { lookupRuntimeMeta, reconstructRuntimeScript } from '@app/plugins/runtime-meta';
+import { onCustomEvent } from '@app/events/custom-events';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
@@ -86,7 +87,7 @@ Command.custom = {
 	initialize: function (): void {
 		if (!customLocalizeBound) {
 			customLocalizeBound = true;
-			window.addEventListener('localize', this.windowLocalize);
+			onCustomEvent('localize', this.windowLocalize);
 		}
 
 		this.windowFrame = getWindowHandle('scriptCommand') ?? undefined;
@@ -117,11 +118,11 @@ Command.custom = {
 			},
 			detailTarget: () => grid
 		});
+	},
 
-		this.windowFrame?.on?.('closed', (_event: Event) => {
-			this.loadedScript.parameters = null;
-			this.parameterPane?.clear?.();
-		});
+	windowClosed: function (): void {
+		Command.custom.loadedScript.parameters = null;
+		Command.custom.parameterPane?.clear?.();
 	},
 
 	parse: function (id: string, parameters: Record<string, unknown>): Record<string, unknown>[] {

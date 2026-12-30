@@ -166,10 +166,12 @@ export {
 export {
 	attachRadioProxyApi,
 	createRadioProxy,
+	radioProxyEvents,
 	radioProxyMap,
 	RadioProxy
 } from './utils/radio-proxy';
 export type {
+	RadioProxyEvent,
 	RadioProxyElement,
 	RadioRelationEntry,
 	RadioRelationHandle,
@@ -191,7 +193,14 @@ export { default as YMArrayListNumber } from './components/business/YMArrayListN
 export { default as YMArrayListString } from './components/business/YMArrayListString/YMArrayListString.vue';
 export { default as YMRequestKeyValue } from './components/business/YMRequestKeyValue/YMRequestKeyValue.vue';
 
-export { rasterize, setWindowFramesLengthProvider } from './utils/dom';
+export {
+	rasterize,
+	setWindowFramesLengthProvider,
+	setTextInputEventHook,
+	dispatchTextInputEvent,
+	type TextInputEventHook,
+	type TextInputEventType
+} from './utils/dom';
 
 /**
  * file-browser 的宿主契约（见 `files-browser/host.ts` 顶部口径）：

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 import { elementDataOf } from '@open-yami/ui-kit';
 import { Layout, getNavLastValue, awaitVueLayoutLoad } from '@app/engine/layout/layout.ts';
 import { getLayoutStore } from '@app/stores/layout';
@@ -155,6 +156,7 @@ describe('navDragstart / navDragend 生命周期', () => {
 
 		try {
 			Layout.navDragstart!.call(nav, event as never);
+			await nextTick();
 			const dragging = getLayoutStore().dragging;
 			expect(dragging).not.toBeNull();
 			expect(dragging.group).toBe(group);
@@ -167,6 +169,7 @@ describe('navDragstart / navDragend 生命周期', () => {
 		} finally {
 			if (getLayoutStore().dragging) {
 				Layout.navDragend!(event as never);
+				await nextTick();
 			}
 		}
 

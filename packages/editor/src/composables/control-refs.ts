@@ -52,11 +52,6 @@ export interface ControlApi extends FormFieldControl {
 	getFocus?: (mode?: string) => void;
 	input?: (...args: unknown[]) => unknown;
 	update?: (...args: unknown[]) => unknown;
-	on?: (
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	) => void;
 }
 
 type ControlTarget = ControlApi & { $el?: unknown };

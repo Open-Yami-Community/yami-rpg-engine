@@ -6,6 +6,8 @@
 		mode="center"
 		@apply="onApply"
 		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
 	>
 		<template #title
 			><TitleBar
@@ -26,10 +28,18 @@
 				@record="onListRecord"
 				@popup="onListPopup"
 				@open="onListOpen"
+				@keydown="onListKeydown"
+				@pointerdown="onListPointerdown"
+				@pointerdown.capture="onListPointerdownCapture"
 			/>
 		</div>
 		<VariablePropertiesSection />
-		<TextBox id="variable-searcher" :ref="bind('searcher')" name="search" />
+		<TextBox
+			id="variable-searcher"
+			:ref="bind('searcher')"
+			name="search"
+			@input="onSearcherInput"
+		/>
 	</WindowFrame>
 </template>
 
@@ -39,6 +49,7 @@ import type { YamiEvent, YamiMouseEvent } from '@app/types/editor-event';
 import { useI18n } from 'vue-i18n';
 import { variableNodes } from '@app/composables/variable-nodes';
 import { Variable } from '@app/variable/variable.ts';
+import { Reference } from '@app/log/related-references';
 import { parseMultiLineString } from '@app/composables/useCommandParse.ts';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
@@ -124,6 +135,24 @@ const onListOpen = (event: YamiEvent) => {
 
 const onApply = () => {
 	Variable?.apply?.();
+};
+const onWindowClose = (event: Event) => {
+	Variable?.windowClose?.(event);
+};
+const onWindowClosed = () => {
+	Variable?.windowClosed?.(new Event('closed'));
+};
+const onListKeydown = (event: KeyboardEvent) => {
+	if (Variable.list) Variable.listKeydown?.call(Variable.list as never, event);
+};
+const onListPointerdown = (event: PointerEvent) => {
+	if (Variable.list) Variable.listPointerdown?.call(Variable.list as never, event);
+};
+const onListPointerdownCapture = (event: PointerEvent) => {
+	if (Variable.list) Reference.getPointerdownListener!(Variable.list as never)(event);
+};
+const onSearcherInput = (value: string) => {
+	Variable?.searcherInput?.({ value } as InputEvent & { value?: string });
 };
 
 onMounted(() => {

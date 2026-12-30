@@ -1111,6 +1111,7 @@ Animation.updateTimelineLength = function (this: typeof Animation) {
 Animation.updatePointerArea = function (this: typeof Animation) {
 	const list = this.outerTimelineList;
 	const area = this.outerPointerArea;
+	if (!(list instanceof HTMLElement) || !(area instanceof HTMLElement)) return;
 	if (list.clientWidth !== 0) {
 		if (list.clientWidth < list.scrollWidth) addClass(area, 'has-horiz-scrollbar');
 		else removeClass(area, 'has-horiz-scrollbar');

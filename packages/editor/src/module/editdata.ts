@@ -1,6 +1,6 @@
 import { editDataNodes, eventEditorNodes } from '@app/composables/editor-window-nodes';
 import { Window } from '@app/tools/window-object.ts';
-import { getFocus, hasClass, hide, on, show } from '@app/utils/element-utils.ts';
+import { getFocus, hasClass, hide, show } from '@app/utils/element-utils.ts';
 import { Command } from '@app/commands/command-object.ts';
 import { Title } from '@app/title/title-bar.ts';
 import { getYamiI18n } from '@app/i18n';
@@ -64,50 +64,47 @@ export const EditDataInstance = new (class {
 		this.eventListDom =
 			(eventEditorNodes.pickHandle('commands')?.element() as EventListCursorDom | null) ??
 			null;
-		on(editDataNodes.pickHandle('root'), 'resize', () => {
-			this.resize();
-		});
-
-		on(this.editorParent, 'close', (event: Event) => {
-			if (this.changed) {
-				event.preventDefault();
-				const get = (key: string) => t('confirmation.' + key);
-				Window.confirm!(
+	}
+	windowResize(): void {
+		this.resize();
+	}
+	windowClose(event: Event): void {
+		if (this.changed) {
+			event.preventDefault();
+			const get = (key: string) => t('confirmation.' + key);
+			Window.confirm!(
+				{
+					message: get('closeUnsavedData'),
+					close: () => {
+						getFocus(this.editor);
+					}
+				},
+				[
 					{
-						message: get('closeUnsavedData'),
-						close: () => {
-							getFocus(this.editor);
+						label: get('yes'),
+						click: () => {
+							this.setChangeState(false);
+							Window.close!('edit-data');
 						}
 					},
-					[
-						{
-							label: get('yes'),
-							click: () => {
-								this.setChangeState(false);
-								Window.close!('edit-data');
-							}
-						},
-						{
-							label: get('no')
-						}
-					]
-				);
+					{
+						label: get('no')
+					}
+				]
+			);
+		}
+	}
+	windowKeydown(event: KeyboardEvent): void {
+		if (hasClass(event.target, 'inputarea')) {
+			switch (event.code) {
+				case 'Enter':
+					event.stopPropagation();
+					break;
 			}
-		});
-
-		on(this.editorParent, 'keydown', (event: KeyboardEvent) => {
-			if (hasClass(event.target, 'inputarea')) {
-				switch (event.code) {
-					case 'Enter':
-						event.stopPropagation();
-						break;
-				}
-			}
-		});
-
-		on(this.editorParent, 'closed', () => {
-			this.model!.setValue('');
-		});
+		}
+	}
+	windowClosed(): void {
+		this.model!.setValue('');
 	}
 	isMaximized() {
 		return hasClass(editDataNodes.pickHandle('root')?.element() as YamiElement, 'maximized');

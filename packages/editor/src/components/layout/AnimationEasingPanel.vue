@@ -6,6 +6,7 @@
 				id="animation-easing-settings"
 				:ref="bind('easingSettings')"
 				value="bezier"
+				@pointerdown="onEasingSettingsPointerdown"
 			></div>
 			<SelectBox
 				id="animation-easing-id"
@@ -37,6 +38,9 @@ const onEasingIdWrite = (value: unknown) => {
 };
 const onEasingIdInput = (value: unknown) => {
 	Curve?.easingIdInput?.({ value });
+};
+const onEasingSettingsPointerdown = (event: PointerEvent) => {
+	Curve?.settingsPointerdown?.(event);
 };
 const { bind, dispose } = animationNodes.scoped();
 onUnmounted(dispose);

@@ -1,6 +1,6 @@
 import { screenScrollData } from '@app/engine/screen-scroll-data';
 import { Palette } from './palette.ts';
-import { addClass, hide, off, on, removeClass, show } from '@app/utils/element-utils.ts';
+import { hide, show } from '@app/utils/element-utils.ts';
 import { Scene } from '@app/scene/scene-window.ts';
 import { Timer } from '@app/utils/timer';
 import { getPaletteStore } from '@app/stores/palette';
@@ -10,132 +10,61 @@ import { clamp } from '@app/utils/math';
 const marqueeSelection = (el: unknown): HTMLElement | null =>
 	el instanceof HTMLElement ? el.querySelector(':scope > .selection') : null;
 
-Palette.skipScrollEvent = (function IIFE() {
-	const restore = () => {
-		if (getPaletteStore().scrollable) {
-			on(Palette.screen, 'scroll', Palette.screenUserscroll);
-		}
-	};
-	const restoreDelay = () => {
-		requestAnimationFrame(restore);
-	};
-	return () => {
-		if (getPaletteStore().scrollable) {
-			off(Palette.screen, 'scroll', Palette.screenUserscroll);
-			if (window.event?.type === 'resize') requestAnimationFrame(restoreDelay);
-			else requestAnimationFrame(restore);
-		}
-	};
-})();
+let skipScroll = false;
 
-Palette.switchScroll = (function IIFE() {
-	return function (this: typeof Palette, enabled = !getPaletteStore().scrollable) {
-		if (enabled) {
-			addClass(this.itemScroll, 'selected');
-			addClass(this.screen, 'scrollable');
-			on(this.screen, 'scroll', this.screenUserscroll);
-			off(this.screen, 'userscroll', this.screenUserscroll);
-		} else {
-			removeClass(this.itemScroll, 'selected');
-			removeClass(this.screen, 'scrollable');
-			off(this.screen, 'scroll', this.screenUserscroll);
-			on(this.screen, 'userscroll', this.screenUserscroll);
-		}
-		getPaletteStore().scrollable = enabled;
-	};
-})();
+Palette.skipScrollEvent = () => {
+	if (!getPaletteStore().scrollable) return;
+	skipScroll = true;
+	requestAnimationFrame(() => {
+		skipScroll = false;
+	});
+};
 
-Palette.switchPriority = (function IIFE() {
-	return function (this: typeof Palette, enabled = getPaletteStore().mode !== 'priority') {
-		if (enabled) {
-			addClass(this.itemPriority, 'selected');
-			if (this.marquee.visible) hide(marqueeSelection(this.marquee));
-			off(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-			on(this.marquee, 'pointermove', this.marqueePointermove);
-			on(this.marquee, 'pointerleave', this.marqueePointerleave);
-		} else {
-			removeClass(this.itemPriority, 'selected');
-			if (this.marquee.visible) show(marqueeSelection(this.marquee));
-			off(this.marquee, 'pointermove', this.marqueePointermove);
-			off(this.marquee, 'pointerleave', this.marqueePointerleave);
-			on(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-		}
-		removeClass(this.itemTag, 'selected');
-		removeClass(this.itemTerrain, 'selected');
-		removeClass(this.itemEdit, 'selected');
-		getPaletteStore().mode = enabled ? 'priority' : 'normal';
-		this.requestRendering();
-	};
-})();
+Palette.switchScroll = function (this: typeof Palette, enabled = !getPaletteStore().scrollable) {
+	getPaletteStore().scrollable = enabled;
+};
 
-Palette.switchTag = (function IIFE() {
-	return function (this: typeof Palette, enabled = getPaletteStore().mode !== 'tag') {
-		if (enabled) {
-			addClass(this.itemTag, 'selected');
-			if (this.marquee.visible) hide(marqueeSelection(this.marquee));
-			on(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-			on(this.marquee, 'pointermove', this.marqueePointermove);
-			on(this.marquee, 'pointerleave', this.marqueePointerleave);
-		} else {
-			removeClass(this.itemTag, 'selected');
-			if (this.marquee.visible) show(marqueeSelection(this.marquee));
-			off(this.marquee, 'pointermove', this.marqueePointermove);
-			off(this.marquee, 'pointerleave', this.marqueePointerleave);
-			on(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-		}
-		removeClass(this.itemPriority, 'selected');
-		removeClass(this.itemTerrain, 'selected');
-		removeClass(this.itemEdit, 'selected');
-		getPaletteStore().mode = enabled ? 'tag' : 'normal';
-		this.requestRendering();
-	};
-})();
+Palette.switchPriority = function (
+	this: typeof Palette,
+	enabled = getPaletteStore().mode !== 'priority'
+) {
+	if (this.marquee.visible) {
+		if (enabled) hide(marqueeSelection(this.marquee));
+		else show(marqueeSelection(this.marquee));
+	}
+	getPaletteStore().mode = enabled ? 'priority' : 'normal';
+	this.requestRendering();
+};
 
-Palette.switchTerrain = (function IIFE() {
-	return function (this: typeof Palette, enabled = getPaletteStore().mode !== 'terrain') {
-		if (enabled) {
-			addClass(this.itemTerrain, 'selected');
-			if (this.marquee.visible) hide(marqueeSelection(this.marquee));
-			off(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-			on(this.marquee, 'pointermove', this.marqueePointermove);
-			on(this.marquee, 'pointerleave', this.marqueePointerleave);
-		} else {
-			removeClass(this.itemTerrain, 'selected');
-			if (this.marquee.visible) show(marqueeSelection(this.marquee));
-			off(this.marquee, 'pointermove', this.marqueePointermove);
-			off(this.marquee, 'pointerleave', this.marqueePointerleave);
-			on(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-		}
-		removeClass(this.itemPriority, 'selected');
-		removeClass(this.itemTag, 'selected');
-		removeClass(this.itemEdit, 'selected');
-		getPaletteStore().mode = enabled ? 'terrain' : 'normal';
-		this.requestRendering();
-	};
-})();
+Palette.switchTag = function (this: typeof Palette, enabled = getPaletteStore().mode !== 'tag') {
+	if (this.marquee.visible) {
+		if (enabled) hide(marqueeSelection(this.marquee));
+		else show(marqueeSelection(this.marquee));
+	}
+	getPaletteStore().mode = enabled ? 'tag' : 'normal';
+	this.requestRendering();
+};
 
-Palette.switchEdit = (function IIFE() {
-	return function (this: typeof Palette, enabled = getPaletteStore().mode !== 'edit') {
-		if (enabled) {
-			addClass(this.itemEdit, 'selected');
-			if (this.marquee.visible) hide(marqueeSelection(this.marquee));
-			off(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-			on(this.marquee, 'pointermove', this.marqueePointermove);
-			on(this.marquee, 'pointerleave', this.marqueePointerleave);
-		} else {
-			removeClass(this.itemEdit, 'selected');
-			if (this.marquee.visible) show(marqueeSelection(this.marquee));
-			off(this.marquee, 'pointermove', this.marqueePointermove);
-			off(this.marquee, 'pointerleave', this.marqueePointerleave);
-			on(this.marquee, 'doubleclick', this.marqueeDoubleclick);
-		}
-		removeClass(this.itemPriority, 'selected');
-		removeClass(this.itemTag, 'selected');
-		removeClass(this.itemTerrain, 'selected');
-		getPaletteStore().mode = enabled ? 'edit' : 'normal';
-		this.requestRendering();
-	};
-})();
+Palette.switchTerrain = function (
+	this: typeof Palette,
+	enabled = getPaletteStore().mode !== 'terrain'
+) {
+	if (this.marquee.visible) {
+		if (enabled) hide(marqueeSelection(this.marquee));
+		else show(marqueeSelection(this.marquee));
+	}
+	getPaletteStore().mode = enabled ? 'terrain' : 'normal';
+	this.requestRendering();
+};
+
+Palette.switchEdit = function (this: typeof Palette, enabled = getPaletteStore().mode !== 'edit') {
+	if (this.marquee.visible) {
+		if (enabled) hide(marqueeSelection(this.marquee));
+		else show(marqueeSelection(this.marquee));
+	}
+	getPaletteStore().mode = enabled ? 'edit' : 'normal';
+	this.requestRendering();
+};
 
 Palette.windowResize = function (this: typeof Palette, _event: YamiEvent) {
 	if (this.body.clientWidth === 0) {
@@ -312,7 +241,10 @@ Palette.screenWheel = (function IIFE() {
 	}.bind(Palette);
 })();
 
-Palette.screenUserscroll = function (this: typeof Palette, _event: YamiEvent) {
+Palette.screenUserscroll = function (this: typeof Palette, event: YamiEvent) {
+	if (skipScroll) return;
+	const scrollable = getPaletteStore().scrollable;
+	if (event.type === 'scroll' ? !scrollable : scrollable) return;
 	if (getPaletteStore().state === 'open') {
 		screenScrollData(this.screen).rawScrollLeft = this.screen.scrollLeft;
 		screenScrollData(this.screen).rawScrollTop = this.screen.scrollTop;

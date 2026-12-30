@@ -14,6 +14,12 @@
 			class="file-head-searcher"
 			name="search"
 			:data-v-ref="''"
+			@input="onSearcherInput"
+			@keydown="onSearcherKeydown"
+			@focus="onSearcherFocus"
+			@blur="onSearcherBlur"
+			@compositionstart="onSearcherCompositionStart"
+			@compositionend="onSearcherCompositionEnd"
 		></YMTextBox>
 		<YMSliderBox
 			ref="viewEl"
@@ -88,6 +94,12 @@ const props = withDefaults(defineProps<Props>(), {
 	menuPopup: () => {},
 	isFolderItem: () => false
 });
+
+const emit = defineEmits<{
+	searcherKeydown: [event: KeyboardEvent];
+	searcherFocus: [event: FocusEvent];
+	searcherBlur: [event: FocusEvent];
+}>();
 
 /** 搜索框：能力在 YMTextBox 实例上，根元素只留给原生 input 事件 */
 interface SearcherApi {
@@ -287,11 +299,36 @@ function backButtonClick(_event: Event) {
 	browser?.backToParentFolder();
 }
 
-function searcherInput(event: Event) {
-	if ((event as InputEvent).inputType !== 'insertCompositionText') {
-		const text = searcherEl.value?.read?.() ?? '';
-		props.links.browser?.searchFiles(text);
-	}
+let searcherComposing = false;
+
+function searcherInput() {
+	const text = searcherEl.value?.read?.() ?? '';
+	props.links.browser?.searchFiles(text);
+}
+
+function onSearcherInput() {
+	if (!searcherComposing) searcherInput();
+}
+
+function onSearcherCompositionStart() {
+	searcherComposing = true;
+}
+
+function onSearcherCompositionEnd() {
+	searcherComposing = false;
+	searcherInput();
+}
+
+function onSearcherKeydown(event: KeyboardEvent) {
+	emit('searcherKeydown', event);
+}
+
+function onSearcherFocus(event: FocusEvent) {
+	emit('searcherFocus', event);
+}
+
+function onSearcherBlur(event: FocusEvent) {
+	emit('searcherBlur', event);
 }
 
 /** 视图滑块的 `input`：从 `read()` 取值并转发。 */
@@ -304,8 +341,6 @@ function viewInput(_value?: unknown) {
 
 onMounted(() => {
 	searcherEl.value?.addCloseButton?.();
-	searcherEl.value?.on?.('input', searcherInput);
-	searcherEl.value?.on?.('compositionend', searcherInput);
 });
 
 defineExpose({

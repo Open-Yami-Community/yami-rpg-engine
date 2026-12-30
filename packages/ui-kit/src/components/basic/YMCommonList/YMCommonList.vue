@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
+import { addElementListener } from '@ui-kit/utils/dom';
 import {
 	createCommonListCore,
 	type CommonListItem,
@@ -211,7 +212,7 @@ const on = (
 ): void => {
 	const el = root.value;
 	if (!el) return;
-	el.addEventListener(type, listener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'write':
 			writeEventEnabled = true;

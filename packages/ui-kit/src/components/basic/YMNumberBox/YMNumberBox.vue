@@ -67,9 +67,19 @@ const onInputChange = (): void => {
 	emit('change', val);
 };
 
-const onInputFocus = (event: FocusEvent): void => emit('focus', event);
+const onInputFocus = (event: FocusEvent): void => {
+	if (state.focusEventEnabled) root.value?.dispatchEvent(new FocusEvent('focus'));
+	emit('focus', event);
+};
 
-const onInputBlur = (event: FocusEvent): void => emit('blur', event);
+const onInputBlur = (event: FocusEvent): void => {
+	if (state.blurEventEnabled) root.value?.dispatchEvent(new FocusEvent('blur'));
+	emit('blur', event);
+};
+
+const onInputWheel = (event: WheelEvent): void => {
+	inputWheel(event, decimalPlaces);
+};
 
 const measureText = (text: string, font: string): { width: number } => {
 	const canvas = document.createElement('canvas');
@@ -131,9 +141,6 @@ onMounted(() => {
 	if (unitElement) {
 		input.style.paddingRight = `${unitElement.offsetWidth}px`;
 	}
-	input.addEventListener('wheel', (event) => inputWheel(event, decimalPlaces), {
-		passive: false
-	});
 	write(props.modelValue);
 	if (props.disabled) disable();
 });
@@ -156,6 +163,7 @@ onMounted(() => {
 			@change="onInputChange"
 			@focus="onInputFocus"
 			@blur="onInputBlur"
+			@wheel="onInputWheel"
 		/>
 	</div>
 </template>

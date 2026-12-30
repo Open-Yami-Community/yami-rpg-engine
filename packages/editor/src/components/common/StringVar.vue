@@ -48,11 +48,6 @@ const ym = ref<{
 	enable(): void;
 	disable(): void;
 	getFocus(mode?: string): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const setRelatedVisible = useRelatedVisibility(root);
@@ -72,11 +67,6 @@ const switchMode = (target?: string): void => ym.value?.switch(target);
 const enable = (): void => ym.value?.enable();
 const disable = (): void => ym.value?.disable();
 const getFocus = (mode?: string): void => ym.value?.getFocus(mode);
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 const onValue = (value: unknown): void => {
 	emit('update:modelValue', value);
@@ -94,7 +84,6 @@ defineExpose({
 	enable,
 	disable,
 	getFocus,
-	on,
 	setRelatedVisible,
 	root
 });
@@ -106,8 +95,7 @@ const api = {
 	switch: switchMode,
 	enable,
 	disable,
-	getFocus,
-	on
+	getFocus
 };
 
 watch(

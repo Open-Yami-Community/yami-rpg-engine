@@ -1,5 +1,5 @@
 <template>
-	<DetailBox id="fileTileset-general-detail" :ref="bind('detail')" open>
+	<DetailBox id="fileTileset-general-detail" :ref="bind('detail')" open @toggle="onDetailToggle">
 		<DetailSummary>{{
 			t('components.fileTileset-general-grid.label') || 'Tileset'
 		}}</DetailSummary>
@@ -115,6 +115,7 @@ import DetailSummary from '@app/components/common/DetailSummary.vue';
 import CustomBox from '@app/components/common/CustomBox.vue';
 import NumberBox from '@app/components/common/NumberBox.vue';
 import { fileTilesetContextKey } from './context.ts';
+import { Palette } from '@app/palette/palette.ts';
 
 const { bind, dispose } = paletteNodes.scoped();
 onUnmounted(dispose);
@@ -125,4 +126,7 @@ onUnmounted(disposeTileset);
 
 const { t } = useI18n();
 const { form, onParamInput } = inject(fileTilesetContextKey)!;
+const onDetailToggle = () => {
+	Palette?.windowResize?.(new Event('toggle') as never);
+};
 </script>

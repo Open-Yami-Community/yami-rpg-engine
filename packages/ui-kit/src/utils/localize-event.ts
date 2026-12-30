@@ -26,12 +26,19 @@ export interface WindowLocalizeAdapter {
 export const WINDOW_LOCALIZE_KEY: InjectionKey<WindowLocalizeAdapter> =
 	Symbol('yami-window-localize');
 
+const localizeListeners = new WeakMap<Element, Set<(detail: LocalizeDetail) => void>>();
+
 export function requestLocalize(element: Element, detail: LocalizeDetail): void {
-	element.dispatchEvent(new CustomEvent<LocalizeDetail>(LOCALIZE_EVENT, { detail }));
+	const listeners = localizeListeners.get(element);
+	if (!listeners) return;
+	for (const listener of listeners) listener(detail);
 }
 
 export function onLocalize(element: Element, listener: (detail: LocalizeDetail) => void): void {
-	element.addEventListener(LOCALIZE_EVENT, (event) => {
-		listener((event as CustomEvent<LocalizeDetail>).detail);
-	});
+	let listeners = localizeListeners.get(element);
+	if (!listeners) {
+		listeners = new Set();
+		localizeListeners.set(element, listeners);
+	}
+	listeners.add(listener);
 }

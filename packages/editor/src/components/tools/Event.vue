@@ -6,6 +6,12 @@
 		class="opaque"
 		@apply="onApply"
 		@confirm="onConfirm"
+		@open="onWindowOpen"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+		@resize="onWindowResize"
+		@maximize="onWindowMaximize"
+		@unmaximize="onWindowUnmaximize"
 	>
 		<template #title
 			><TitleBar id="event-title"
@@ -22,19 +28,33 @@
 				:node-extras="nodeExtras"
 				:node-class="nodeClass"
 				:node-icon-renderer="nodeIconRenderer"
-				@select="onContextChange"
+				@select="onListSelect"
 				@change="onContextChange"
+				@pointerdown.capture="onListPointerdown"
+				@popup="onListPopup"
 			/>
 		</div>
 		<div class="field-set input pad" id="event-commands-fieldset" :ref="bind('fieldset')">
 			<div class="legend">{{ t('components.event-commands-gutter-background.label') }}</div>
 			<div class="box" id="event-commands-gutter-background" />
-			<CommandList id="event-commands" :ref="bind('commands')" />
+			<CommandList
+				id="event-commands"
+				:ref="bind('commands')"
+				@change="onCommandListChange"
+				@input="onCommandListChange"
+				@update="onCommandListUpdate"
+				@scroll="onCommandListScroll"
+			/>
 			<div class="box" id="event-commands-gutter-outer" :ref="bind('gutterOuter')">
 				<div class="box" id="event-commands-gutter-inner" :ref="bind('gutterInner')" />
 			</div>
 		</div>
-		<SelectBox id="event-type" v-tip="t('components.event-type.tip')" :ref="bind('type')" />
+		<SelectBox
+			id="event-type"
+			v-tip="t('components.event-type.tip')"
+			:ref="bind('type')"
+			@input="onTypeInput"
+		/>
 	</WindowFrame>
 </template>
 
@@ -45,6 +65,8 @@ import { eventEditorNodes } from '@app/composables/editor-window-nodes';
 import { removeTextTags, parseEventType } from '@app/composables/useCommandParse.ts';
 import { EventEditor } from '@app/commands/event-editor.ts';
 import { emitCustom } from '@app/events/custom-events';
+import { hasClass } from '@app/utils/element-utils';
+import { Timer } from '@app/utils/timer';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
 import CommandList from '@app/components/common/CommandList.vue';
@@ -98,6 +120,48 @@ const onApply = () => {
 
 const onConfirm = () => {
 	EventEditor?.confirm?.();
+};
+const onWindowClose = (event: Event) => {
+	EventEditor?.windowClose?.(event as never);
+};
+const isWindowMaximized = () =>
+	hasClass(eventEditorNodes.pickHandle('root')?.element() as HTMLElement, 'maximized');
+const onWindowOpen = () => {
+	Timer.windowOpen?.(isWindowMaximized());
+};
+const onWindowClosed = () => {
+	Timer.windowClosed?.(isWindowMaximized());
+	EventEditor?.windowClosed?.(new Event('closed') as never);
+};
+const onWindowMaximize = () => {
+	Timer.windowMaximize?.();
+};
+const onWindowUnmaximize = () => {
+	Timer.windowUnmaximize?.();
+};
+const onWindowResize = () => {
+	EventEditor?.windowResize?.(new Event('resize') as never);
+};
+const onListPointerdown = (event: PointerEvent) => {
+	EventEditor?.listPointerdown?.(event);
+};
+const onListSelect = (event: Event) => {
+	EventEditor?.listSelect?.(event as never);
+};
+const onListPopup = (event: Event) => {
+	EventEditor?.listPopup?.(event as never);
+};
+const onTypeInput = (value: unknown) => {
+	EventEditor?.typeInput?.({ value } as never);
+};
+const onCommandListChange = (event: Event) => {
+	EventEditor?.commandListChange?.(event as never);
+};
+const onCommandListUpdate = (event: Event) => {
+	EventEditor?.commandListUpdate?.(event as never);
+};
+const onCommandListScroll = (event: Event) => {
+	EventEditor?.commandListScroll?.(event as never);
 };
 
 onMounted(() => {});

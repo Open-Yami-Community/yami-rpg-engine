@@ -62,10 +62,13 @@ Variable.panelKeydown = function (event: KeyboardEvent) {
 	}
 };
 
-Variable.searcherInput = function (this: YamiElement, event: InputEvent) {
+Variable.searcherInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType === 'insertCompositionText') {
 		return;
 	}
-	const text = (this.input as { value: string }).value;
+	const text =
+		typeof event.value === 'string'
+			? event.value
+			: ((Variable.searcher as YamiElement).input as { value: string }).value;
 	Variable.list.searchNodesDebounced(text);
 };

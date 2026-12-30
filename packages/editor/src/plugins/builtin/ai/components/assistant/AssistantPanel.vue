@@ -6,7 +6,13 @@
 		:style="{ left: `${left}px`, top: `${top}px`, zIndex: panelZ }"
 		@keydown="onPanelKeydown"
 	>
-		<header id="ai-assistant-head" @pointerdown="onHeadPointerdown">
+		<header
+			id="ai-assistant-head"
+			@pointerdown="onHeadPointerdown"
+			@pointermove="onPointerMove"
+			@pointerup="onPointerUp"
+			@pointercancel="onPointerUp"
+		>
 			<span id="ai-assistant-title">{{ t('components.ai-assistant-window.title') }}</span>
 			<button
 				id="ai-assistant-close"
@@ -34,6 +40,7 @@ import {
 	watch
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useEventListener } from '@app/composables/useEventListener';
 import { Editor } from '@app/services/project/editor.ts';
 import { getAssistantUiStore } from '@app/plugins/builtin/ai/stores/assistant-ui';
 import { getEditorStore } from '@app/stores/editor';
@@ -139,9 +146,6 @@ function onHeadPointerdown(event: PointerEvent): void {
 		startTop: top.value
 	};
 	head.setPointerCapture(event.pointerId);
-	window.addEventListener('pointermove', onPointerMove);
-	window.addEventListener('pointerup', onPointerUp);
-	window.addEventListener('pointercancel', onPointerUp);
 	event.preventDefault();
 	event.stopPropagation();
 }
@@ -159,9 +163,6 @@ function onPointerMove(event: PointerEvent): void {
 function onPointerUp(): void {
 	if (!drag) return;
 	drag = null;
-	window.removeEventListener('pointermove', onPointerMove);
-	window.removeEventListener('pointerup', onPointerUp);
-	window.removeEventListener('pointercancel', onPointerUp);
 	savePosition();
 }
 
@@ -245,19 +246,20 @@ watch(
 	}
 );
 
+useEventListener(window, 'keydown', (event) => onWindowKeydown(event as KeyboardEvent), {
+	native: true
+});
+useEventListener(window, 'resize', onResize);
+
 onMounted(() => {
 	if (ui.open) {
 		syncPosition();
 		prepareAssistantSession();
 	}
-	window.addEventListener('keydown', onWindowKeydown, true);
-	window.addEventListener('resize', onResize);
 	offContext = onCustom('editor-context-change', () => panelRef.value?.refresh());
 });
 
 onBeforeUnmount(() => {
-	window.removeEventListener('keydown', onWindowKeydown, true);
-	window.removeEventListener('resize', onResize);
 	offContext?.();
 	offContext = null;
 });

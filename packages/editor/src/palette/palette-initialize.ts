@@ -2,7 +2,7 @@ import { paletteNodes } from '@app/composables/palette-nodes';
 import { Palette } from './palette.ts';
 import type { PaletteCanvasElement, PaletteMarqueeExtensions } from './palette.ts';
 import { queryElementsByIds, renderDetached } from '@app/utils/dom';
-import { addScrollbars, hide, on } from '@app/utils/element-utils.ts';
+import { addScrollbars, hide } from '@app/utils/element-utils.ts';
 import { Timer } from '@app/utils/timer';
 import { h } from 'vue';
 import { getPaletteStore } from '@app/stores/palette';
@@ -11,6 +11,10 @@ import { FrameGenerator } from './tile-frame-generator.ts';
 import { TileFrame } from './tile-frame-index.ts';
 import { useTileNodeWindow } from '@app/composables/useTileNodeWindow';
 import type { YamiElement } from '@app/types/element-api';
+import { onCustomEvent } from '@app/events/custom-events';
+import { observeElementSize } from '@app/utils/dom';
+
+let resizeDisposers: Array<() => void> = [];
 
 Palette.initialize = function (this: typeof Palette) {
 	if (!paletteNodes.pickHandle('frame')?.element()) return;
@@ -22,11 +26,6 @@ Palette.initialize = function (this: typeof Palette) {
 	this.screen = paletteNodes.pickHandle('screen')?.element() as YamiElement;
 	this.marquee = paletteNodes.pickHandle('marquee')?.element() as YamiElement &
 		PaletteMarqueeExtensions;
-	this.itemScroll = paletteNodes.pickHandle('scroll')?.element() as YamiElement;
-	this.itemPriority = paletteNodes.pickHandle('priority')?.element() as YamiElement;
-	this.itemTag = paletteNodes.pickHandle('tag')?.element() as YamiElement;
-	this.itemTerrain = paletteNodes.pickHandle('terrain')?.element() as YamiElement;
-	this.itemEdit = paletteNodes.pickHandle('edit')?.element() as YamiElement;
 	this.zoomSlider = paletteNodes.pickHandle('zoom')?.element() as YamiElement;
 	addScrollbars(this.screen);
 
@@ -133,11 +132,11 @@ Palette.initialize = function (this: typeof Palette) {
 		}
 	};
 
-	window.addEventListener('themechange', this.themechange);
-	on(this.page, 'resize', this.windowResize);
-	on(paletteNodes.pickHandle('detail'), 'toggle', this.windowResize);
-	on(this.screen, 'userscroll', this.screenUserscroll);
-	on(this.screen, 'blur', this.screenBlur);
+	onCustomEvent('themechange', this.themechange);
+	resizeDisposers.forEach((dispose) => dispose());
+	resizeDisposers = [
+		observeElementSize(this.page, () => this.windowResize?.(new Event('resize')))
+	];
 
 	AutoTile.initialize!();
 	FrameGenerator.initialize!();

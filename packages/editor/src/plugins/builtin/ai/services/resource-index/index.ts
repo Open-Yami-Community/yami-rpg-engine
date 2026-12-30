@@ -12,6 +12,7 @@ import type {
 	ResourceRecord,
 	ResourceSearchHit
 } from './types.ts';
+import { onCustomEvent } from '@app/events/custom-events';
 
 interface ResourceIndexSnapshot {
 	records: Map<string, ResourceRecord>;
@@ -255,10 +256,10 @@ const startRichBuild = (): Promise<void> => {
 const bindListeners = (): void => {
 	if (listenersBound || typeof window === 'undefined') return;
 	listenersBound = true;
-	window.addEventListener('datachange', () => {
+	onCustomEvent('datachange', () => {
 		if (snapshot) snapshot.dirty = true;
 	});
-	window.addEventListener('resourcechange', () => {
+	onCustomEvent('resourcechange', () => {
 		if (snapshot) snapshot.dirty = true;
 	});
 };

@@ -1,7 +1,7 @@
 import { YamiIpc } from '@app/services/ipc/bridge.ts';
 import { getQrCodeBridge, type QrCodeButtonId } from '@app/composables/qr-code-bridge';
 import { Window } from '@app/tools/window-object.ts';
-import { disable, enable, on } from '@app/utils/element-utils.ts';
+import { disable, enable } from '@app/utils/element-utils.ts';
 import { Path } from '@app/utils/config';
 import { FSP } from '@app/services/file-system/fs-bridge.ts';
 import { Log } from '@app/log/log-window.ts';
@@ -15,14 +15,26 @@ export const WebServer = new (class {
 	private control(id: QrCodeButtonId): HTMLElement | null {
 		return getQrCodeBridge()?.control(id) ?? null;
 	}
-	bindButtons() {
-		const startBtn = this.control('qr-start-button');
-		if (!startBtn) return;
-		on(startBtn, 'click', () => {
-			this.start!(Path.slash(Editor.config!.project!));
-		});
-		const closeBtn = this.control('qr-close-button');
-		on(closeBtn, 'click', () => this.stop!());
+	private ipIndex = 0;
+	private ips: string[] = [];
+
+	startButtonClick() {
+		this.start(Path.slash(Editor.config!.project!));
+	}
+
+	stopButtonClick() {
+		this.stop();
+	}
+
+	async updateButtonClick() {
+		if (this.ips.length === 0) return;
+		this.ipIndex = this.ipIndex >= this.ips.length - 1 ? 0 : this.ipIndex + 1;
+		await this.showQrCode();
+	}
+
+	private async showQrCode() {
+		const url = `http://${this.ips[this.ipIndex]}:${this.port}`;
+		this.setContent!(url, (await this.toDataUrl(url)) ?? '');
 	}
 	get enable() {
 		return YamiIpc.sync.getServerState();
@@ -59,18 +71,10 @@ export const WebServer = new (class {
 		}
 	}
 	async open() {
-		this.bindButtons!();
 		Window.open!('qr-code');
-		const ips = await WebServer.getIp();
-		let index = 0;
-		let url = `http://${ips[index]}:${WebServer.port}`;
-		this.setContent!(url, (await WebServer.toDataUrl(url)) ?? '');
-		const updateBtn = this.control('qr-update-button');
-		on(updateBtn, 'click', async () => {
-			index = index >= ips.length - 1 ? 0 : ++index;
-			url = `http://${ips[index]}:${WebServer.port}`;
-			this.setContent!(url, (await WebServer.toDataUrl(url)) ?? '');
-		});
+		this.ips = (await WebServer.getIp()) as string[];
+		this.ipIndex = 0;
+		await this.showQrCode();
 		this.load!();
 	}
 	setContent(url: string, img: string) {

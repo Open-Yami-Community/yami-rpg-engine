@@ -45,12 +45,6 @@ const makeOptions = (): CommandListApiOptions =>
 	}) as unknown as CommandListApiOptions;
 
 interface ListenerRefs {
-	scroll: EventListener;
-	focus: EventListener;
-	blur: EventListener;
-	keydown: EventListener;
-	pointerdown: EventListener;
-	pointerup: EventListener;
 	variableChange: EventListener;
 }
 
@@ -102,7 +96,6 @@ describe('rebindCommandListApi（命令列表原地热更）', () => {
 		};
 		const oldRefs = refsOf(el);
 		const oldPointermove = el.windowPointermove;
-		const removeSpy = vi.spyOn(el, 'removeEventListener');
 		const windowRemoveSpy = vi.spyOn(window, 'removeEventListener');
 
 		// 模拟新模块：原型方法被替换（热更后的新实现）
@@ -115,30 +108,13 @@ describe('rebindCommandListApi（命令列表原地热更）', () => {
 
 		rebindCommandListApi(el);
 
-		// 旧监听全部被精确移除（同引用）
-		for (const key of [
-			'scroll',
-			'focus',
-			'blur',
-			'keydown',
-			'pointerdown',
-			'pointerup'
-		] as const) {
-			expect(
-				removeSpy.mock.calls.some(([, listener]) => listener === oldRefs[key]),
-				`旧监听必须按同一引用移除：${key}`
-			).toBe(true);
-		}
 		expect(
 			windowRemoveSpy.mock.calls.some(([, listener]) => listener === oldRefs.variableChange),
 			'旧 window variablechange 监听必须移除'
 		).toBe(true);
 
-		// 新监听按"新实现"重挂（resize 已被替换成新函数）
 		const nextRefs = refsOf(el);
 		expect(nextRefs).not.toBe(oldRefs);
-		expect(nextRefs.scroll).toBe(nextResize);
-		expect(nextRefs.scroll).not.toBe(oldRefs.scroll);
 		expect(nextRefs.variableChange).not.toBe(oldRefs.variableChange);
 
 		// own 成员重绑到"新实现"
@@ -157,7 +133,6 @@ describe('rebindCommandListApi（命令列表原地热更）', () => {
 
 		commandListPrototype.windowPointermove = originalMove;
 		commandListPrototype.resize = originalResize;
-		removeSpy.mockRestore();
 		windowRemoveSpy.mockRestore();
 
 		// 重绑后仍能正常重画

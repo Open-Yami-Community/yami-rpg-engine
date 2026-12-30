@@ -160,12 +160,20 @@
 				:ref="bind('screen')"
 				tabindex="-1"
 				@keydown="onSceneScreenKeydown"
-				v-wheel="onSceneScreenWheel"
+				@blur="onSceneScreenBlur"
+				@userscroll="onSceneScreenUserscroll"
+				@dragenter="onSceneScreenDragenter"
+				@dragleave="onSceneScreenDragleave"
+				@dragover="onSceneScreenDragover"
+				@drop="onSceneScreenDrop"
+				@wheel="onSceneScreenWheel"
 			>
 				<MarqueeArea
 					id="scene-marquee"
 					:ref="bind('marquee')"
 					@pointerdown="onSceneMarqueePointerdown"
+					@pointermove="onSceneMarqueePointermove"
+					@pointerleave="onSceneMarqueePointerleave"
 					@doubleclick="onSceneMarqueeDoubleclick"
 				></MarqueeArea>
 			</div>
@@ -218,5 +226,29 @@ const onSceneMarqueePointerdown = (event: PointerEvent) => {
 };
 const onSceneMarqueeDoubleclick = (event: PointerEvent) => {
 	Scene?.marqueeDoubleclick?.(event);
+};
+const onSceneScreenBlur = (event: FocusEvent) => {
+	Scene?.screenBlur?.(event as never);
+};
+const onSceneScreenUserscroll = (event: Event) => {
+	Scene?.screenUserscroll?.(event);
+};
+const onSceneScreenDragenter = (event: DragEvent) => {
+	Scene?.screenDragenter?.call(event.currentTarget as HTMLElement, event);
+};
+const onSceneScreenDragleave = (event: DragEvent) => {
+	Scene?.screenDragleave?.call(event.currentTarget as HTMLElement, event);
+};
+const onSceneScreenDragover = (event: DragEvent) => {
+	Scene?.screenDragover?.call(event.currentTarget as HTMLElement, event);
+};
+const onSceneScreenDrop = (event: DragEvent) => {
+	Scene?.screenDrop?.call(event.currentTarget as HTMLElement, event);
+};
+const onSceneMarqueePointermove = (event: PointerEvent) => {
+	Scene?.marqueePointermove?.(event);
+};
+const onSceneMarqueePointerleave = (event: PointerEvent) => {
+	Scene?.marqueePointerleave?.(event);
 };
 </script>

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getTitleStore, titleStateKeys } from '@app/stores/title';
 import { Title } from '@app/title/title-bar.ts';
+import { Layout } from '@app/engine/layout/layout.ts';
+import { Scene } from '@app/scene/scene-window.ts';
 
 describe('useTitleStore（Title 状态反转：store 为源）', () => {
 	it('初始状态默认值', () => {
@@ -98,5 +100,17 @@ describe('Title.saveToProject（标题栏未就绪时的防御）', () => {
 		saveToProject.call({ tabBar } as never, project as never);
 		expect(project.openTabs).toEqual(['g1', 'g2']);
 		expect(project.activeTab).toBe('g2');
+	});
+});
+
+describe('Title.tabBarPointerdown', () => {
+	it('reads active tab type from tabBar when this is Title', () => {
+		const originalTabBar = Title.tabBar;
+		const readyToFocus = vi.spyOn(Layout, 'readyToFocus').mockImplementation(() => {});
+		Title.tabBar = { read: () => ({ type: 'scene' }) } as never;
+		expect(() => Title.tabBarPointerdown!(new Event('pointerdown') as never)).not.toThrow();
+		expect(readyToFocus).toHaveBeenCalledWith(Scene.screen);
+		Title.tabBar = originalTabBar;
+		readyToFocus.mockRestore();
 	});
 });

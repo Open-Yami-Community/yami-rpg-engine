@@ -1,6 +1,6 @@
 import { animationNodes } from '@app/composables/animation-nodes';
 import type { ControlApi } from '@app/composables/control-refs';
-import { addClass, hide, on, rect, removeClass, show, write } from '@app/utils/element-utils.ts';
+import { addClass, hide, rect, removeClass, show, write } from '@app/utils/element-utils.ts';
 import { controlApiOfElement } from '@app/utils/control-instance';
 import { Timer } from '@app/utils/timer';
 import { Animation } from '@app/animation/animation-window.ts';
@@ -10,6 +10,7 @@ import { headNavOf, lastNavItemOf } from '@app/engine/layout/layout.ts';
 import type { EventPayloadFields, YamiEvent } from '@app/types/editor-event';
 import { getDevicePixelContentBoxSize } from '@app/utils/css';
 import { getCurveStore } from '@app/stores/curve';
+import { onCustomEvent } from '@app/events/custom-events';
 
 export type CurveState = 'closed' | 'open' | 'suspended';
 
@@ -96,6 +97,7 @@ let curveMap: CurveMapInstance | null = null;
 let defaultItem = { name: 'No Easing', value: '' };
 let loadedList: CurveList | null = null;
 let loadedEasings: unknown = null;
+let pageResizeObserver: ResizeObserver | null = null;
 
 const initialize = (): void => {
 	// 骨架节点来自缓动面板交出的表（`pick` 带 id 兜底：引擎初始化可能早于面板挂载）
@@ -114,14 +116,13 @@ const initialize = (): void => {
 	loadedList = null;
 	loadedEasings = null;
 
-	window.addEventListener('themechange', themechange as EventListener);
-	window.addEventListener('datachange', datachange as EventListener);
-	on(page, 'resize', windowResize as (event?: Event) => void);
-	on(
-		animationNodes.pickHandle('easingSettings'),
-		'pointerdown',
-		settingsPointerdown as (event: PointerEvent) => void
-	);
+	onCustomEvent('themechange', themechange as EventListener);
+	onCustomEvent('datachange', datachange as EventListener);
+	if (typeof ResizeObserver !== 'undefined') {
+		pageResizeObserver?.disconnect();
+		pageResizeObserver = new ResizeObserver(() => windowResize());
+		pageResizeObserver.observe(page);
+	}
 };
 
 const open = (): void => {

@@ -10,6 +10,7 @@ import { FS, FSP } from '@app/services/file-system/fs-bridge.ts';
 import { filterGUID, parseFileSize, parseGUID } from '@app/services/file-system/path-utils.ts';
 import { getLazyWindow } from '@app/tools/window-registry';
 import { Cursor } from '@app/composables/usePointerObjectWindow';
+import { emitCustom } from '@app/events/custom-events';
 
 const loadCluster = () => import('@app/tools/window-cluster');
 const Scene = getLazyWindow('scene', () => loadCluster().then((m) => m.Scene));
@@ -269,7 +270,7 @@ File.planToSave = function (meta: unknown) {
 		// 队列只按「对象身份」保存（`changes` 里既有文件 meta 也有 project 级 meta），不读字段
 		const appended = append(Data.manifest.changes, meta as unknown as FileMeta);
 		if (typeof window !== 'undefined') {
-			window.dispatchEvent(new Event('resourcechange'));
+			emitCustom('resourcechange');
 		}
 		return appended;
 	} else {

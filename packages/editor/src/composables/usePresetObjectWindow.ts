@@ -2,7 +2,7 @@ import { treeRowCount, treeRowItemAt } from '@open-yami/ui-kit';
 import { presetObjectNodes } from '@app/composables/window-nodes';
 import type { ControlApi } from '@app/composables/control-refs';
 import { getWindowStore } from '@app/stores/window';
-import { getFocus, on, read, write } from '@app/utils/element-utils';
+import { getFocus, read, write } from '@app/utils/element-utils';
 import { controlApiOfElement } from '@app/utils/control-instance';
 import { treeListOf } from '@app/components/tree-list.ts';
 import type { TreeListHost } from '@open-yami/ui-kit';
@@ -78,11 +78,8 @@ function initialize(): void {
 	scene = controlOf('scene')!;
 	list = current;
 	searcher = controlOf('searcher')!;
-	const frame = controlOf('frame');
 	list.bind(() => nodes);
 	(searcher as ControlApi & { addCloseButton?(): void }).addCloseButton?.();
-	on(searcher, 'keydown', searcherKeydown);
-	on(frame, 'closed', windowClosed);
 }
 
 function open(openTarget: PresetObjectTarget): void {

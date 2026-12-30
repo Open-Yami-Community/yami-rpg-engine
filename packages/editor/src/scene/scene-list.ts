@@ -2,8 +2,8 @@ import { getListConfig, elementDataOf } from '@open-yami/ui-kit';
 import { textBoxApiOf } from '@app/utils/text-box-api';
 import { dispatchChangeEvent, rect } from '@app/utils/element-utils.ts';
 import { Codec } from '@app/engine/codec/codec.ts';
+import { find_dItem } from '@app/module/tree-utils.ts';
 import { headNavOf, lastNavItemOf } from '@app/engine/layout/layout.ts';
-import { Editor } from '@app/services/project/editor.ts';
 import { Scene } from './scene-window.ts';
 import { getYamiI18n } from '@app/i18n';
 
@@ -49,19 +49,15 @@ Scene.list.paste = function (
 				copy.shortcut = 0;
 				break;
 		}
+		let insertBefore = false;
 		if (dItem === 'auto') {
-			const folders = (Editor.project!.scene as { defaultFolders: Record<string, unknown> })
-				.defaultFolders;
-			const name = folders[copy.class];
-			dItem = !name
-				? null
-				: this.getItemByProperties!({
-						class: 'folder',
-						name: name
-					});
+			find_dItem.call(this, (item, before) => {
+				dItem = (item ?? null) as SceneItem | 'auto' | null;
+				insertBefore = before as boolean;
+			});
 		}
 		callback?.(copy);
-		this.addNodeTo!(copy, dItem);
+		this.addNodeTo!(copy, dItem, insertBefore);
 		Scene.requestRendering!();
 	}
 };

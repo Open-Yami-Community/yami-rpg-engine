@@ -11,7 +11,7 @@ import { elementDataOf, type TreeListHost } from '@open-yami/ui-kit';
 import { createTreeList, treeListOf } from '@app/components/tree-list.ts';
 import { textSuggestionNodes } from '@app/composables/suggestion-nodes';
 import { getWindowStore } from '@app/stores/window';
-import { hasClass, hide, on, show } from '@app/utils/element-utils';
+import { elementOf, hasClass, hide, show } from '@app/utils/element-utils';
 import { controlApiOfElement } from '@app/utils/control-instance';
 import { Fragment, h, render, type VNode } from 'vue';
 import { ROW_HEIGHT, TIP_MAX_LINES, TIP_MIN_BELOW_LINES } from '@app/constants/editor.ts';
@@ -126,13 +126,10 @@ TextSuggestion.initialize = function (this: TextSuggestionShape): void {
 	}
 	const { list } = this;
 	list.bind(() => this.data);
-
-	on(list, 'pointerdown', this.listPointerdown!);
-	on(list, 'update', this.listUpdate!);
-	on(list, 'open', this.listOpen!);
 };
 
 const suggestionGenerators = new WeakMap<object, () => TextSuggestionItem[]>();
+const suggestionTargets = new WeakMap<Element, TextSuggestionTarget>();
 
 const suggestionTargetOf = (target: unknown): TextSuggestionTarget | null => {
 	if (target == null) return null;
@@ -153,21 +150,33 @@ TextSuggestion.listen = function (
 	const target = suggestionTargetOf(textBox);
 	if (!target) return;
 	suggestionGenerators.set(target, generator);
-	const listen = (type: string, handler: TextBoxMethod): void => {
-		if (!handler) return;
-		const listener = (event: Event) => handler.call(target, event);
-		if (typeof target.on === 'function') {
-			target.on(type, listener);
-			return;
-		}
-		target.addEventListener?.(type, listener);
-	};
-	listen('focus', this.textBoxFocus);
-	listen('blur', this.textBoxBlur);
-	listen('keydown', this.textBoxKeydown);
-	listen('input', this.textBoxInput);
-	listen('compositionend', this.textBoxInput);
+	const element = elementOf(textBox) ?? elementOf(target);
+	if (element) suggestionTargets.set(element, target);
 };
+
+export function handleTextSuggestionEvent(
+	element: Element | null | undefined,
+	type: 'focus' | 'blur' | 'keydown' | 'input' | 'compositionend',
+	event: Event
+): void {
+	const target = element ? suggestionTargets.get(element) : undefined;
+	if (!target) return;
+	switch (type) {
+		case 'focus':
+			TextSuggestion.textBoxFocus?.call(target, event);
+			break;
+		case 'blur':
+			TextSuggestion.textBoxBlur?.call(target, event);
+			break;
+		case 'keydown':
+			TextSuggestion.textBoxKeydown?.call(target, event as KeyboardEvent);
+			break;
+		case 'input':
+		case 'compositionend':
+			TextSuggestion.textBoxInput?.call(target, event as InputEvent);
+			break;
+	}
+}
 
 TextSuggestion.open = function (this: TextSuggestionShape, target: TextSuggestionTarget): void {
 	if (this.target !== target) {

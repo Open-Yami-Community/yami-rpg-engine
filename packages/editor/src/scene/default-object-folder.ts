@@ -12,54 +12,46 @@ export interface ObjectFolderForm {
 	parallax: string;
 }
 
-const form = reactive<ObjectFolderForm>({
-	tilemap: '',
-	actor: '',
-	region: '',
-	light: '',
-	animation: '',
-	particle: '',
-	parallax: ''
-});
+export class ObjectFolderService {
+	readonly form = reactive<ObjectFolderForm>({
+		tilemap: '',
+		actor: '',
+		region: '',
+		light: '',
+		animation: '',
+		particle: '',
+		parallax: ''
+	});
 
-export const ObjectFolder: {
-	form: ObjectFolderForm;
-	initialize: (() => void) | null;
-	open: (() => void) | null;
-	confirm: (() => void) | null;
-} = {
-	form,
-	initialize: null,
-	open: null,
-	confirm: null
-};
+	initialize(): void {}
 
-ObjectFolder.initialize = function (this: typeof ObjectFolder) {};
+	open(): void {
+		Window.open!('object-folder');
+		const data = (Editor.project!.scene as { defaultFolders: Record<string, unknown> })
+			.defaultFolders;
+		Object.assign(this.form, {
+			tilemap: data.tilemap ?? '',
+			actor: data.actor ?? '',
+			region: data.region ?? '',
+			light: data.light ?? '',
+			animation: data.animation ?? '',
+			particle: data.particle ?? '',
+			parallax: data.parallax ?? ''
+		} as ObjectFolderForm);
+	}
 
-ObjectFolder.open = function (this: typeof ObjectFolder) {
-	Window.open!('object-folder');
-	const data = (Editor.project!.scene as { defaultFolders: Record<string, unknown> })
-		.defaultFolders;
-	Object.assign(form, {
-		tilemap: data.tilemap ?? '',
-		actor: data.actor ?? '',
-		region: data.region ?? '',
-		light: data.light ?? '',
-		animation: data.animation ?? '',
-		particle: data.particle ?? '',
-		parallax: data.parallax ?? ''
-	} as ObjectFolderForm);
-};
+	confirm(): void {
+		(Editor.project!.scene as { defaultFolders: Record<string, unknown> }).defaultFolders = {
+			tilemap: this.form.tilemap,
+			actor: this.form.actor,
+			region: this.form.region,
+			light: this.form.light,
+			animation: this.form.animation,
+			particle: this.form.particle,
+			parallax: this.form.parallax
+		};
+		Window.close!('object-folder');
+	}
+}
 
-ObjectFolder.confirm = function (this: typeof ObjectFolder) {
-	(Editor.project!.scene as { defaultFolders: Record<string, unknown> }).defaultFolders = {
-		tilemap: form.tilemap,
-		actor: form.actor,
-		region: form.region,
-		light: form.light,
-		animation: form.animation,
-		particle: form.particle,
-		parallax: form.parallax
-	};
-	Window.close!('object-folder');
-};
+export const ObjectFolder = new ObjectFolderService();

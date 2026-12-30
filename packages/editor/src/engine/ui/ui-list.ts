@@ -19,15 +19,19 @@ import { Menu } from '@app/components/menu-list.ts';
 import type { UIListNodeShape } from './ui-singleton.ts';
 import { Reference } from '@app/log/related-references.ts';
 import type { YamiMouseEvent } from '@app/types/editor-event';
+import { getUIStore } from '@app/stores/ui';
 
 /**
  * 搜索框的 input 处理器。
  *
  * 注册 ⇒ 触发时 `this` 是**搜索框元素**，不是 UI 单例。
  */
-const searcherInput = function (this: UIShape['searcher'], event: InputEvent) {
+const searcherInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType !== 'insertCompositionText') {
-		const text = this.input!.value;
+		const text =
+			typeof event.value === 'string'
+				? event.value
+				: String((UI.searcher as { input?: HTMLInputElement }).input?.value ?? '');
 		UI.list.searchNodesDebounced(text);
 	}
 };
@@ -382,7 +386,7 @@ export function bindUiListMembers(list: UIListNodeShape): void {
 		const copy = (GlobalClipboard as GlobalClipboardHost).read('yami.ui.object');
 		if (copy && this.data) {
 			callback?.(copy);
-			this.addNodeTo!(copy, dItem);
+			this.addNodeTo!(copy, dItem ?? getUIStore().target);
 			UIEngine.requestRendering!.call(UI);
 		}
 	};

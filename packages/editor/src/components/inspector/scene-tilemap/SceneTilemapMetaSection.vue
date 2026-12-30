@@ -9,6 +9,7 @@
 			v-tip="t('components.sceneTilemap-conditions.tip')"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<DetailBox open>
@@ -20,6 +21,7 @@
 			class="inspector-list"
 			filter="tilemap"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<DetailBox open>
@@ -30,6 +32,7 @@
 			v-tip="t('components.sceneTilemap-scripts.tip')"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<ParameterPane ref="elParameterPane" id="sceneTilemap-parameter-pane"></ParameterPane>
@@ -49,13 +52,16 @@ import DetailSummary from '@app/components/common/DetailSummary.vue';
 import ParamList from '@app/components/common/ParamList.vue';
 import ParameterPane from '@app/components/common/ParameterPane.vue';
 
-import { on } from '@app/utils/element-utils';
 const { t } = useI18n();
 
 const elConditions = ref<InstanceType<typeof ParamList> | null>(null);
 const elEvents = ref<InstanceType<typeof ParamList> | null>(null);
 const elScripts = ref<InstanceType<typeof ParamList> | null>(null);
 const elParameterPane = ref<InstanceType<typeof ParameterPane> | null>(null);
+
+const onListChange = () => {
+	Scene.listChange?.(new Event('change'));
+};
 
 onMounted(() => {
 	sceneTilemapNodes.set('conditions', elConditions.value);
@@ -68,12 +74,5 @@ onMounted(() => {
 	elEvents.value?.bind(new EventListInterface(editor, Scene));
 	elScripts.value?.bind(new ScriptListInterface(editor as { target?: { id: string } }, Scene));
 	elParameterPane.value?.bind(elScripts.value);
-	[
-		sceneTilemapNodes.pickHandle('conditions'),
-		sceneTilemapNodes.pickHandle('events'),
-		sceneTilemapNodes.pickHandle('scripts')
-	].forEach((el) => {
-		if (el) on(el, 'change', Scene.listChange);
-	});
 });
 </script>

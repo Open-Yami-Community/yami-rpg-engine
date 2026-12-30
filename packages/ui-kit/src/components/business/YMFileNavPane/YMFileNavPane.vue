@@ -8,6 +8,7 @@
 		@keydown="keydown"
 		@pointerdown="panePointerdown"
 		@pointerup="pointerup"
+		@doubleclick="doubleclick"
 		@select="listSelect"
 	>
 		<div
@@ -43,7 +44,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, onMounted, onBeforeUnmount } from 'vue';
-import { hasClass, hasScrollBar, rect, attachDoubleclick } from '@ui-kit/utils/dom';
+import { handleDoubleclickPointerdown, hasClass, hasScrollBar, rect } from '@ui-kit/utils/dom';
 import {
 	computeRowMargins,
 	computeVisibleRange,
@@ -236,6 +237,7 @@ function panePointerdown(event: PointerEvent): void {
 		}
 	}
 	pointerdown(event);
+	handleDoubleclickPointerdown(node, event, (e) => doubleclick(e));
 }
 
 function load(...folders: FileItem[]): void {
@@ -750,7 +752,6 @@ onMounted(() => {
 		foot: null
 	});
 
-	attachDoubleclick(node, doubleclick);
 	selectEventEnabled = true;
 
 	if (typeof ResizeObserver !== 'undefined') {

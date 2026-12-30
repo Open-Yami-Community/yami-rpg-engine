@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, shallowRef, type Component } from 'vue';
-import { dispatchChangeEvent, dispatchUpdateEvent, read } from '@ui-kit/utils/dom';
+import {
+	addElementListener,
+	dispatchChangeEvent,
+	dispatchUpdateEvent,
+	read
+} from '@ui-kit/utils/dom';
 import YMDetailBox from '@ui-kit/components/basic/YMDetailBox/YMDetailBox.vue';
 import YMDetailSummary from '@ui-kit/components/basic/YMDetailSummary/YMDetailSummary.vue';
 import { createParamPaneCore, type ParamDef } from './param-pane-core';
@@ -598,9 +603,7 @@ const update = (): void => {
 		const host = scriptListHostOf();
 		if (host) dispatchChangeEvent(host);
 	}
-	if (self.updateEventEnabled) {
-		dispatchUpdateEvent(el!);
-	}
+	dispatchUpdateEvent(el!);
 	void nextTick(() => self.onResize?.());
 	scriptChangeActive.value = true;
 };
@@ -620,7 +623,7 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	el!.addEventListener(type, listener, options);
+	addElementListener(el, type, listener, options);
 	if (type === 'update') {
 		api.updateEventEnabled = true;
 	}

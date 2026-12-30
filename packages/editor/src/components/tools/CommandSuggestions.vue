@@ -5,6 +5,10 @@
 		class="hidden"
 		:node-extras="nodeExtras"
 		:node-icon-renderer="nodeIconRenderer"
+		@keydown="onListKeydown"
+		@pointerdown="onListPointerdown"
+		@update="onListUpdate"
+		@open="onListOpen"
 	/>
 </template>
 
@@ -12,6 +16,7 @@
 import { h, onMounted, onUnmounted, type VNode } from 'vue';
 import { getLocalStore } from '@app/stores/local';
 import { commandSuggestionNodes } from '@app/composables/suggestion-nodes';
+import { CommandSuggestion } from '@app/commands/command-tip.ts';
 import TreeList from '@app/components/common/TreeList.vue';
 
 const local = getLocalStore();
@@ -48,6 +53,27 @@ const nodeExtras = (item: unknown): VNode[] => {
 
 const { bind, dispose } = commandSuggestionNodes.scoped();
 onUnmounted(dispose);
+
+const onListKeydown = (event: KeyboardEvent) => {
+	if (CommandSuggestion.list) {
+		CommandSuggestion.listKeydown?.call(CommandSuggestion.list as never, event);
+	}
+};
+const onListPointerdown = (event: PointerEvent) => {
+	if (CommandSuggestion.list) {
+		CommandSuggestion.listPointerdown?.call(CommandSuggestion.list as never, event);
+	}
+};
+const onListUpdate = (event: Event) => {
+	if (CommandSuggestion.list) {
+		CommandSuggestion.listUpdate?.call(CommandSuggestion.list as never, event);
+	}
+};
+const onListOpen = (event: Event) => {
+	if (CommandSuggestion.list) {
+		CommandSuggestion.listOpen?.call(CommandSuggestion.list as never, event as never);
+	}
+};
 
 onMounted(() => {});
 </script>

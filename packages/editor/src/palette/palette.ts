@@ -51,11 +51,6 @@ export interface PaletteShape {
 	context: CanvasRenderingContext2D;
 	screen: YamiElement;
 	marquee: YamiElement & PaletteMarqueeExtensions;
-	itemScroll: YamiElement;
-	itemPriority: YamiElement;
-	itemTag: YamiElement;
-	itemTerrain: YamiElement;
-	itemEdit: YamiElement;
 	zoomSlider: YamiElement;
 	meta: FileMeta | null;
 	images: Record<string, HTMLImageElement | symbol | null>;

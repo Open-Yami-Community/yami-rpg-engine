@@ -13,7 +13,6 @@ import {
 import { getElementWriter } from '@app/utils/dom';
 import { getBrowserInstance } from '@app/stores/browser.ts';
 import { Window } from '@app/tools/window-object.ts';
-import { on } from '@app/utils/element-utils';
 import { Animation } from '@app/animation/animation-window.ts';
 import { Command } from '@app/commands/command-object.ts';
 import { Data } from '@app/data/data-object.ts';
@@ -260,19 +259,7 @@ const motionItems = (animationId: string) =>
 	};
 
 	FileActor.sprites = {
-		initialize: function (this, list: ListShape) {
-			on(list, 'change', (_event: Event) => {
-				const guid = FileActor.meta!.guid;
-				if (Scene.actors instanceof Array) {
-					for (const actor of Scene.actors) {
-						if (actor.actorId === guid) {
-							Scene.destroyObjectContext!(actor);
-							Scene.loadActorContext!(actor);
-						}
-					}
-				}
-			});
-		},
+		initialize: function (this, _list: ListShape) {},
 		parse: function ({ id, image }: { id: string; image: string }) {
 			Command.invalid = false;
 			const animationId = FileActor.target!.animationId;

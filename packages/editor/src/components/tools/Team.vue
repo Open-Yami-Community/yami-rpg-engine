@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame id="team" ref="frame" @confirm="onConfirm">
+	<WindowFrame
+		id="team"
+		ref="frame"
+		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.team.title') }}
@@ -16,6 +22,8 @@
 				@select="onListSelect"
 				@popup="onListPopup"
 				@change="onListChange"
+				@keydown="onListKeydown"
+				@pointerdown="onListPointerdown"
 			/>
 		</div>
 	</WindowFrame>
@@ -94,6 +102,18 @@ const onListChange = (event: Event & { value?: unknown }) => {
 
 const onConfirm = () => {
 	Team?.confirm?.();
+};
+const onWindowClose = (event: Event) => {
+	Team?.windowClose?.(event as YamiEvent);
+};
+const onWindowClosed = () => {
+	Team?.windowClosed?.(new Event('closed') as YamiEvent);
+};
+const onListKeydown = (event: KeyboardEvent) => {
+	if (Team.list) Team.listKeydown?.call(Team.list as never, event);
+};
+const onListPointerdown = (event: PointerEvent) => {
+	if (Team.list) Team.listPointerdown?.call(Team.list as never, event);
 };
 
 const frame = ref<InstanceType<typeof WindowFrame> | null>(null);

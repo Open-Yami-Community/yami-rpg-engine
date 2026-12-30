@@ -110,17 +110,27 @@
 			@record="onLayerListRecord"
 			@popup="onLayerListPopup"
 			@change="onLayerListChange"
+			@keydown.capture="onLayerListKeydown"
+			@scroll="onLayerListScroll"
+			@pointerdown="onLayerListPointerdown"
 		></TreeList>
 		<div
 			class="box"
 			id="animation-timeline-list-outer"
 			:ref="bind('timelineListOuter')"
 			tabindex="0"
+			@keydown="onOuterTimelineListKeydown"
+			@scroll="onOuterTimelineListScroll"
+			@blur="onOuterTimelineListBlur"
+			@pointerdown="onOuterTimelineListPointerdown"
 		>
 			<div
 				class="box"
 				id="animation-timeline-list-inner"
 				:ref="bind('timelineListInner')"
+				@pointermove="onInnerTimelineListPointermove"
+				@pointerleave="onInnerTimelineListPointerleave"
+				@dblclick="onInnerTimelineListDblclick"
 			></div>
 			<div class="box" id="animation-timeline-cursor" :ref="bind('timelineCursor')"></div>
 			<div class="box" id="animation-timeline-marquee" :ref="bind('timelineMarquee')"></div>
@@ -261,6 +271,39 @@ const onLayerListChange = (event: Event) => {
 };
 const onTimelineToolbarPointerdown = (event: PointerEvent) => {
 	Animation?.timelineToolbarPointerdown?.(event);
+};
+const onLayerListKeydown = (event: KeyboardEvent) => {
+	if (Animation.layerList) Animation.layerListKeydown?.call(Animation.layerList, event);
+};
+const onLayerListScroll = (event: Event) => {
+	if (Animation.layerList) Animation.layerListScroll?.call(Animation.layerList.element, event);
+};
+const onLayerListPointerdown = (event: PointerEvent) => {
+	if (Animation.layerList) Animation.layerListPointerdown?.call(Animation.layerList, event);
+};
+const onOuterTimelineListKeydown = (event: KeyboardEvent) => {
+	Animation?.outerTimelineListKeydown?.call(event.currentTarget as HTMLElement, event);
+};
+const onOuterTimelineListScroll = (event: Event) => {
+	Animation?.outerTimelineListScroll?.call(event.currentTarget as HTMLElement, event);
+};
+const onOuterTimelineListBlur = (event: FocusEvent) => {
+	Animation?.outerTimelineListBlur?.call(event.currentTarget as HTMLElement, event);
+};
+const onOuterTimelineListPointerdown = (event: PointerEvent) => {
+	Animation?.outerTimelineListPointerdown?.call(
+		event.currentTarget as HTMLElement,
+		event as never
+	);
+};
+const onInnerTimelineListPointermove = (event: PointerEvent) => {
+	Animation?.innerTimelineListPointermove?.(event);
+};
+const onInnerTimelineListPointerleave = (event: PointerEvent) => {
+	Animation?.innerTimelineListPointerleave?.(event);
+};
+const onInnerTimelineListDblclick = (event: MouseEvent) => {
+	Animation?.innerTimelineListDblclick?.call(event.currentTarget as HTMLElement, event as never);
 };
 const { bind, dispose } = animationNodes.scoped();
 onUnmounted(dispose);

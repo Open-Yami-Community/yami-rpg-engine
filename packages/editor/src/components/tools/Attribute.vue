@@ -1,5 +1,13 @@
 <template>
-	<WindowFrame id="attribute" ref="frame" show-apply @apply="onApply" @confirm="onConfirm">
+	<WindowFrame
+		id="attribute"
+		ref="frame"
+		show-apply
+		@apply="onApply"
+		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.attribute.title') }}
@@ -18,11 +26,20 @@
 				@record="onListRecord"
 				@open="onListOpen"
 				@popup="onListPopup"
+				@keydown="onListKeydown"
+				@pointerdown="onListPointerdown"
+				@pointerdown.capture="onListPointerdownCapture"
+				@doubleclick.capture="onListDoubleclick"
 			/>
 		</div>
 		<div class="field-set" id="attribute-properties-fieldset">
 			<div class="legend">{{ t('components.attribute-properties-flex.label') }}</div>
-			<div class="flex-box" id="attribute-properties-flex" ref="panelRef">
+			<div
+				class="flex-box"
+				id="attribute-properties-flex"
+				ref="panelRef"
+				@keydown="onPanelKeydown"
+			>
 				<div class="flex-item">
 					<div class="text">{{ t('components.attribute-name.label') }}</div>
 					<TextBox
@@ -130,6 +147,7 @@
 						v-tip="t('components.attribute-enum.tip')"
 						ref="enumRef"
 						type="enum-group"
+						@input="onEnumInput"
 					/>
 				</div>
 				<div class="flex-item">
@@ -139,11 +157,12 @@
 						id="attribute-note"
 						v-tip="t('components.attribute-note.tip')"
 						ref="noteRef"
+						@input="onNoteInput"
 					/>
 				</div>
 			</div>
 		</div>
-		<TextBox id="attribute-searcher" ref="searcherRef" name="search" />
+		<TextBox id="attribute-searcher" ref="searcherRef" name="search" @input="onSearcherInput" />
 	</WindowFrame>
 </template>
 
@@ -152,6 +171,7 @@ import { h, onMounted, type VNode, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { YamiElement } from '@app/types/element-api';
 import { Attribute } from '@app/attribute/attribute-window.ts';
+import { Reference } from '@app/log/related-references';
 import {
 	provideAttributeHandles,
 	resetAttributeHandles,
@@ -249,6 +269,36 @@ const onApply = () => {
 
 const onConfirm = () => {
 	Attribute?.confirm?.();
+};
+const onWindowClose = (event: Event) => {
+	Attribute?.windowClose?.(event);
+};
+const onWindowClosed = () => {
+	Attribute?.windowClosed?.(new Event('closed'));
+};
+const onListKeydown = (event: KeyboardEvent) => {
+	if (Attribute.list) Attribute.listKeydown?.call(Attribute.list, event);
+};
+const onListPointerdown = (event: PointerEvent) => {
+	if (Attribute.list) Attribute.listPointerdown?.call(Attribute.list, event);
+};
+const onListPointerdownCapture = (event: PointerEvent) => {
+	if (Attribute.list) Reference.getPointerdownListener!(Attribute.list as never)(event);
+};
+const onListDoubleclick = (event: MouseEvent) => {
+	Attribute?.listDoubleclick?.(event);
+};
+const onEnumInput = (value: unknown) => {
+	Attribute?.enumInput?.({ value } as Event & { value?: unknown });
+};
+const onNoteInput = (value: string) => {
+	Attribute?.noteInput?.({ value } as InputEvent & { value?: string });
+};
+const onPanelKeydown = (event: KeyboardEvent) => {
+	Attribute?.panelKeydown?.(event);
+};
+const onSearcherInput = (value: string) => {
+	Attribute?.searcherInput?.({ value } as InputEvent & { value?: string });
 };
 
 onMounted(() => {});

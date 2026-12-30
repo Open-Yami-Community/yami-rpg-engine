@@ -1,5 +1,10 @@
 <template>
-	<WindowFrame id="choice" :ref="controlRef('choice')" @confirm="onConfirm">
+	<WindowFrame
+		id="choice"
+		:ref="controlRef('choice')"
+		@confirm="onConfirm"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.choice.title') }}
@@ -22,9 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { on } from '@app/utils/element-utils.ts';
 import { useChoicesSchema } from '@app/composables/useChoicesSchema';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
@@ -34,7 +37,7 @@ import { useControlRefs } from '@app/composables/control-refs';
 /** 控件 id 联合：模板与脚本共用，拼错在 tsc / vue-tsc 就红。 */
 type Id = 'choice' | 'choice-content';
 
-const { controls, controlRef } = useControlRefs<Id>();
+const { controlRef } = useControlRefs<Id>();
 
 const Choices = useChoicesSchema();
 
@@ -46,9 +49,9 @@ const onConfirm = () => {
 	Choices?.confirm?.();
 };
 
-onMounted(() => {
-	on(controls['choice'], 'closed', () => Choices.windowClosed?.(new Event('closed')));
-});
+const onWindowClosed = () => {
+	Choices?.windowClosed?.(new Event('closed'));
+};
 </script>
 
 <style lang="scss">

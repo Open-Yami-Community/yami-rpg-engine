@@ -5,9 +5,15 @@ import { useEventListener } from '@ui-kit/composables/useEventListener';
 
 interface Props {
 	id?: string;
+	wheelTarget?: HTMLElement | null;
+	variant?: 'bar' | 'corner';
 }
 
-const props = withDefaults(defineProps<Props>(), { id: '' });
+const props = withDefaults(defineProps<Props>(), {
+	id: '',
+	wheelTarget: null,
+	variant: 'bar'
+});
 
 const root = ref<HTMLElement | null>(null);
 const thumb = ref<HTMLElement | null>(null);
@@ -289,6 +295,10 @@ useEventListener(window, 'pointermove', (event) => windowPointermove(event as Po
 	enabled: draggingActive
 });
 
+const onWheel = (event: WheelEvent): void => {
+	props.wheelTarget?.dispatchEvent(new WheelEvent('wheel', event));
+};
+
 const pointerdown = (event: PointerEvent): void => {
 	if (state.dragging) return;
 	if (event.button !== 0) return;
@@ -342,7 +352,15 @@ defineExpose({ bind, updateHorizontalBar, updateVerticalBar, updateDisplay, root
 </script>
 
 <template>
-	<div ref="root" class="scroll-bar" :id="props.id" @pointerdown="pointerdown">
+	<div v-if="props.variant === 'corner'" class="scroll-corner" @wheel.passive="onWheel" />
+	<div
+		v-else
+		ref="root"
+		class="scroll-bar"
+		:id="props.id"
+		@pointerdown="pointerdown"
+		@wheel.passive="onWheel"
+	>
 		<div ref="thumb" class="scroll-thumb">
 			<div class="scroll-thumb-inner"></div>
 		</div>

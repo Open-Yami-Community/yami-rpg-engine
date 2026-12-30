@@ -365,12 +365,6 @@ export const useBrowserStore = defineStore('browser', () => {
 		initRetryCount = 0;
 		Browser.page = projectNodes.pickHandle('page')?.element() as HTMLElement;
 		Browser.searcher = Browser.links?.head?.searcher ?? null;
-		Browser.page?.addEventListener('resize', pageResize);
-		Browser.body?.on?.('keydown', bodyKeydown as (event: unknown) => void);
-		Browser.body?.on?.('open', bodyOpen as (event: unknown) => void);
-		Browser.body?.on?.('select', bodySelect as (event: unknown) => void);
-		Browser.body?.on?.('unselect', bodyUnselect as (event: unknown) => void);
-		Browser.body?.on?.('popup', bodyPopup as (event: unknown) => void);
 	}
 
 	function open(dir: string) {

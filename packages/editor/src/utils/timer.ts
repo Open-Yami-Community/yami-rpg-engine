@@ -1,5 +1,3 @@
-import { hasClass, on } from '@app/utils/element-utils';
-import { queryElementsByIds } from '@app/utils/dom';
 import { empty as fnEmpty } from '@app/utils/function';
 import { append, remove } from '@app/utils/array';
 
@@ -34,6 +32,10 @@ export class Timer {
 		null;
 	static removeUpdater: ((key: string, updater: (deltaTime: number) => void) => void) | null =
 		null;
+	static windowOpen: ((maximized: boolean) => void) | null = null;
+	static windowClosed: ((maximized: boolean) => void) | null = null;
+	static windowMaximize: (() => void) | null = null;
+	static windowUnmaximize: (() => void) | null = null;
 
 	playbackRate: number;
 	elapsed: number;
@@ -125,34 +127,20 @@ Timer.play = null;
 Timer.appendUpdater = null;
 Timer.removeUpdater = null;
 
-Timer.initialize = function (this: typeof Timer) {
-	this.timestamp = 0;
-	this.deltaTime = 0;
-	this.frameCount = 0;
-	this.frameTime = 0;
-	this.tpf = Infinity;
+Timer.windowOpen = (maximized: boolean) => {
+	if (maximized) Timer.animationWaiting++;
+};
 
-	const windowOpen = (event: Event) => {
-		if (hasClass(event.target as HTMLElement, 'maximized')) {
-			this.animationWaiting++;
-		}
-	};
-	const windowClosed = (event: Event) => {
-		if (hasClass(event.target as HTMLElement, 'maximized')) {
-			this.animationWaiting--;
-		}
-	};
-	const windowMaximize = () => {
-		this.animationWaiting++;
-	};
-	const windowUnmaximize = () => {
-		this.animationWaiting--;
-	};
-	const windows = queryElementsByIds(['event', 'selector', 'imageClip']);
-	windows.forEach((el) => on(el, 'open', windowOpen));
-	windows.forEach((el) => on(el, 'closed', windowClosed));
-	windows.forEach((el) => on(el, 'maximize', windowMaximize));
-	windows.forEach((el) => on(el, 'unmaximize', windowUnmaximize));
+Timer.windowClosed = (maximized: boolean) => {
+	if (maximized) Timer.animationWaiting--;
+};
+
+Timer.windowMaximize = () => {
+	Timer.animationWaiting++;
+};
+
+Timer.windowUnmaximize = () => {
+	Timer.animationWaiting--;
 };
 
 Timer.start = function (timestamp: number) {

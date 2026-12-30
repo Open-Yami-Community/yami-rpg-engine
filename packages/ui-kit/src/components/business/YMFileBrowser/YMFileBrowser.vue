@@ -6,12 +6,29 @@
 		:file-system="childFileSystem"
 		:path-util="childPathUtil"
 		:menu-state="childMenuState"
+		@pointerdown="pointerdown"
+		@dragstart="dragstart"
+		@dragend="dragend"
+		@dragenter="onDragEnter"
+		@dragleave="onDragLeave"
+		@dragover="onDragOver"
+		@drop="onDrop"
 	/>
 	<YMFileHeadPane
 		ref="headEl"
 		:links="links"
 		:menu-popup="props.menuPopup"
 		:is-folder-item="isFolderItem"
+		@searcher-keydown="emit('searcherKeydown', $event)"
+		@searcher-focus="emit('searcherFocus', $event)"
+		@searcher-blur="emit('searcherBlur', $event)"
+		@pointerdown="pointerdown"
+		@dragstart="dragstart"
+		@dragend="dragend"
+		@dragenter="onDragEnter"
+		@dragleave="onDragLeave"
+		@dragover="onDragOver"
+		@drop="onDrop"
 	/>
 	<YMFileBodyPane
 		ref="bodyEl"
@@ -29,6 +46,18 @@
 		:path-util="props.pathUtil"
 		:file-classes="props.fileClasses"
 		:set-icon-clip="props.setIconClip"
+		@keydown="emit('bodyKeydown', $event)"
+		@open="emit('bodyOpen', $event)"
+		@select="emit('bodySelect', $event)"
+		@unselect="emit('bodyUnselect', $event)"
+		@popup="emit('bodyPopup', $event)"
+		@pointerdown="pointerdown"
+		@dragstart="dragstart"
+		@dragend="dragend"
+		@dragenter="onDragEnter"
+		@dragleave="onDragLeave"
+		@dragover="onDragOver"
+		@drop="onDrop"
 	/>
 </template>
 
@@ -143,6 +172,17 @@ interface Props {
 	onBrowserMount?: () => void;
 	onSelectorMount?: () => void;
 }
+
+const emit = defineEmits<{
+	searcherKeydown: [event: KeyboardEvent];
+	searcherFocus: [event: FocusEvent];
+	searcherBlur: [event: FocusEvent];
+	bodyKeydown: [event: KeyboardEvent];
+	bodyOpen: [event: Event];
+	bodySelect: [event: Event];
+	bodyUnselect: [event: Event];
+	bodyPopup: [event: Event];
+}>();
 
 const props = withDefaults(defineProps<Props>(), {
 	menuPopup: () => {},
@@ -460,6 +500,26 @@ const fileElementOf = (element: HTMLElement): { path: string } | null => {
 	return file instanceof FolderItem ? (file as { path: string }) : null;
 };
 
+function onDragEnter(event: DragEvent): void {
+	if (dragging?.mode === 'os-drag') osDragover(event);
+	else dragover(event);
+}
+
+function onDragLeave(event: DragEvent): void {
+	if (dragging?.mode === 'os-drag') osDragleave(event);
+	else dragleave(event);
+}
+
+function onDragOver(event: DragEvent): void {
+	if (dragging?.mode === 'os-drag') osDragover(event);
+	else dragover(event);
+}
+
+function onDrop(event: DragEvent): void {
+	if (dragging?.mode === 'os-drag') osDrop(event);
+	else drop(event);
+}
+
 function pointerdown(_event: PointerEvent): void {
 	switch (dragging?.mode) {
 		case 'drag':
@@ -472,7 +532,6 @@ function pointerdown(_event: PointerEvent): void {
 }
 
 function dragstart(event: DragEvent): void {
-	const node = el.value as FileBrowserApi;
 	const page = getActivePage(event);
 	const handle = handleOfPage(page);
 	if (page && handle && !dragging) {
@@ -510,10 +569,6 @@ function dragstart(event: DragEvent): void {
 				ASSET_PATHS_MIME,
 				JSON.stringify({ paths: relativePaths, folders: folderPaths })
 			);
-			node.addEventListener('dragenter', dragover as EventListener);
-			node.addEventListener('dragleave', dragleave as EventListener);
-			node.addEventListener('dragover', dragover as EventListener);
-			node.addEventListener('drop', drop as EventListener);
 			if (files.length === 1 && files[0] instanceof FileItem) {
 				const name =
 					(files[0] as { basename: string; extname: string }).basename +
@@ -528,7 +583,6 @@ function dragstart(event: DragEvent): void {
 }
 
 function dragend(_event?: DragEvent): void {
-	const node = el.value as FileBrowserApi;
 	if (dragging) {
 		const { dropTarget, page } = dragging;
 		if (dropTarget instanceof HTMLElement) {
@@ -541,10 +595,6 @@ function dragend(_event?: DragEvent): void {
 			handle?.selectActiveFile?.();
 		}
 		dragging = null;
-		node.removeEventListener('dragenter', dragover as EventListener);
-		node.removeEventListener('dragleave', dragleave as EventListener);
-		node.removeEventListener('dragover', dragover as EventListener);
-		node.removeEventListener('drop', drop as EventListener);
 	}
 }
 
@@ -679,31 +729,21 @@ function drop(event: DragEvent): void {
 }
 
 function osDragstart(event: DragEvent): void {
-	const node = el.value as FileBrowserApi;
 	if (!dragging) {
 		dragging = event as Dragging;
 		(event as OsDragEvent).mode = 'os-drag';
 		(event as { dropTarget?: unknown }).dropTarget = null;
 		(event as { dropPath?: string | null }).dropPath = null;
-		node.addEventListener('dragenter', osDragover as EventListener);
-		node.addEventListener('dragleave', osDragleave as EventListener);
-		node.addEventListener('dragover', osDragover as EventListener);
-		node.addEventListener('drop', osDrop as EventListener);
 	}
 }
 
 function osDragend(_event?: DragEvent): void {
-	const node = el.value as FileBrowserApi;
 	if (dragging) {
 		const { dropTarget } = dragging;
 		if (dropTarget instanceof HTMLElement) {
 			removeClass(dropTarget, 'drop-target');
 		}
 		dragging = null;
-		node.removeEventListener('dragenter', osDragover as EventListener);
-		node.removeEventListener('dragleave', osDragleave as EventListener);
-		node.removeEventListener('dragover', osDragover as EventListener);
-		node.removeEventListener('drop', osDrop as EventListener);
 	}
 }
 
@@ -806,9 +846,6 @@ onMounted(() => {
 		setupLinks();
 		const node = el.value as FileBrowserApi;
 		if (!node) return;
-		node.addEventListener('pointerdown', pointerdown as EventListener);
-		node.addEventListener('dragstart', dragstart as EventListener);
-		node.addEventListener('dragend', dragend as EventListener);
 		windowHooksReady.value = true;
 
 		if (node.id === 'project-browser') {

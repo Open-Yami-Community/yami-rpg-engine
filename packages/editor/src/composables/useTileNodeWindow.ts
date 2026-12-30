@@ -1,6 +1,6 @@
 import { relate, getRelativeCoords } from '@app/utils/element-utils';
 import { getWindowStore } from '@app/stores/window';
-import { on, rect, css, addClass } from '@app/utils/element-utils.ts';
+import { rect, css, addClass } from '@app/utils/element-utils.ts';
 import { Timer } from '@app/utils/timer';
 import { Scene } from '@app/scene/scene-window.ts';
 import { Cursor } from '@app/composables/usePointerObjectWindow';
@@ -8,6 +8,7 @@ import { Palette } from '@app/palette/palette.ts';
 import { elementDataOf } from '@open-yami/ui-kit';
 import { clamp } from '@app/utils/math';
 import { getTileNodeHandles } from '@app/composables/auto-tile-handles';
+import { onCustomEvent } from '@app/events/custom-events';
 
 /**
  * 场景选框元素上的 `key`（`'tile' | 'terrain' | 'edit' | …` 的选区种类）是**元素数据**，
@@ -103,9 +104,7 @@ const initialize = (): void => {
 	if (!canvas) return;
 	context = canvas.getContext('2d');
 
-	window.addEventListener('dprchange', dprchange);
-	on(getScreen(), 'scroll', screenScroll);
-	on(getMarquee(), 'pointerdown', marqueePointerdown);
+	onCustomEvent('dprchange', dprchange);
 };
 
 const open = (

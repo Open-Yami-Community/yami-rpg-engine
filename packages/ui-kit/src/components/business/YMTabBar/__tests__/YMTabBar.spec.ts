@@ -212,7 +212,7 @@ describe('YMTabBar', () => {
 		const closeMark = tab.querySelector('.tab-close') as HTMLElement;
 		closeMark.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
 		expect(listData(el).dragging).toBeTruthy();
-		tab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
+		tab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 1 }));
 		expect(listData(el).dragging).toBe(null);
 	});
 

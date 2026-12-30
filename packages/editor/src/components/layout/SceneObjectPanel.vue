@@ -1,7 +1,13 @@
 <template>
 	<div class="page-frame" id="scene-object" :ref="bind('objectPage')" value="scene-object">
 		<div class="box" id="scene-list-head" :ref="bind('listHead')">
-			<TextBox id="scene-searcher" :ref="bind('searcher')" name="search"></TextBox>
+			<TextBox
+				id="scene-searcher"
+				:ref="bind('searcher')"
+				name="search"
+				@input="onSceneSearcherInput"
+				@compositionend="onSceneSearcherInput"
+			></TextBox>
 		</div>
 		<TreeList
 			id="scene-list"
@@ -15,6 +21,9 @@
 			@popup="onSceneListPopup"
 			@open="onSceneListOpen"
 			@change="onSceneListChange"
+			@keydown="onSceneListKeydown"
+			@pointerdown="onSceneListPointerdown"
+			@pointerdown.capture="onSceneListPointerdownCapture"
 		></TreeList>
 	</div>
 </template>
@@ -37,6 +46,7 @@ import { getSceneStore } from '@app/stores/scene';
 import { Data } from '@app/data/data-object.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { encodeURL } from '@app/utils/css';
+import { Reference } from '@app/log/related-references';
 
 const { bind, dispose } = sceneNodes.scoped();
 onUnmounted(dispose);
@@ -264,6 +274,23 @@ const onSceneListOpen = (event: Event & { value?: unknown }) => {
 };
 const onSceneListChange = (event: Event) => {
 	Scene?.listChange?.(event);
+};
+const onSceneListKeydown = (event: KeyboardEvent) => {
+	if (Scene.list) Scene.listKeydown?.call(Scene.list as never, event);
+};
+const onSceneListPointerdown = (event: PointerEvent) => {
+	if (Scene.list) Scene.listPointerdown?.call(Scene.list as never, event);
+};
+const onSceneListPointerdownCapture = (event: PointerEvent) => {
+	const element = sceneNodes.pickHandle('list')?.element();
+	if (element) Reference.getPointerdownListener!(element)(event);
+};
+const onSceneSearcherInput = (value: string | Event) => {
+	const text =
+		typeof value === 'string'
+			? value
+			: ((value.target as HTMLInputElement | null)?.value ?? '');
+	Scene?.searcherInput?.({ value: text } as InputEvent & { value?: string });
 };
 
 const bindObjectDrag = (): boolean => {

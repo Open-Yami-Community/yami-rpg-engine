@@ -21,6 +21,8 @@ import { getLocalStore } from '@app/stores/local';
 import { getYamiI18n } from '@app/i18n';
 import { setTooltip } from '@app/utils/element-utils.ts';
 import { GlobalClipboard } from '@app/utils/clipboard';
+import { Window } from '@app/tools/window-object.ts';
+import { EditDataInstance } from '@app/module/editdata.ts';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
@@ -71,7 +73,11 @@ const options = {
 	menuPopup: (popupOptions: MenuOptions, items: MenuItem[]) => Menu.popup(popupOptions, items),
 	getVariable,
 	ctrl: (key: string) => ctrl(key),
-	setTooltip: (el: HTMLElement, tip: string) => setTooltip(el, tip)
+	setTooltip: (el: HTMLElement, tip: string) => setTooltip(el, tip),
+	openEdit: (list: HTMLElement) => {
+		Window.open!('edit-data');
+		void EditDataInstance.open(list);
+	}
 };
 
 interface CommandListStaticsType {

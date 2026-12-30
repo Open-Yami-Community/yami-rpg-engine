@@ -40,12 +40,13 @@ import { Inspector } from '@app/inspector/inspector.ts';
 import DetailBox from '@app/components/common/DetailBox.vue';
 import DetailSummary from '@app/components/common/DetailSummary.vue';
 
-import { on } from '@app/utils/element-utils';
 const { t } = useI18n();
 
 const { form, sync, updateImage, windowResize } = useFileImagePage();
 
 const elImage = ref<HTMLImageElement | null>(null);
+
+let pageResizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
 	const fileImage = Inspector.fileImage;
@@ -54,12 +55,18 @@ onMounted(() => {
 	}
 
 	// 页面根由 PageManager 渲染：按 DOM id 取（不再按 id 摸 inspectorEls）
-	const el = inspectorPageRoots.pickHandle('fileImage');
+	const el = inspectorPageRoots.pickHandle('fileImage')?.element();
 	const bridgeApi: PageSyncApi = { sync, updateImage };
 	inspectorPageSync.fileImage.provide(bridgeApi);
 	onUnmounted(() => inspectorPageSync.fileImage.reset(bridgeApi));
 	if (!el) return;
-	on(el, 'resize', windowResize);
+	if (typeof ResizeObserver !== 'undefined') {
+		pageResizeObserver = new ResizeObserver(() => {
+			windowResize();
+		});
+		pageResizeObserver.observe(el);
+		onUnmounted(() => pageResizeObserver?.disconnect());
+	}
 	sync();
 });
 </script>

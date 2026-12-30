@@ -63,11 +63,6 @@ const ym = ref<{
 	disable(): void;
 	getFocus(mode?: string): void;
 	setDecimals(value: number): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const setRelatedVisible = useRelatedVisibility(root);
@@ -81,11 +76,6 @@ const write = (value: unknown): void => {
 const enable = (): void => ym.value?.enable();
 const disable = (): void => ym.value?.disable();
 const getFocus = (mode?: string): void => ym.value?.getFocus(mode);
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 const onChange = (value: number): void => {
 	emit('update:modelValue', value);
@@ -105,7 +95,6 @@ defineExpose({
 	disable,
 	getFocus,
 	setDecimals,
-	on,
 	inputEl: input,
 	setRelatedVisible,
 	root

@@ -7,6 +7,9 @@
 		:style="{ left: `${ballLeft}px`, top: `${top}px` }"
 		:title="t('components.ai-assistant-ball.tip')"
 		@pointerdown="onPointerDown"
+		@pointermove="onPointerMove"
+		@pointerup="onPointerUp"
+		@pointercancel="onPointerUp"
 		@click.prevent
 		@keydown.enter.prevent="ui.openPanel()"
 		@keydown.space.prevent="ui.openPanel()"
@@ -16,8 +19,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useEventListener } from '@app/composables/useEventListener';
 import { Editor } from '@app/services/project/editor.ts';
 import { getAssistantUiStore } from '@app/plugins/builtin/ai/stores/assistant-ui';
 import { getEditorStore } from '@app/stores/editor';
@@ -91,9 +95,6 @@ function onPointerDown(event: PointerEvent): void {
 		moved: false
 	};
 	element.setPointerCapture(event.pointerId);
-	window.addEventListener('pointermove', onPointerMove);
-	window.addEventListener('pointerup', onPointerUp);
-	window.addEventListener('pointercancel', onPointerUp);
 	event.preventDefault();
 	event.stopPropagation();
 }
@@ -119,9 +120,6 @@ function onPointerMove(event: PointerEvent): void {
 function onPointerUp(): void {
 	const state = press;
 	press = null;
-	window.removeEventListener('pointermove', onPointerMove);
-	window.removeEventListener('pointerup', onPointerUp);
-	window.removeEventListener('pointercancel', onPointerUp);
 	dragging.value = false;
 	if (!state) return;
 	if (!state.moved) {
@@ -149,15 +147,9 @@ watch(
 
 onMounted(() => {
 	if (editorState.state === 'open') loadStored();
-	window.addEventListener('resize', onResize);
 });
 
-onBeforeUnmount(() => {
-	window.removeEventListener('resize', onResize);
-	window.removeEventListener('pointermove', onPointerMove);
-	window.removeEventListener('pointerup', onPointerUp);
-	window.removeEventListener('pointercancel', onPointerUp);
-});
+useEventListener(window, 'resize', onResize);
 </script>
 
 <style lang="scss">

@@ -5,10 +5,10 @@ import {
 	type RadioProxyElement,
 	type TreeListHost
 } from '@open-yami/ui-kit';
-import { getEasingPointsHandles, getEasingWindowHandles } from '@app/composables/easing-handles';
+import { getEasingWindowHandles } from '@app/composables/easing-handles';
 import { getRelativeCoords, relate } from '@app/utils/element-utils';
 import { Window } from '@app/tools/window-object.ts';
-import { getFocus, on, read, write } from '@app/utils/element-utils.ts';
+import { getFocus, write } from '@app/utils/element-utils.ts';
 import {
 	useEasingWindow,
 	clampEasingPointX,
@@ -19,7 +19,6 @@ import { ctrl } from '@app/utils/event-accessors';
 import { Data } from './data-object.ts';
 import { File } from '@app/file/file-system-core.ts';
 
-import { Inspector } from '@app/inspector/inspector.ts';
 import { GUID } from '@app/services/file-system/guid.ts';
 import { Menu } from '@app/components/menu-list.ts';
 import { TreeList } from '@app/components/tree-list.ts';
@@ -143,7 +142,7 @@ interface EasingSlots {
 	listOpen: (event: YamiEvent & { value?: EasingData }) => void;
 	listPopup: (event: PointerEvent & { value?: EasingData | null }) => void;
 	modeSelect: (event: YamiEvent) => void;
-	pointInput: (event: YamiEvent) => void;
+	pointInput: (index: number, axis: 'x' | 'y', value: number) => void;
 	scaleInput: (event: YamiEvent & { value?: number }) => void;
 	curveKeydown: (event: KeyboardEvent) => void;
 	curvePointerdown: (event: PointerEvent & EasingDrag) => void;
@@ -259,21 +258,8 @@ Easing.initialize = () => {
 		}
 	});
 
-	window.addEventListener('dprchange', Easing.dprchange as EventListener);
-	window.addEventListener('themechange', Easing.themechange as EventListener);
-	on(list, 'keydown', Easing.listKeydown);
-	const pointsHandles = getEasingPointsHandles();
-	for (const el of Object.values(pointsHandles?.points ?? {})) {
-		on(el, 'input', Easing.pointInput);
-	}
-	const easingScale = radioProxyMap['easing-scale'] as RadioProxyElement | undefined;
-	if (easingScale) on(easingScale, 'input', Easing.scaleInput);
-	if (Easing.curve) {
-		on(Easing.curve, 'keydown', Easing.curveKeydown);
-		on(Easing.curve, 'pointerdown', Easing.curvePointerdown);
-		on(Easing.curve, 'wheel', Easing.curveWheel, { passive: true });
-		on(Easing.curve, 'blur', Easing.curveBlur);
-	}
+	onCustomEvent('dprchange', Easing.dprchange as EventListener);
+	onCustomEvent('themechange', Easing.themechange as EventListener);
 };
 
 (() => {
@@ -1002,18 +988,12 @@ Easing.modeSelect = function (this: typeof Easing, _event: YamiEvent) {
 	this.requestRendering();
 }.bind(Easing);
 
-Easing.pointInput = function (this: YamiElement, _event: YamiEvent) {
-	const key = Inspector.getKey(this);
-	const value = read(this);
-	const keys = key.split('-');
-	const end = keys.length - 1;
-	let node = Easing.list!.read() as Record<string, unknown> | null;
-	for (let i = 0; i < end; i++) {
-		node = node![keys[i]] as Record<string, unknown>;
-	}
-	const property = keys[end];
-	if (node![property] !== value) {
-		node![property] = value;
+Easing.pointInput = function (index: number, axis: 'x' | 'y', value: number) {
+	const item = Easing.list?.read() as { points?: Array<Record<string, number>> } | null;
+	const point = item?.points?.[index];
+	if (!point) return;
+	if (point[axis] !== value) {
+		point[axis] = value;
 	}
 	Easing.updateMaps();
 	Easing.requestRendering();
@@ -1180,9 +1160,7 @@ Easing.confirm = function (this: typeof Easing) {
 		Data.easings = easings;
 		Data.createGUIDMap(easings);
 		File.planToSave!(Data.manifest.project.easings);
-		const datachange = new Event('datachange') as YamiEvent;
-		datachange.key = 'easings';
-		window.dispatchEvent(datachange);
+		emitCustom('datachange', { key: 'easings' });
 	}
 	Window.close!('easing');
 }.bind(Easing);
@@ -1319,6 +1297,7 @@ import { clamp, roundTo } from '@app/utils/math';
 import { computeIndexDigits } from '@app/utils/number';
 import { clone as deepClone } from '@app/utils/object';
 import { getDevicePixelContentBoxSize } from '@app/utils/css';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 
 const easingStateKeys = ['state', 'target', 'data'] as const;
 

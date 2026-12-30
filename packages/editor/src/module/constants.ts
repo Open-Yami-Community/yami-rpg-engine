@@ -3,6 +3,7 @@ import os from 'node:os';
 import fsExtra from 'fs-extra';
 import { Resources } from './resource.ts';
 import { SettingConfig } from '@app/services/project/setting-config';
+import { onCustomEvent } from '@app/events/custom-events';
 
 const GlobalPath =
 	typeof Path.resolve === 'function' ? Path.resolve(os.homedir?.() ?? '', '.openyami') : '';
@@ -55,7 +56,7 @@ export function setNoResourceObj(value: Record<string, { check: boolean }> & { '
 	NoResourceObj = value;
 }
 
-window.addEventListener('localize', () => {
+onCustomEvent('localize', () => {
 	void Resources.initialize();
 	if (!NoResourceObj['arpg-ts-english']?.check && !NoResourceObj['arpg-ts-chinese']?.check) {
 		void Resources.open();

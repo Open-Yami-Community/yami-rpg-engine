@@ -1,24 +1,26 @@
 import { getUiNode, uiNodes, UI_NODE_IDS } from '@app/composables/ui-nodes';
 import { controlApiOfElement } from '@app/utils/control-instance';
 import { textBoxApiOf } from '@app/utils/text-box-api';
-import { queryElementsByIds } from '@app/utils/dom';
+import { observeElementSize, queryElementsByIds } from '@app/utils/dom';
 import { elementDataOf, treeListHandleOf } from '@open-yami/ui-kit';
 import { getListConfig } from '@open-yami/ui-kit';
 import type { UIShape, UINodeShape, UIControlPoints, UIListNodeShape } from './ui-singleton.ts';
 import { UIEngine } from './ui-engine.ts';
 import { bindUiListConfig, bindUiListMembers } from './ui-list.ts';
 import type { DynamicShape } from '@app/types/shapes.ts';
-import { addScrollbars, hide, on, write } from '@app/utils/element-utils.ts';
+import { addScrollbars, hide, write } from '@app/utils/element-utils.ts';
 import { Timer } from '@app/utils/timer';
 import { File } from '@app/file/file-system-core.ts';
 import { History } from '@app/tools/history.ts';
 import { Reference } from '@app/log/related-references.ts';
-import { GL } from '@app/engine/webgl/webgl-init.ts';
 import { ImageTexture } from '@app/engine/webgl/image-texture.ts';
 import { Matrix } from '@app/engine/webgl/matrix2.ts';
 import { getUIStore } from '@app/stores/ui';
 import type { YamiElement } from '@app/types/element-api';
 import { roundTo } from '@app/utils/math';
+import { onCustomEvent } from '@app/events/custom-events';
+
+let resizeDisposers: Array<() => void> = [];
 
 let uiEngineInitialized = false;
 
@@ -343,24 +345,18 @@ const initialize = function (this: UIShape) {
 		this.planToSave!();
 	};
 
-	window.addEventListener('themechange', this.themechange!);
-	window.addEventListener('localizationchange', this.localizationchange!);
+	onCustomEvent('themechange', this.themechange!);
+	onCustomEvent('localizationchange', this.localizationchange!);
 	window.addEventListener('keydown', this.keydown!);
 	window.addEventListener('keydown', Reference.getKeydownListener!(list));
-	on(this.page, 'resize', this.windowResize!);
-	on(GL.canvas, 'webglcontextrestored', this.webglRestored!);
-	on(this.screen, 'userscroll', this.screenUserscroll!);
-	on(this.screen, 'blur', this.screenBlur!);
-	on(this.marquee, 'pointermove', this.marqueePointermove!);
-	on(this.marquee, 'pointerleave', this.marqueePointerleave!);
-	on(this.searcher, 'input', this.searcherInput!);
-	on(this.searcher, 'compositionend', this.searcherInput!);
-	on(list, 'keydown', this.listKeydown!);
-	on(list, 'pointerdown', this.listPointerdown!);
-	on(list, 'pointerdown', Reference.getPointerdownListener!(list), {
-		capture: true
-	});
-	on(elementDataOf<{ page?: HTMLElement | null }>(list).page, 'resize', this.listPageResize!);
+	resizeDisposers.forEach((dispose) => dispose());
+	resizeDisposers = [
+		observeElementSize(this.page, () => this.windowResize?.(new Event('resize'))),
+		observeElementSize(elementDataOf<{ page?: HTMLElement | null }>(list).page, () =>
+			this.listPageResize?.(new Event('resize') as never)
+		)
+	];
+	onCustomEvent('webglcontextrestored', this.webglRestored!);
 	uiEngineInitialized = true;
 };
 

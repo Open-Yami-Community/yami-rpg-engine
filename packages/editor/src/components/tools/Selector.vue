@@ -1,5 +1,15 @@
 <template>
-	<WindowFrame id="selector" :ref="bind('panel')" mode="center" @confirm="onConfirm">
+	<WindowFrame
+		id="selector"
+		:ref="bind('panel')"
+		mode="center"
+		@confirm="onConfirm"
+		@open="onWindowOpen"
+		@closed="onWindowClosed"
+		@resize="onWindowResize"
+		@maximize="onWindowMaximize"
+		@unmaximize="onWindowUnmaximize"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.selector.title') }}
@@ -15,6 +25,8 @@
 
 <script setup lang="ts">
 import { getSelectorStore } from '@app/stores/selector.ts';
+import { hasClass } from '@app/utils/element-utils';
+import { Timer } from '@app/utils/timer';
 import { onMounted } from 'vue';
 import { selectorNodes } from '@app/composables/page-shell-nodes';
 import { useI18n } from 'vue-i18n';
@@ -24,6 +36,26 @@ import FileBrowser from '../file-browser/FileBrowser.vue';
 
 const onConfirm = () => {
 	getSelectorStore().confirm?.();
+};
+
+const isWindowMaximized = () =>
+	hasClass(selectorNodes.pickHandle('panel')?.element() as HTMLElement, 'maximized');
+const onWindowOpen = () => {
+	Timer.windowOpen?.(isWindowMaximized());
+};
+const onWindowClosed = () => {
+	Timer.windowClosed?.(isWindowMaximized());
+	getSelectorStore().windowClosed(new Event('closed'));
+};
+
+const onWindowResize = () => {
+	getSelectorStore().windowResize(new Event('resize'));
+};
+const onWindowMaximize = () => {
+	Timer.windowMaximize?.();
+};
+const onWindowUnmaximize = () => {
+	Timer.windowUnmaximize?.();
 };
 
 const { t } = useI18n();

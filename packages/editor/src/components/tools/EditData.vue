@@ -1,5 +1,13 @@
 <template>
-	<WindowFrame id="edit-data" :ref="bind('root')" @confirm="onConfirm">
+	<WindowFrame
+		id="edit-data"
+		:ref="bind('root')"
+		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+		@resize="onWindowResize"
+		@keydown="onWindowKeydown"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.edit-data.title') }}
@@ -25,6 +33,22 @@ onUnmounted(dispose);
 
 const onConfirm = () => {
 	EditDataInstance?.save?.();
+};
+
+const onWindowClose = (event: Event) => {
+	EditDataInstance.windowClose(event);
+};
+
+const onWindowClosed = () => {
+	EditDataInstance.windowClosed();
+};
+
+const onWindowResize = () => {
+	EditDataInstance.windowResize();
+};
+
+const onWindowKeydown = (event: KeyboardEvent) => {
+	EditDataInstance.windowKeydown(event);
 };
 
 const { t } = useI18n();

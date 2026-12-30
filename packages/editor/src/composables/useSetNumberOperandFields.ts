@@ -1,7 +1,5 @@
 import { useLocalizedOptions } from '@app/composables/useLocalizedOptions';
 import { Data } from '@app/data/data-object.ts';
-import { on } from '@app/utils/element-utils.ts';
-import type { ControlApi } from '@app/composables/control-refs';
 
 export interface FieldControl {
 	read?: () => unknown;
@@ -24,12 +22,16 @@ export type SetNumberOperandFieldMap = Record<string, FieldControl | null | unde
  * `useLocalizedOptions` 走全局 Composer，在此上下文中可安全调用。
  * 缺 `setNumber-operation` 控件时整体跳过（与原逻辑一致）。
  */
+export interface SetNumberOperandFieldHandlers {
+	onOpen(): void;
+	onClosed(): void;
+}
+
 export function setupSetNumberOperandFields(
-	fields: SetNumberOperandFieldMap,
-	frameEl: ControlApi | HTMLElement | null | undefined
-): void {
+	fields: SetNumberOperandFieldMap
+): SetNumberOperandFieldHandlers {
 	const opEl = fields['setNumber-operation'];
-	if (!opEl) return;
+	if (!opEl) return { onOpen: () => {}, onClosed: () => {} };
 	const operationItems = [
 		{ name: 'Set', value: 'set' },
 		{ name: 'Add', value: 'add' },
@@ -420,13 +422,13 @@ export function setupSetNumberOperandFields(
 		}
 	]);
 
-	on(frameEl, 'open', () => {
-		fields['setNumber-operand-other-teamId']?.loadItems?.(Data.createTeamItems!());
-		// 窗口实例只挂载一次：每次打开都重刷两类操作项并刷新显示，避免首开时序/旧实例导致空白。
-		refreshOperationItems();
-	});
-
-	on(frameEl, 'closed', () => {
-		fields['setNumber-operation']?.restore?.();
-	});
+	return {
+		onOpen: () => {
+			fields['setNumber-operand-other-teamId']?.loadItems?.(Data.createTeamItems!());
+			refreshOperationItems();
+		},
+		onClosed: () => {
+			fields['setNumber-operation']?.restore?.();
+		}
+	};
 }

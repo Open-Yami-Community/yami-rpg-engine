@@ -20,7 +20,6 @@ import {
 	getFocus,
 	hasClass,
 	hide,
-	on,
 	read,
 	setTooltip,
 	show
@@ -34,6 +33,7 @@ const t = (key: string, named?: Record<string, unknown>) =>
 import { parseLocalTip } from '@app/localize/dom-localizer';
 import { compress } from '@app/utils/string';
 import { ROW_HEIGHT, TIP_MAX_LINES, TIP_MIN_BELOW_LINES } from '@app/constants/editor.ts';
+import { onCustomEvent } from '@app/events/custom-events';
 
 export interface CommandSuggestionItem {
 	value: string;
@@ -261,15 +261,7 @@ CommandSuggestion.initialize = function (): void {
 		return data;
 	});
 
-	window.addEventListener('localize', this.windowLocalize!);
-	on(this.widget, 'close', this.windowClose!);
-	on(this.searcher, 'keydown', this.searcherKeydown!);
-	on(this.searcher, 'input', this.searcherInput!);
-	on(this.searcher, 'compositionend', this.searcherInput!);
-	on(list, 'keydown', this.listKeydown!);
-	on(list, 'pointerdown', this.listPointerdown!);
-	on(list, 'update', this.listUpdate!);
-	on(list, 'open', this.listOpen!);
+	onCustomEvent('localize', this.windowLocalize!);
 };
 
 CommandSuggestion.open = function (): void {
@@ -354,9 +346,13 @@ CommandSuggestion.searcherKeydown = function (event: KeyboardEvent): void {
 	}
 };
 
-CommandSuggestion.searcherInput = function (event: InputEvent): void {
+CommandSuggestion.searcherInput = function (event: InputEvent & { value?: string }): void {
 	if (event.inputType !== 'insertCompositionText') {
-		const text = compress(read(this));
+		const value =
+			typeof event.value === 'string'
+				? event.value
+				: String(read(CommandSuggestion.searcher));
+		const text = compress(value);
 		CommandSuggestion.list.searchNodes(text);
 		CommandSuggestion.list.selectDefaultCommand!();
 	}
@@ -411,16 +407,17 @@ CommandSuggestion.listUpdate = function (_event: Event): void {
 	const capacity = below ? Math.floor(space / ROW_HEIGHT) : Math.floor(y / ROW_HEIGHT);
 	const lines = Math.min(treeRowCount(this), capacity, TIP_MAX_LINES);
 	const top = below ? y + ROW_HEIGHT : y - lines * ROW_HEIGHT;
+	const element = this.element instanceof HTMLElement ? this.element : this;
 	// 建议列表只在建议会话内可见。初始化时 commands.json 的加载会触发一次 `update`；
 	// 只按行数判断就会把列表 show 在默认坐标上（首次进入项目即出现）。
 	if (lines !== 0 && CommandSuggestion.active) {
-		this.style.left = `${x}px`;
-		this.style.top = `${top}px`;
-		this.style.height = `${lines * ROW_HEIGHT}px`;
-		this.style.zIndex = (getWindowStore().stack.length + 1).toString();
-		show(this);
+		element.style.left = `${x}px`;
+		element.style.top = `${top}px`;
+		element.style.height = `${lines * ROW_HEIGHT}px`;
+		element.style.zIndex = (getWindowStore().stack.length + 1).toString();
+		show(element);
 	} else {
-		hide(this);
+		hide(element);
 	}
 };
 

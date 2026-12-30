@@ -9,6 +9,9 @@
 		@change="onChange"
 		@focus="onFocus"
 		@blur="onBlur"
+		@keydown="onKeydown"
+		@compositionstart="onCompositionStart"
+		@compositionend="onCompositionEnd"
 	/>
 </template>
 
@@ -18,6 +21,7 @@ import { YMTextBox, setElementCapabilities } from '@open-yami/ui-kit';
 import { TextHistory, type HistoryInputElement } from '@open-yami/ui-kit';
 import { onLocalize } from '@app/localize/localize-event';
 import { useRelatedVisibility } from '@app/composables/useRelatedVisibility';
+import { handleTextSuggestionEvent } from '@app/commands/text-tip.ts';
 
 interface TextBoxElement extends HTMLElement {
 	input: HTMLInputElement;
@@ -34,11 +38,6 @@ interface TextBoxElement extends HTMLElement {
 	deleteInputContent(): void;
 	addCloseButton(): void;
 	addKeydownFilter(): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 }
 
 interface Props {
@@ -80,11 +79,6 @@ const ym = ref<{
 	deleteInputContent(): void;
 	addCloseButton(): void;
 	addKeydownFilter(): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const input = computed<HTMLInputElement | null>(() => ym.value?.input ?? null);
@@ -107,11 +101,6 @@ const fitContent = (): void => ym.value?.fitContent();
 const deleteInputContent = (): void => ym.value?.deleteInputContent();
 const addCloseButton = (): void => ym.value?.addCloseButton();
 const addKeydownFilter = (): void => ym.value?.addKeydownFilter();
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 watch(
 	() => props.placeholder,
@@ -121,16 +110,40 @@ watch(
 	{ immediate: true }
 );
 
+const composing = ref(false);
+
 const onInput = (value: string): void => {
+	if (!composing.value) {
+		handleTextSuggestionEvent(root.value, 'input', { inputType: 'insertText' } as InputEvent);
+	}
 	emit('update:modelValue', value);
 	emit('input', value);
 };
 
 const onChange = (value: string): void => emit('change', value);
 
-const onFocus = (event: FocusEvent): void => emit('focus', event);
+const onFocus = (event: FocusEvent): void => {
+	handleTextSuggestionEvent(root.value, 'focus', event);
+	emit('focus', event);
+};
 
-const onBlur = (event: FocusEvent): void => emit('blur', event);
+const onBlur = (event: FocusEvent): void => {
+	handleTextSuggestionEvent(root.value, 'blur', event);
+	emit('blur', event);
+};
+
+const onKeydown = (event: KeyboardEvent): void => {
+	handleTextSuggestionEvent(root.value, 'keydown', event);
+};
+
+const onCompositionStart = (): void => {
+	composing.value = true;
+};
+
+const onCompositionEnd = (event: CompositionEvent): void => {
+	composing.value = false;
+	handleTextSuggestionEvent(root.value, 'compositionend', event);
+};
 
 defineExpose({
 	read,
@@ -146,7 +159,6 @@ defineExpose({
 	deleteInputContent,
 	addCloseButton,
 	addKeydownFilter,
-	on,
 	setRelatedVisible,
 	input,
 	root

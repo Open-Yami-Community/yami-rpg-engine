@@ -6,6 +6,13 @@
 		:render-node-extras-content="props.nodeExtras"
 		:render-node-icon-content="props.nodeIconRenderer"
 		:row-class-name="props.nodeClass"
+		@keydown="emit('keydown', $event)"
+		@select="emit('select', $event as Event & { value?: unknown })"
+		@record="emit('record', $event as Event & { value?: unknown })"
+		@popup="emit('popup', $event as Event & { value?: unknown })"
+		@open="emit('open', $event as Event & { value?: unknown })"
+		@change="emit('change', $event as Event & { value?: unknown })"
+		@update="emit('update', $event)"
 	/>
 </template>
 
@@ -13,7 +20,6 @@
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import type { VNode } from 'vue';
 import { YMTreeList, type TreeRowClassChange } from '@open-yami/ui-kit';
-import { on } from '@app/utils/element-utils';
 import { treeListOf, type TreeListElement } from '@app/components/tree-list.ts';
 
 interface Props {
@@ -34,6 +40,8 @@ const emit = defineEmits<{
 	popup: [event: Event & { value?: unknown }];
 	open: [event: Event & { value?: unknown }];
 	change: [event: Event & { value?: unknown }];
+	keydown: [event: KeyboardEvent];
+	update: [event: Event];
 }>();
 
 const ym = ref<{ $el: HTMLElement | null } | null>(null);
@@ -48,10 +56,5 @@ onMounted(() => {
 	const tree = treeListOf(el);
 	if (!tree) return;
 	list.value = tree;
-	on(tree, 'select', (event: Event & { value?: unknown }) => emit('select', event));
-	on(tree, 'record', (event: Event & { value?: unknown }) => emit('record', event));
-	on(tree, 'popup', (event: Event & { value?: unknown }) => emit('popup', event));
-	on(tree, 'open', (event: Event & { value?: unknown }) => emit('open', event));
-	on(tree, 'change', (event: Event & { value?: unknown }) => emit('change', event));
 });
 </script>

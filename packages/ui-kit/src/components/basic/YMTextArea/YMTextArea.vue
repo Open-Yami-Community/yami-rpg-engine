@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
+import { addElementListener, dispatchTextInputEvent } from '@ui-kit/utils/dom';
 
 interface Props {
 	id?: string;
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 	input: [value: string];
 	focus: [event: FocusEvent];
 	blur: [event: FocusEvent];
+	pointerdown: [event: PointerEvent];
 }>();
 
 const root = ref<HTMLElement | null>(null);
@@ -32,6 +34,10 @@ const state = {
 let inputtingTimer: ReturnType<typeof setTimeout> | null = null;
 
 const read = (): string => inputEl.value?.value ?? '';
+
+const dispatchTextEvent = (event: Event): void => {
+	dispatchTextInputEvent(event.target, event.type as never, event);
+};
 const write = (value: string): void => {
 	const el = inputEl.value;
 	if (!el) return;
@@ -92,23 +98,13 @@ const on = (
 ): void => {
 	const el = root.value;
 	if (!el) return;
-	el.addEventListener(type, listener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'focus':
-			if (!state.focusEventEnabled) {
-				state.focusEventEnabled = true;
-				inputEl.value?.addEventListener('focus', () => {
-					el.dispatchEvent(new FocusEvent('focus'));
-				});
-			}
+			state.focusEventEnabled = true;
 			break;
 		case 'blur':
-			if (!state.blurEventEnabled) {
-				state.blurEventEnabled = true;
-				inputEl.value?.addEventListener('blur', () => {
-					el.dispatchEvent(new FocusEvent('blur'));
-				});
-			}
+			state.blurEventEnabled = true;
 			break;
 	}
 };
@@ -147,8 +143,14 @@ const onInput = (): void => {
 	emit('input', value);
 };
 
-const onInputFocus = (event: FocusEvent): void => emit('focus', event);
-const onInputBlur = (event: FocusEvent): void => emit('blur', event);
+const onInputFocus = (event: FocusEvent): void => {
+	if (state.focusEventEnabled) root.value?.dispatchEvent(new FocusEvent('focus'));
+	emit('focus', event);
+};
+const onInputBlur = (event: FocusEvent): void => {
+	if (state.blurEventEnabled) root.value?.dispatchEvent(new FocusEvent('blur'));
+	emit('blur', event);
+};
 
 defineExpose({ read, write, insert, enable, disable, getFocus, on, input: inputEl, root });
 
@@ -173,7 +175,16 @@ onMounted(() => {
 </script>
 
 <template>
-	<div ref="root" class="text-area" :class="$style.box" :id="props.id">
+	<div
+		ref="root"
+		class="text-area"
+		:class="$style.box"
+		:id="props.id"
+		@keydown="dispatchTextEvent"
+		@keyup="dispatchTextEvent"
+		@pointerdown="dispatchTextEvent"
+		@pointerup="dispatchTextEvent"
+	>
 		<textarea
 			ref="inputEl"
 			class="text-area-input"
@@ -183,6 +194,7 @@ onMounted(() => {
 			@input="onInput"
 			@focus="onInputFocus"
 			@blur="onInputBlur"
+			@pointerdown="emit('pointerdown', $event)"
 		/>
 	</div>
 </template>

@@ -36,7 +36,12 @@
 	</DetailBox>
 	<DetailBox id="fileVideo-video-detail" open>
 		<DetailSummary>{{ t('components.fileVideo-video.label') || 'Player' }}</DetailSummary>
-		<video id="fileVideo-video" ref="elVideo" :controls="true"></video>
+		<video
+			id="fileVideo-video"
+			ref="elVideo"
+			:controls="true"
+			@loadedmetadata="onLoadedMetadata"
+		></video>
 	</DetailBox>
 </template>
 
@@ -55,6 +60,10 @@ const { t } = useI18n();
 const { form, sync, windowError } = useFileVideoPage();
 
 const elVideo = ref<HTMLVideoElement | null>(null);
+
+const onLoadedMetadata = () => {
+	Inspector.fileVideo?.loadedMetadata?.();
+};
 
 useEventListener(window, 'error', windowError);
 

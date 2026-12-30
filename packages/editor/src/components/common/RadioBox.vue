@@ -15,30 +15,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, useAttrs, watch } from 'vue';
-import { elementDataOf, YMRadioBox, setElementCapabilities } from '@open-yami/ui-kit';
+import { YMRadioBox, setElementCapabilities } from '@open-yami/ui-kit';
 import {
 	createRadioProxy,
+	radioProxyEvents,
 	radioProxyMap,
 	type RadioProxyElement,
 	type RadioRelationEntry
 } from '@open-yami/ui-kit';
 import { number as numberPattern } from '@app/utils/regexp';
-
-interface RadioBoxElement extends HTMLElement {
-	proxy: RadioProxyElement;
-	dataValue: number | string | boolean;
-	read(): number | string | boolean | null | undefined;
-	write(value: number | string | boolean): void;
-	input(value: number | string | boolean): void;
-	enable(): void;
-	disable(): void;
-	relate(entries: RadioRelationEntry[]): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
-}
 
 interface Props {
 	id?: string;
@@ -94,14 +79,6 @@ const disable = (): void => {
 const relate = (entries: RadioRelationEntry[]): void => {
 	state.proxy?.relate(entries);
 };
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => {
-	state.proxy?.on(type, listener, options);
-};
-
 const syncSelected = (): void => {
 	isSelected.value = state.proxy?.read() === state.dataValue;
 };
@@ -116,15 +93,35 @@ const onSelect = (): void => {
 	}
 };
 
-defineExpose({ read, write, input, enable, disable, relate, on, root });
+defineExpose({ read, write, input, enable, disable, relate, root });
 
 watch(
 	() => props.disabled,
 	(val) => (val ? disable() : enable())
 );
 
+watch(
+	() => radioProxyEvents[props.name],
+	(event) => {
+		if (!event || !state.proxy) return;
+		switch (event.type) {
+			case 'write':
+				emit('write', event.value as number | string | boolean);
+				break;
+			case 'input':
+				emit('input', event.value as number | string | boolean);
+				break;
+			case 'change':
+				emit('change', state.proxy.read() as number | string | boolean);
+				break;
+		}
+		syncSelected();
+	},
+	{ flush: 'sync' }
+);
+
 onMounted(() => {
-	const el = root.value as RadioBoxElement | null;
+	const el = root.value;
 	if (!el) return;
 
 	const string = String(props.value ?? '');
@@ -147,31 +144,11 @@ onMounted(() => {
 		isNewProxy = true;
 	}
 	state.proxy = proxy;
-	elementDataOf<{ proxy?: RadioProxyElement | null }>(el).proxy = proxy;
-	Object.defineProperty(el, 'dataValue', {
-		configurable: true,
-		get: () => state.dataValue,
-		set: (value: unknown) => {
-			state.dataValue = value as number | string | boolean;
-		}
-	});
 
 	if (isNewProxy) {
 		el.appendChild(proxy);
 	}
 
-	proxy.on('write', (e: Event & { value: number | string | boolean }) => {
-		emit('write', e.value);
-		syncSelected();
-	});
-	proxy.on('input', (e: Event & { value: number | string | boolean }) => {
-		emit('input', e.value);
-		syncSelected();
-	});
-	proxy.on('change', () => {
-		emit('change', proxy.read() as never);
-		syncSelected();
-	});
 	if (props.disabled) disable();
 
 	setElementCapabilities(el, { enable, disable });

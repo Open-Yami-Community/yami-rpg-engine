@@ -1,5 +1,4 @@
-import { render, type VNode } from 'vue';
-import { createPayloadEvent } from '@open-yami/ui-kit';
+import { h, render, type VNode } from 'vue';
 import type { YamiElement } from '@app/types/element-api';
 import { append, remove } from '@app/utils/array';
 import { controlApiOfElement } from './control-instance';
@@ -26,6 +25,22 @@ export function createDetachedElement(): HTMLDivElement {
 	return document.createElement('div');
 }
 
+export interface AudioElementHandlers {
+	ended?: (event: Event) => void;
+	error?: (event: Event) => void;
+	loadedMetadata?: (event: Event) => void;
+}
+
+export function createAudioElement(handlers: AudioElementHandlers = {}): HTMLAudioElement {
+	return renderDetached(
+		h('audio', {
+			onEnded: handlers.ended,
+			onError: handlers.error,
+			onLoadedmetadata: handlers.loadedMetadata
+		})
+	) as HTMLAudioElement;
+}
+
 /**
  * 按 id 批量取控件根元素（等价于旧的 `registryElements(xxxEls, ids)`，但不经过注册表）。
  *
@@ -37,91 +52,12 @@ export function queryElementsByIds(ids: readonly string[]): HTMLElement[] {
 	const selector = ids.map((id) => `#${id}`).join(',');
 	return Array.from(document.querySelectorAll<HTMLElement>(selector));
 }
-export function addClass(el: HTMLElement, className: string): boolean {
-	if (!el.classList.contains(className)) {
-		el.classList.add(className);
-		return true;
-	}
-	return false;
-}
-
-export function removeClass(el: HTMLElement, className: string): boolean {
-	if (el.classList.contains(className)) {
-		el.classList.remove(className);
-		return true;
-	}
-	return false;
-}
-
-export function hasClass(el: HTMLElement, className: string): boolean {
-	return el.classList.contains(className);
-}
-
 export function show(el: HTMLElement): void {
 	el.style.display = '';
 }
 
 export function hide(el: HTMLElement): void {
 	el.style.display = 'none';
-}
-
-export function css(el: HTMLElement, property: string): string;
-export function css(el: HTMLElement, property: string, value: string): void;
-export function css(el: HTMLElement, properties: Record<string, string>): void;
-export function css(
-	el: HTMLElement,
-	...args: [string] | [string, string] | [Record<string, string>]
-): string | void {
-	if (args.length === 1) {
-		return (getComputedStyle(el as Element) as CSSStyleDeclaration & Record<string, string>)[
-			args[0] as string
-		];
-	}
-	if (args.length === 2) {
-		(el.style as CSSStyleDeclaration & Record<string, string>)[args[0] as string] =
-			args[1] as string;
-		return;
-	}
-	if (typeof args[0] === 'object' && args[0] !== null) {
-		const props = args[0] as Record<string, string>;
-		for (const key in props) {
-			(el.style as CSSStyleDeclaration & Record<string, string>)[key] = props[key];
-		}
-	}
-}
-
-export function rect(el: HTMLElement): DOMRect {
-	return el.getBoundingClientRect();
-}
-
-export function on(
-	el: EventTarget,
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void {
-	el.addEventListener(type, listener as EventListener, options);
-}
-
-export function off(
-	el: EventTarget,
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | EventListenerOptions
-): void {
-	el.removeEventListener(type, listener as EventListener, options);
-}
-
-export function dispatchResizeEvent(el: HTMLElement): void {
-	el.dispatchEvent(new Event('resize', { bubbles: false }));
-}
-
-export function dispatchChangeEvent(el: HTMLElement, index?: number): void {
-	const event = createPayloadEvent('change', {} as { index: number }, { bubbles: true });
-	if (index !== undefined) {
-		event.index = index;
-	}
-	el.dispatchEvent(event);
 }
 
 export const measureText = (function IIFE() {
@@ -251,4 +187,14 @@ export const fileItemElementOf = function (
 		node = node.parentElement;
 	}
 	return null;
+};
+
+export const observeElementSize = (
+	target: Element | null | undefined,
+	callback: () => void
+): (() => void) => {
+	if (!target || typeof ResizeObserver === 'undefined') return () => {};
+	const observer = new ResizeObserver(() => callback());
+	observer.observe(target);
+	return () => observer.disconnect();
 };

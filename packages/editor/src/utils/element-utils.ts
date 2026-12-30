@@ -1,11 +1,11 @@
-import { $, renderDetached } from '@app/utils/dom';
+import { renderDetached } from '@app/utils/dom';
 import { Timer } from '@app/utils/timer';
 import { Cursor } from '../composables/usePointerObjectWindow';
 import { YMScrollBar, elementDataOf, elementDataValueOf } from '@open-yami/ui-kit';
-import { attachDoubleclick, detachDoubleclick } from '@app/utils/doubleclick';
 import { controlApiOfElement } from './control-instance';
-import { Fragment, h, render, type VNode } from 'vue';
-import type { EditorEvent, YamiMouseEvent, YamiEvent } from '@app/types/editor-event';
+import { h, type VNode } from 'vue';
+import type { YamiMouseEvent, YamiEvent } from '@app/types/editor-event';
+import { getTooltipStore } from '@app/stores/tooltip';
 
 export interface ScrollableElement extends HTMLElement {
 	beginScrolling(): void;
@@ -36,62 +36,6 @@ export const elementOf = (el: unknown): Element | null => {
 	if (target.$el instanceof Element) return target.$el;
 	return null;
 };
-
-export function on(
-	// oxlint-disable-next-line no-explicit-any
-	el: any,
-	type: string,
-	// oxlint-disable-next-line no-explicit-any
-	listener: (event: any) => void,
-	options?: AddEventListenerOptions
-): void {
-	// 引擎初始化早于懒挂载的页面（`PaletteNode` 用 v-if，未激活的页不挂）：
-	// 此时节点确实是 null，属预期；页面激活后由各自的组件挂监听，这里不报错。
-	if (!el) return;
-	if (typeof el.on === 'function') {
-		el.on(type, listener, options);
-		return;
-	}
-	// 元素 API 退场后能力在组件实例上：先按元素反查实例的 on
-	const api = controlApiOfElement(el);
-	if (typeof api?.on === 'function') {
-		(api.on as (t: string, l: (event: unknown) => void, o?: AddEventListenerOptions) => void)(
-			type,
-			listener,
-			options
-		);
-		return;
-	}
-	const target = elementOf(el);
-	if (!target) return;
-	if (type === 'doubleclick') {
-		attachDoubleclick(target, listener, options);
-		return;
-	}
-	target.addEventListener(type, listener, options);
-}
-
-export function off(
-	// oxlint-disable-next-line no-explicit-any
-	el: any,
-	type: string,
-	// oxlint-disable-next-line no-explicit-any
-	listener: (event: any) => void,
-	options?: EventListenerOptions
-): void {
-	if (!el) return;
-	if (typeof el.off === 'function') {
-		el.off(type, listener, options);
-		return;
-	}
-	const target = elementOf(el);
-	if (!target) return;
-	if (type === 'doubleclick') {
-		detachDoubleclick(target, listener, options);
-		return;
-	}
-	target.removeEventListener(type, listener, options);
-}
 
 export function emit(el: EventTarget, type: string, detail?: unknown): boolean {
 	return el.dispatchEvent(new CustomEvent(type, { detail }));
@@ -291,35 +235,13 @@ export function blur(el: HTMLElement): void {
 	el.blur();
 }
 
-export const setTooltip = (function IIFE() {
-	const tooltip = $('#tooltip');
+export const { setTooltip, closeTooltip } = (function IIFE() {
 	const capture = { capture: true };
 	let state: string = 'closed';
 	let target: HTMLElement | null = null;
 	let timeStamp: number = 0;
 	let clientX: number = 0;
 	let clientY: number = 0;
-	const parseTip = function (tip: string): Array<string | VNode> {
-		const nodes: Array<string | VNode> = [];
-		const pattern = /<b>([\s\S]*?)<\/b>|<tooltip-line><\/tooltip-line>/g;
-		let index = 0;
-		let match: RegExpExecArray | null;
-		while ((match = pattern.exec(tip)) !== null) {
-			if (match.index > index) {
-				nodes.push(tip.slice(index, match.index));
-			}
-			if (match[0].startsWith('<b>')) {
-				nodes.push(h('b', {}, match[0].slice(3, -4)));
-			} else {
-				nodes.push(h('div', { class: 'tooltip-line' }));
-			}
-			index = pattern.lastIndex;
-		}
-		if (index < tip.length) {
-			nodes.push(tip.slice(index));
-		}
-		return nodes;
-	};
 	const createTimer = () =>
 		new Timer({
 			duration: 0,
@@ -341,15 +263,7 @@ export const setTooltip = (function IIFE() {
 						}
 					}
 					state = 'open';
-					addClass(tooltip, 'open');
-					render(h(Fragment, parseTip(tip)), tooltip);
-					const { width, height } = tooltip.getBoundingClientRect();
-					const right = window.innerWidth - width;
-					const bottom = window.innerHeight - height;
-					const x = Math.min(clientX + 10, right);
-					const y = Math.min(clientY + 15, bottom);
-					tooltip.style.left = `${x}px`;
-					tooltip.style.top = `${y}px`;
+					getTooltipStore().show({ content: tip, clientX, clientY });
 				}
 			}
 		});
@@ -361,7 +275,7 @@ export const setTooltip = (function IIFE() {
 			case 'open':
 				state = 'closed';
 				timer?.remove();
-				removeClass(tooltip, 'open');
+				getTooltipStore().close();
 				window.removeEventListener('keydown', close, capture);
 				window.removeEventListener('pointerdown', close, capture);
 				break;
@@ -410,19 +324,14 @@ export const setTooltip = (function IIFE() {
 
 	const pointerleave = function (this: HTMLElement, event: PointerEvent): void {
 		if (
-			!(event.relatedTarget instanceof HTMLElement && tooltip.contains(event.relatedTarget))
+			!(event.relatedTarget instanceof HTMLElement && event.relatedTarget.closest('#tooltip'))
 		) {
 			target = null;
 			close();
 		}
 	};
 
-	tooltip.addEventListener('pointerleave', (_event: PointerEvent) => {
-		target = null;
-		close();
-	});
-
-	return function (el: HTMLElement & { tip?: string }, tip: string | (() => string)): void {
+	const setTooltip = (el: HTMLElement & { tip?: string }, tip: string | (() => string)): void => {
 		if ('tip' in el === false) {
 			el.addEventListener('pointermove', pointermove);
 			el.addEventListener('pointerleave', pointerleave);
@@ -439,6 +348,13 @@ export const setTooltip = (function IIFE() {
 				break;
 		}
 	};
+
+	const closeTooltip = (): void => {
+		target = null;
+		close();
+	};
+
+	return { setTooltip, closeTooltip };
 })();
 
 export function hideChildNodes(el: Node): void {
@@ -457,17 +373,12 @@ export function showChildNodes(el: Node): void {
 	}
 }
 
-const changeEvents = [
-	new Event('change', { bubbles: true }),
-	new Event('change', { bubbles: true })
-];
-export function dispatchChangeEvent(el: unknown, index: number = 0): void {
-	(el as EventTarget).dispatchEvent(changeEvents[index]);
+export function dispatchChangeEvent(el: unknown, _index: number = 0): void {
+	(el as EventTarget).dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-const updateEvent = new Event('update');
 export function dispatchUpdateEvent(el: HTMLElement): void {
-	el.dispatchEvent(updateEvent);
+	el.dispatchEvent(new Event('update'));
 }
 
 export function hasScrollBar(el: HTMLElement): boolean {
@@ -498,8 +409,11 @@ interface ScrollBarComponentApi {
 	updateDisplay(value: boolean): void;
 }
 
-function createScrollBar(): { root: HTMLElement; api: ScrollBarComponentApi | null } {
-	const vnode = h(YMScrollBar);
+function createScrollBar(
+	el: HTMLElement,
+	variant: 'bar' | 'corner' = 'bar'
+): { root: HTMLElement; api: ScrollBarComponentApi | null } {
+	const vnode = h(YMScrollBar, { wheelTarget: el, variant });
 	const root = renderElement(vnode);
 	const exposed = (
 		vnode as VNode & { component?: { exposed?: ScrollBarComponentApi | null } | null }
@@ -509,11 +423,12 @@ function createScrollBar(): { root: HTMLElement; api: ScrollBarComponentApi | nu
 
 export function addScrollbars(el: HTMLElement): void {
 	const host = el as ScrollableElement;
-	const hBarPair = createScrollBar();
-	const vBarPair = createScrollBar();
+	const hBarPair = createScrollBar(el);
+	const vBarPair = createScrollBar(el);
+	const cornerPair = createScrollBar(el, 'corner');
 	const hBar = hBarPair.root;
 	const vBar = vBarPair.root;
-	const corner = renderElement(h('div', { class: 'scroll-corner' }));
+	const corner = cornerPair.root;
 	const parent = el.parentNode as Node;
 	const next = el.nextSibling;
 	if (next) {
@@ -530,13 +445,6 @@ export function addScrollbars(el: HTMLElement): void {
 	const vBarApi = vBarPair.api;
 	hBarApi?.bind(el, 'horizontal');
 	vBarApi?.bind(el, 'vertical');
-
-	const wheel = (event: WheelEvent) => {
-		el.dispatchEvent(new WheelEvent('wheel', event));
-	};
-	on(hBar, 'wheel', wheel as (event: EditorEvent) => void, { passive: true });
-	on(vBar, 'wheel', wheel as (event: EditorEvent) => void, { passive: true });
-	on(corner, 'wheel', wheel as (event: EditorEvent) => void, { passive: true });
 
 	const userscroll = new Event('userscroll');
 
@@ -670,15 +578,15 @@ const scrollPointermove = function (this: ScrollableElement, event: YamiMouseEve
 	}
 };
 
-export function listenDraggingScrollbarEvent(
+export function handleDraggingScrollbarPointerdown(
 	el: HTMLElement,
-	pointerdown: (event: YamiMouseEvent) => void = defaultPointerdown,
-	options?: boolean | AddEventListenerOptions
+	event: YamiMouseEvent,
+	pointerdown: (event: YamiMouseEvent) => void = defaultPointerdown
 ): void {
 	const host = el as ScrollableElement;
-	host.scrollPointerup = scrollPointerup.bind(host);
-	host.scrollPointermove = scrollPointermove.bind(host);
-	on(el, 'pointerdown', pointerdown, options as AddEventListenerOptions);
+	host.scrollPointerup ??= scrollPointerup.bind(host);
+	host.scrollPointermove ??= scrollPointermove.bind(host);
+	pointerdown.call(host, event);
 }
 
 export function getRelativeCoords(event: YamiMouseEvent, el: unknown): { x: number; y: number } {

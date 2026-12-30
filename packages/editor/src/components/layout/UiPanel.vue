@@ -99,12 +99,16 @@
 				:ref="bind('screen')"
 				tabindex="-1"
 				@keydown="onUiScreenKeydown"
-				v-wheel="onUiScreenWheel"
+				@blur="onUiScreenBlur"
+				@userscroll="onUiScreenUserscroll"
+				@wheel="onUiScreenWheel"
 			>
 				<MarqueeArea
 					id="ui-marquee"
 					:ref="bind('marquee')"
 					@pointerdown="onUiMarqueePointerdown"
+					@pointermove="onUiMarqueePointermove"
+					@pointerleave="onUiMarqueePointerleave"
 					@doubleclick="onUiMarqueeDoubleclick"
 				></MarqueeArea>
 			</div>
@@ -152,6 +156,18 @@ const onUiMarqueePointerdown = (event: PointerEvent) => {
 };
 const onUiMarqueeDoubleclick = (event: PointerEvent) => {
 	UI?.marqueeDoubleclick?.(event);
+};
+const onUiScreenBlur = (event: FocusEvent) => {
+	UI?.screenBlur?.(event as never);
+};
+const onUiScreenUserscroll = (event: Event) => {
+	UI?.screenUserscroll?.(event);
+};
+const onUiMarqueePointermove = (event: PointerEvent) => {
+	UI?.marqueePointermove?.(event as never);
+};
+const onUiMarqueePointerleave = (event: PointerEvent) => {
+	UI?.marqueePointerleave?.(event as never);
 };
 const { bind, dispose } = uiNodes.scoped();
 const headEl = ref<HTMLElement | null>(null);

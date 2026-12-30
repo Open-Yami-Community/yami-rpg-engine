@@ -6,6 +6,11 @@
 			padded
 			:node-extras="particleNodeExtras"
 			:node-icon-renderer="particleNodeIcon"
+			@keydown="onParticleListKeydown"
+			@select="onParticleListSelect"
+			@record="onParticleListRecord"
+			@popup="onParticleListPopup"
+			@change="onParticleListChange"
 		></TreeList>
 	</div>
 </template>
@@ -34,6 +39,22 @@ interface LayerExtrasNode {
 const particleListOf = (): ExtrasListElement | null => {
 	const element = particleNodeTable.pickHandle('list')?.element();
 	return element ? (treeListOf(element) as ExtrasListElement | null) : null;
+};
+
+const onParticleListKeydown = (event: KeyboardEvent) => {
+	Particle?.listKeydown?.(event);
+};
+const onParticleListSelect = (event: Event) => {
+	Particle?.listSelect?.(event as never);
+};
+const onParticleListRecord = (event: Event) => {
+	Particle?.listRecord?.(event as never);
+};
+const onParticleListPopup = (event: Event) => {
+	Particle?.listPopup?.(event as never);
+};
+const onParticleListChange = (event: Event) => {
+	Particle?.listChange?.(event as never);
 };
 
 const onParticleVisibilityPointerdown = (item: LayerExtrasNode) => (event: PointerEvent) => {

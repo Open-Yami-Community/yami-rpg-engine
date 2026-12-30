@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame id="presetObject" :ref="bind('frame')" mode="center" @confirm="onConfirm">
+	<WindowFrame
+		id="presetObject"
+		:ref="bind('frame')"
+		mode="center"
+		@confirm="onConfirm"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.presetObject.title') }}
@@ -25,6 +31,7 @@
 			name="search"
 			@input="onSearcherInput"
 			@compositionend="onSearcherInput"
+			@keydown="onSearcherKeydown"
 		/>
 	</WindowFrame>
 </template>
@@ -140,6 +147,12 @@ const onSearcherInput = (value: string | Event) => {
 };
 const onConfirm = () => {
 	PresetObject?.confirm?.();
+};
+const onWindowClosed = () => {
+	PresetObject?.windowClosed?.(new Event('closed'));
+};
+const onSearcherKeydown = (event: KeyboardEvent) => {
+	PresetObject?.searcherKeydown?.(event);
 };
 
 onMounted(() => {});

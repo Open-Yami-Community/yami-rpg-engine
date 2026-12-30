@@ -11,6 +11,7 @@
 		:select-list="selectList"
 		:measure-text="measureText"
 		:set-tooltip="setTooltip"
+		@update="emit('update', $event)"
 	>
 		<slot />
 	</YMParameterPane>
@@ -47,6 +48,10 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { id: '' });
+
+const emit = defineEmits<{
+	update: [event: Event];
+}>();
 
 const { t } = useI18n();
 
@@ -101,11 +106,6 @@ const ym = ref<{
 	rewrite(parameters: Record<string, unknown>, key: string): void;
 	update(): void;
 	clear(): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 	configure(options: Record<string, unknown>): void;
 } | null>(null);
 
@@ -132,13 +132,8 @@ const rewrite = (parameters: Record<string, unknown>, key: string): void =>
 	ym.value?.rewrite(parameters, key);
 const update = (): void => ym.value?.update();
 const clear = (): void => ym.value?.clear();
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 const configure = (options: Record<string, unknown>): void => ym.value?.configure(options);
 
-defineExpose({ bind, rewrite, update, clear, on, configure, root, show, hide, hasParameters });
+defineExpose({ bind, rewrite, update, clear, configure, root, show, hide, hasParameters });
 </script>

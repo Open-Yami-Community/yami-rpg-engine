@@ -4,7 +4,7 @@ import { uiNodes } from '@app/composables/ui-nodes';
 import { CHANNELS } from '@app/services/ipc/channels.ts';
 import { Window } from '@app/tools/window-object.ts';
 import { $ } from '@app/utils/dom';
-import { addClass, hasClass, hide, on, removeClass, show } from '@app/utils/element-utils';
+import { addClass, hasClass, hide, removeClass, show } from '@app/utils/element-utils';
 import { Path } from '@app/utils/config';
 import { ctrl } from '@app/utils/event-accessors';
 import { Scene } from '@app/scene/scene-window.ts';
@@ -32,6 +32,7 @@ import { NewProject } from './new-project-window.ts';
 import type { YamiElement } from '@app/types/element-api';
 import type { YamiEvent, YamiMouseEvent } from '@app/types/editor-event';
 import { remove } from '@app/utils/array';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
@@ -78,6 +79,8 @@ interface TitleTabBarShape extends HTMLElement {
 	read(): TitleTabItem | null;
 	close(item: TitleTabItem | null): void;
 	closeByProperty(property: string, value: unknown): void;
+	closeOtherTabs(item: TitleTabItem): void;
+	closeTabsToTheRight(item: TitleTabItem): void;
 	parseIcon(type: string): string | undefined;
 	parseName(meta: TitleMeta): string;
 	parseTabName(item: TitleTabItem): string;
@@ -209,9 +212,8 @@ Title.initialize = function (this: TitleShape) {
 	};
 
 	window.addEventListener('drop', this.windowDrop!);
-	window.addEventListener('dirchange', this.windowDirchange!);
-	window.addEventListener('localize', this.windowLocalize!);
-	on(this.tabBar, 'pointerdown', this.tabBarPointerdown!);
+	onCustomEvent('dirchange', this.windowDirchange!);
+	onCustomEvent('localize', this.windowLocalize!);
 
 	YamiIpc.events.on(CHANNELS.send.beforeCloseWindow, this.windowBeforeClose!);
 	YamiIpc.events.on(CHANNELS.send.maximize, this.windowMaximize!);
@@ -389,14 +391,10 @@ Title.switchTheme = function (this: TitleShape, scheme: 'light' | 'dark') {
 	}
 };
 
-Title.dispatchThemechangeEvent = (function IIFE() {
-	const themechange = new Event('themechange') as YamiEvent;
-	return function (this: TitleShape, theme: 'light' | 'dark') {
-		getTitleStore().theme = theme;
-		themechange.value = theme;
-		window.dispatchEvent(themechange);
-	};
-})();
+Title.dispatchThemechangeEvent = function (this: TitleShape, theme: 'light' | 'dark') {
+	getTitleStore().theme = theme;
+	emitCustom('themechange', { value: theme });
+};
 
 Title.playGame = async function (this: TitleShape) {
 	const element = shellNodes.pickHandle('play')?.element() as YamiElement;
@@ -606,7 +604,7 @@ Title.pointermove = function (this: TitleShape, event: PointerEvent) {
 }.bind(Title);
 
 Title.tabBarPointerdown = function (this: TitleShape, _event: YamiEvent) {
-	switch (this.read!()?.type) {
+	switch (this.tabBar?.read?.()?.type) {
 		case 'scene':
 			Layout.readyToFocus(Scene.screen);
 			break;
@@ -686,7 +684,8 @@ Title.tabBarClosed = function (this: TitleShape, event: YamiEvent & { closedItem
 Title.tabBarPopup = function (this: TitleShape, event: YamiMouseEvent) {
 	const item = event.value;
 	if (!item) return;
-	const items = this.tabBar?.data ?? [];
+	const tabBar = this.tabBar;
+	const items = tabBar?.data ?? [];
 	const last = items[items.length - 1];
 	const get = (key: string) => t('menuTab.' + key);
 	Menu.popup!(
@@ -700,21 +699,21 @@ Title.tabBarPopup = function (this: TitleShape, event: YamiMouseEvent) {
 				accelerator: ctrl('W'),
 				enabled: item.type !== 'directory',
 				click: () => {
-					this.close!(item);
+					tabBar?.close(item);
 				}
 			},
 			{
 				label: get('closeOtherTabs'),
 				enabled: items.length > 1,
 				click: () => {
-					this.closeOtherTabs!(item);
+					tabBar?.closeOtherTabs(item);
 				}
 			},
 			{
 				label: get('closeTabsToTheRight'),
 				enabled: item !== last,
 				click: () => {
-					this.closeTabsToTheRight!(item);
+					tabBar?.closeTabsToTheRight(item);
 				}
 			}
 		]

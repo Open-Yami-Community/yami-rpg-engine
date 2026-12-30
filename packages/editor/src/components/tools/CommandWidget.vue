@@ -1,7 +1,14 @@
 <template>
-	<WindowFrame id="command-widget" :ref="bind('widget')" no-buttons>
+	<WindowFrame id="command-widget" :ref="bind('widget')" no-buttons @close="onWindowClose">
 		<div class="text" id="command-searcher-mark">&gt;</div>
-		<TextBox :label="'&gt;'" id="command-searcher" :ref="bind('searcher')" />
+		<TextBox
+			:label="'&gt;'"
+			id="command-searcher"
+			:ref="bind('searcher')"
+			@keydown="onSearcherKeydown"
+			@input="onSearcherInput"
+			@compositionend="onSearcherInput"
+		/>
 	</WindowFrame>
 </template>
 
@@ -10,9 +17,26 @@ import { onMounted, onUnmounted } from 'vue';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TextBox from '@app/components/common/TextBox.vue';
 import { commandSuggestionNodes } from '@app/composables/suggestion-nodes';
+import { CommandSuggestion } from '@app/commands/command-tip.ts';
 
 const { bind, dispose } = commandSuggestionNodes.scoped();
 onUnmounted(dispose);
+
+const onWindowClose = (event: Event) => {
+	CommandSuggestion?.windowClose?.(event);
+};
+
+const onSearcherKeydown = (event: KeyboardEvent) => {
+	CommandSuggestion?.searcherKeydown?.(event);
+};
+
+const onSearcherInput = (value: string | Event) => {
+	const text =
+		typeof value === 'string'
+			? value
+			: ((value.target as HTMLInputElement | null)?.value ?? '');
+	CommandSuggestion?.searcherInput?.({ value: text } as InputEvent & { value?: string });
+};
 
 onMounted(() => {});
 </script>

@@ -33,6 +33,7 @@
 			@select="onTabBarSelect"
 			@closed="onTabBarClosed"
 			@popup="onTabBarPopup"
+			@pointerdown="onTabBarPointerdown"
 		/>
 		<div class="box" id="title-buttons">
 			<div
@@ -149,6 +150,9 @@ const onCloseClick = () => {
 };
 const onTitlePointerenter = () => {
 	title.pointerenter();
+};
+const onTabBarPointerdown = (event: PointerEvent) => {
+	title.tabBarPointerdown(event);
 };
 const onTabBarSelect = (event: Event) => {
 	title.tabBarSelect(event);

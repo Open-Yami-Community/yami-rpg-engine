@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { elementDataOf } from '@ui-kit/utils/element-data';
-import { addClass, removeClass, hasClass, hide, show, rect } from '@ui-kit/utils/dom';
+import {
+	addClass,
+	addElementListener,
+	removeClass,
+	hasClass,
+	hide,
+	show,
+	rect
+} from '@ui-kit/utils/dom';
 import {
 	createDragAndDropHintElement,
 	type DragAndDropHintPair
@@ -154,12 +162,10 @@ const select = (item: TabItem): void => {
 	if (!el) return;
 	if (read() !== item) {
 		write(item);
-		if (el.selectEventEnabled) {
-			const selectEvent = createPayloadEvent('select', {} as { value?: TabItem });
-			selectEvent.value = item;
-			el.dispatchEvent(selectEvent);
-			emit('select', selectEvent.value);
-		}
+		const selectEvent = createPayloadEvent('select', {} as { value?: TabItem });
+		selectEvent.value = item;
+		el.dispatchEvent(selectEvent);
+		emit('select', selectEvent.value);
 	}
 };
 
@@ -182,7 +188,7 @@ const insert = (item: TabItem): void => {
  */
 const emitClosed = (closedItems: TabItem[], lastValue: TabItem | undefined): void => {
 	const el = root.value as TabBarElement | null;
-	if (!el?.closedEventEnabled) return;
+	if (!el) return;
 	const closedEvent = createPayloadEvent(
 		'closed',
 		{} as {
@@ -268,7 +274,7 @@ const on = (
 ): void => {
 	const el = root.value as TabBarElement | null;
 	if (!el) return;
-	el.addEventListener(type, listener as EventListener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'write':
 			el.writeEventEnabled = true;
@@ -341,21 +347,20 @@ const pointerdown = (event: PointerEvent): void => {
 			}
 			break;
 		}
-		case 2:
-			if (el.popupEventEnabled) {
-				const target = event.target as HTMLElement;
-				if (hasClass(target, 'tab-item') || hasClass(target, 'tab-bar')) {
-					const dragging: TabDraggingEvent = {
-						hint: null,
-						target,
-						offsetX: event.offsetX,
-						mode: 'popup'
-					};
-					data.dragging = dragging;
-					gestureActive.value = true;
-				}
+		case 2: {
+			const target = event.target as HTMLElement;
+			if (hasClass(target, 'tab-item') || hasClass(target, 'tab-bar')) {
+				const dragging: TabDraggingEvent = {
+					hint: null,
+					target,
+					offsetX: event.offsetX,
+					mode: 'popup'
+				};
+				data.dragging = dragging;
+				gestureActive.value = true;
 			}
 			break;
+		}
 	}
 };
 

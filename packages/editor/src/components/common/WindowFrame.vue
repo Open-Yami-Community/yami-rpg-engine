@@ -13,6 +13,8 @@
 		@close="emit('close', $event)"
 		@closed="emit('closed')"
 		@resize="emit('resize')"
+		@maximize="emit('maximize')"
+		@unmaximize="emit('unmaximize')"
 		@confirm="emit('confirm')"
 		@apply="emit('apply')"
 	>
@@ -71,14 +73,10 @@ const ym = ref<{
 	setHeight(height: number): void;
 	absolute(left: number, top: number): void;
 	setPosition(x: number, y: number, r: DOMRect): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
+const rootEl = (): HTMLElement | null => root.value;
 
 const open = (): void => ym.value?.open();
 const close = (): boolean => ym.value?.close() ?? false;
@@ -91,11 +89,6 @@ const setSize = (width: number, height: number): void => ym.value?.setSize(width
 const setHeight = (height: number): void => ym.value?.setHeight(height);
 const absolute = (left: number, top: number): void => ym.value?.absolute(left, top);
 const setPosition = (x: number, y: number, r: DOMRect): void => ym.value?.setPosition(x, y, r);
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 const emit = defineEmits<{
 	confirm: [];
@@ -105,9 +98,12 @@ const emit = defineEmits<{
 	close: [event: Event];
 	closed: [];
 	resize: [];
+	maximize: [];
+	unmaximize: [];
 }>();
 
 defineExpose({
+	rootEl,
 	open,
 	close,
 	maximize,
@@ -118,8 +114,7 @@ defineExpose({
 	setSize,
 	setHeight,
 	absolute,
-	setPosition,
-	on
+	setPosition
 });
 
 /** 把语言表里与本窗口相关的条目刷到 DOM 上。 */

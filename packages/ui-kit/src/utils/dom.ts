@@ -1,5 +1,27 @@
 import { elementDataOf, elementDataValueOf } from './element-data';
 
+export type TextInputEventType = 'keydown' | 'keyup' | 'pointerdown' | 'pointerup';
+
+export type TextInputEventHook = (
+	target: EventTarget | null,
+	type: TextInputEventType,
+	event: Event
+) => void;
+
+let textInputEventHook: TextInputEventHook | null = null;
+
+export const setTextInputEventHook = (hook: TextInputEventHook | null): void => {
+	textInputEventHook = hook;
+};
+
+export const dispatchTextInputEvent = (
+	target: EventTarget | null,
+	type: TextInputEventType,
+	event: Event
+): void => {
+	textInputEventHook?.(target, type, event);
+};
+
 export const clamp = (value: number, min: number, max: number): number =>
 	Math.min(Math.max(value, min), max);
 
@@ -147,20 +169,25 @@ export const isInContent = (el: HTMLElement, event: PointerEvent): boolean => {
 	return x >= 0 && x < el.clientWidth && y >= 0 && y < el.clientHeight;
 };
 
-const changeEvent = new Event('change');
+export const addElementListener = (
+	target: EventTarget | null | undefined,
+	type: string,
+	listener: (event: Event) => void,
+	options?: boolean | AddEventListenerOptions
+): void => {
+	target?.addEventListener(type, listener, options);
+};
+
 export const dispatchChangeEvent = (
 	el: { dispatchEvent: (event: Event) => unknown },
 	_index = 0
 ): void => {
-	el.dispatchEvent(changeEvent);
+	el.dispatchEvent(new Event('change'));
 };
 
-const updateEvent = new Event('update');
 export const dispatchUpdateEvent = (el: { dispatchEvent: (event: Event) => unknown }): void => {
-	el.dispatchEvent(updateEvent);
+	el.dispatchEvent(new Event('update'));
 };
-
-const rowModelEvent = new Event('rowmodel');
 /**
  * **可见行窗口变了**（虚拟滚动窗口移动）——比 `update` 轻得多：只让"渲染行的那一方"重建行，
  * 不触发数据/标记重算。
@@ -171,12 +198,11 @@ const rowModelEvent = new Event('rowmodel');
  * 缺了它就只剩这两个坏选择，实机表现是滚动抖动/行内容闪烁（2026-10-01）。
  */
 export const dispatchRowModelEvent = (el: { dispatchEvent: (event: Event) => unknown }): void => {
-	el.dispatchEvent(rowModelEvent);
+	el.dispatchEvent(new Event('rowmodel'));
 };
 
-const resizeEvent = new Event('resize');
 export const dispatchResizeEvent = (el: { dispatchEvent: (event: Event) => unknown }): void => {
-	el.dispatchEvent(resizeEvent);
+	el.dispatchEvent(new Event('resize'));
 };
 
 let windowFramesLengthProvider: (() => number) | null = null;
@@ -193,38 +219,55 @@ export const getWindowFramesLength = (): number => {
 
 let lastDoubleclick: PointerEvent | null = null;
 
+const detectDoubleclick = (element: HTMLElement, event: PointerEvent): boolean => {
+	const pointer = event as PointerEvent & {
+		cmdOrCtrlKey?: boolean;
+		doubleclickProcessed?: boolean;
+	};
+	if (
+		pointer.ctrlKey ||
+		pointer.metaKey ||
+		pointer.altKey ||
+		pointer.shiftKey ||
+		pointer.doubleclickProcessed
+	) {
+		return false;
+	}
+	pointer.doubleclickProcessed = true;
+	if (pointer.button !== 0) {
+		lastDoubleclick = null;
+		return false;
+	}
+	if (
+		lastDoubleclick !== null &&
+		pointer.target === lastDoubleclick.target &&
+		pointer.timeStamp - lastDoubleclick.timeStamp < 500 &&
+		Math.abs(pointer.clientX - lastDoubleclick.clientX) < 4 &&
+		Math.abs(pointer.clientY - lastDoubleclick.clientY) < 4 &&
+		isInContent(element, pointer)
+	) {
+		lastDoubleclick = null;
+		return true;
+	}
+	lastDoubleclick = pointer;
+	return false;
+};
+
+export const handleDoubleclickPointerdown = (
+	element: HTMLElement,
+	event: PointerEvent,
+	listener: (event: PointerEvent) => void
+): void => {
+	if (detectDoubleclick(element, event)) listener(event);
+};
+
 const doubleclickPointerdown = function (
 	this: HTMLElement,
 	event: PointerEvent & { cmdOrCtrlKey?: boolean; doubleclickProcessed?: boolean }
 ): void {
-	if (
-		!(event.ctrlKey || event.metaKey) &&
-		!event.altKey &&
-		!event.shiftKey &&
-		!event.doubleclickProcessed
-	) {
-		event.doubleclickProcessed = true;
-		switch (event.button) {
-			case 0:
-				if (
-					lastDoubleclick !== null &&
-					event.target === lastDoubleclick.target &&
-					event.timeStamp - lastDoubleclick.timeStamp < 500 &&
-					Math.abs(event.clientX - lastDoubleclick.clientX) < 4 &&
-					Math.abs(event.clientY - lastDoubleclick.clientY) < 4 &&
-					isInContent(this, event)
-				) {
-					if (!event.target!.dispatchEvent(new PointerEvent('doubleclick', event))) {
-						event.preventDefault();
-					}
-					lastDoubleclick = null;
-				} else {
-					lastDoubleclick = event;
-				}
-				break;
-			default:
-				lastDoubleclick = null;
-				break;
+	if (detectDoubleclick(this, event)) {
+		if (!event.target!.dispatchEvent(new PointerEvent('doubleclick', event))) {
+			event.preventDefault();
 		}
 	}
 };

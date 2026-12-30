@@ -1,10 +1,9 @@
 import { variableNodes } from '@app/composables/variable-nodes';
 import { textBoxApiOf } from '@app/utils/text-box-api';
 import { getListConfig } from '@open-yami/ui-kit';
-import { on, hide, read, write } from '@app/utils/element-utils.ts';
+import { hide, read, write } from '@app/utils/element-utils.ts';
 import { RadioProxy } from '@open-yami/ui-kit';
 import { History } from '@app/tools/history.ts';
-import { Reference } from '@app/log/related-references.ts';
 import { bindListClipboardMethods } from '@app/tools/list-clipboard-methods.ts';
 import type { PageManagerApi } from '@open-yami/ui-kit';
 import { getVariableStore, variableStateKeys } from '@app/stores/variable';
@@ -58,10 +57,10 @@ interface VariableModule {
 	sortInput: ((event: Event) => void) | null;
 	typeWrite: ((event: Event) => void) | null;
 	typeInput: ((event: Event) => void) | null;
-	valueInput: ((event: Event) => void) | null;
-	noteInput: ((event: Event) => void) | null;
+	valueInput: ((event: Event & { inputType?: string; value?: unknown }) => void) | null;
+	noteInput: ((event: Event & { inputType?: string; value?: unknown }) => void) | null;
 	panelKeydown: ((event: KeyboardEvent) => void) | null;
-	searcherInput: ((event: InputEvent) => void) | null;
+	searcherInput: ((event: InputEvent & { value?: string }) => void) | null;
 	confirm: (event?: Event) => void;
 	apply: ((event?: Event) => void) | null;
 	list_saveScroll: () => void;
@@ -320,23 +319,6 @@ Variable.initialize = function () {
 		}
 		getVariableStore().state.changed = true;
 	};
-
-	on(variableNodes.pickHandle('root'), 'close', this.windowClose!);
-	on(variableNodes.pickHandle('root'), 'closed', this.windowClosed!);
-	on(list, 'keydown', this.listKeydown!);
-	on(list, 'pointerdown', this.listPointerdown!);
-	on(list, 'pointerdown', Reference.getPointerdownListener!(list), {
-		capture: true
-	});
-	on(this.inputs.boolean, 'input', this.valueInput!);
-	on(this.inputs.number, 'input', this.valueInput!);
-	on(this.inputs.string, 'input', this.valueInput!);
-	on(this.inputs.string, 'compositionend', this.valueInput!);
-	on(this.inputs.note, 'input', this.noteInput!);
-	on(this.inputs.note, 'compositionend', this.noteInput!);
-	on(this.panel, 'keydown', this.panelKeydown!);
-	on(this.searcher, 'input', this.searcherInput!);
-	on(this.searcher, 'compositionend', this.searcherInput!);
 };
 
 for (const key of variableStateKeys) {

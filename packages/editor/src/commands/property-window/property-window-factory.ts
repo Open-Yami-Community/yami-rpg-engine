@@ -8,6 +8,7 @@ import { getYamiI18n } from '@app/i18n';
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
 import { reactive } from 'vue';
+import { onCustomEvent } from '@app/events/custom-events';
 
 interface PropertyKeyConfig {
 	name: string;
@@ -102,7 +103,7 @@ export function createPropertyWindow(config: PropertyWindowConfig): PropertyWind
 					if (!PropertyWindow.fields?.get(`${prefix}-property-key`)) return;
 					init.call(PropertyWindow);
 				};
-				window.addEventListener('localize', onLocalize);
+				onCustomEvent('localize', onLocalize);
 			}
 			setupDone = true;
 		}

@@ -6,7 +6,6 @@ import { initYamiI18n } from '@app/i18n';
 import { windowLocalizeAdapter } from '@app/localize/dom-localizer';
 import { vFocus } from '@app/directives/focus';
 import { vTip } from '@app/directives/tip';
-import { vWheel } from '@app/directives/wheel';
 import '@app/main/startup.ts';
 import '@app/plugins/dev-hmr';
 import { consumeHmrSession } from '@app/plugins/hmr-session';
@@ -111,7 +110,6 @@ app.use(initYamiI18n({ autoLoad: true }));
 app.provide(WINDOW_LOCALIZE_KEY, windowLocalizeAdapter);
 app.directive('focus', vFocus);
 app.directive('tip', vTip);
-app.directive('wheel', vWheel);
 
 /**
  * 等界面用到的字体就绪再挂载。

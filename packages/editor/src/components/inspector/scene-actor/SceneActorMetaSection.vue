@@ -9,6 +9,7 @@
 			v-tip="t('components.sceneActor-conditions.tip')"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<DetailBox open>
@@ -20,6 +21,7 @@
 			class="inspector-list"
 			filter="actor"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<DetailBox id="sceneActor-scripts-detail" ref="scriptsDetailRef" open>
@@ -30,6 +32,7 @@
 			v-tip="t('components.sceneActor-scripts.tip')"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		></ParamList>
 	</DetailBox>
 	<ParameterPane ref="elParameterPane" id="sceneActor-parameter-pane"></ParameterPane>
@@ -43,7 +46,7 @@ import {
 	resetSceneActorMeta,
 	type SceneActorMetaApi
 } from '@app/composables/inspector-section-bridges';
-import { clear, hide, on, show } from '@app/utils/element-utils';
+import { clear, hide, show } from '@app/utils/element-utils';
 import { Inspector } from '@app/inspector/inspector.ts';
 import { Scene } from '@app/scene/scene-window.ts';
 import { ConditionListInterface } from '@app/tools/condition-list.ts';
@@ -86,6 +89,10 @@ const bridgeApi: SceneActorMetaApi = {
 	}
 };
 
+const onListChange = () => {
+	Scene.listChange?.(new Event('change'));
+};
+
 onMounted(() => {
 	provideSceneActorMeta(bridgeApi);
 	onUnmounted(() => resetSceneActorMeta(bridgeApi));
@@ -95,8 +102,5 @@ onMounted(() => {
 	elEvents.value?.bind(new EventListInterface(editor, Scene));
 	elScripts.value?.bind(new ScriptListInterface(editor as { target?: { id: string } }, Scene));
 	elParameterPane.value?.bind(elScripts.value);
-	for (const control of [elConditions.value, elEvents.value, elScripts.value]) {
-		if (control) on(control, 'change', Scene.listChange);
-	}
 });
 </script>

@@ -1,5 +1,5 @@
 <template>
-	<WindowFrame ref="frame" id="autoTile-selectNode" no-buttons>
+	<WindowFrame ref="frame" id="autoTile-selectNode" no-buttons @closed="onWindowClosed">
 		<template #title
 			><TitleBar
 				>{{ t('components.autoTile-selectNode.title') }}
@@ -7,8 +7,12 @@
 		></template>
 
 		<canvas id="autoTile-selectNode-canvas" ref="canvasRef" width="0" height="0" />
-		<div class="box" id="autoTile-selectNode-screen" ref="screenRef">
-			<MarqueeArea id="autoTile-selectNode-marquee" ref="marqueeRef" />
+		<div class="box" id="autoTile-selectNode-screen" ref="screenRef" @scroll="onScreenScroll">
+			<MarqueeArea
+				id="autoTile-selectNode-marquee"
+				ref="marqueeRef"
+				@pointerdown="onMarqueePointerdown"
+			/>
 		</div>
 	</WindowFrame>
 </template>
@@ -23,7 +27,6 @@ import {
 import { useI18n } from 'vue-i18n';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
-import { on } from '@app/utils/element-utils';
 import { useTileNodeWindow } from '@app/composables/useTileNodeWindow';
 import MarqueeArea from '@app/components/common/MarqueeArea.vue';
 
@@ -39,13 +42,24 @@ const marqueeRef = ref<unknown>(null);
 
 let handles: TileNodeHandles | null = null;
 
+const onWindowClosed = () => {
+	tileNode.windowClosed();
+};
+
+const onScreenScroll = (event: Event) => {
+	tileNode.screenScroll(event);
+};
+
+const onMarqueePointerdown = (event: PointerEvent) => {
+	tileNode.marqueePointerdown(event);
+};
+
 onMounted(() => {
 	const root = frame.value;
 	const canvas = canvasRef.value as HTMLCanvasElement | null;
 	const screen = screenRef.value as HTMLElement | null;
 	const marquee = (marqueeRef.value as { root?: unknown } | null)?.root ?? null;
 	if (!root || !canvas || !screen || !(marquee instanceof HTMLElement)) return;
-	on(root, 'closed', () => tileNode.windowClosed());
 	handles = { root, canvas, screen, marquee: marquee as TileNodeHandles['marquee'] };
 	provideTileNodeHandles(handles);
 	onUnmounted(() => {

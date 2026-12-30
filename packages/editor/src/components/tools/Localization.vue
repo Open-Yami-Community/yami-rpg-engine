@@ -6,6 +6,7 @@
 		mode="center"
 		@apply="onApply"
 		@confirm="onConfirm"
+		@close="onWindowClose"
 	>
 		<template #title
 			><TitleBar
@@ -26,6 +27,10 @@
 				@record="onListRecord"
 				@open="onListOpen"
 				@popup="onListPopup"
+				@keydown="onListKeydown"
+				@pointerdown="onListPointerdown"
+				@pointerdown.capture="onListPointerdownCapture"
+				@doubleclick.capture="onListDoubleclick"
 			/>
 		</div>
 		<div
@@ -46,11 +51,28 @@
 				/>
 			</DetailBox>
 		</div>
-		<TextBox id="localization-searcher" :ref="bind('searcher')" name="search" />
-		<button id="localization-from-excel" :ref="bind('fromExcel')" name="from-excel">
+		<TextBox
+			id="localization-searcher"
+			:ref="bind('searcher')"
+			name="search"
+			@input="onSearcherInput"
+		/>
+		<button
+			id="localization-from-excel"
+			:ref="bind('fromExcel')"
+			name="from-excel"
+			@click="onFromExcel"
+		>
 			from-excel
 		</button>
-		<button id="localization-to-excel" :ref="bind('toExcel')" name="to-excel">to-excel</button>
+		<button
+			id="localization-to-excel"
+			:ref="bind('toExcel')"
+			name="to-excel"
+			@click="onToExcel"
+		>
+			to-excel
+		</button>
 	</WindowFrame>
 </template>
 
@@ -59,6 +81,7 @@ import { h, nextTick, onMounted, onUnmounted, watch, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localizationNodes } from '@app/composables/tool-window-nodes';
 import { Localization } from '@app/local/local-window.ts';
+import { Reference } from '@app/log/related-references';
 import { getLocalizationStore } from '@app/stores/localization';
 import { clamp } from '@app/utils/math';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
@@ -197,6 +220,30 @@ const onListPopup = (event: Event & { value?: unknown }) => {
 
 const onApply = () => {
 	Localization?.apply?.();
+};
+const onWindowClose = (event: Event) => {
+	Localization?.windowClose?.(event as never);
+};
+const onListKeydown = (event: KeyboardEvent) => {
+	if (Localization.list) Localization.listKeydown?.call(Localization.list, event);
+};
+const onListPointerdown = (event: PointerEvent) => {
+	if (Localization.list) Localization.listPointerdown?.call(Localization.list, event);
+};
+const onListPointerdownCapture = (event: PointerEvent) => {
+	if (Localization.list) Reference.getPointerdownListener!(Localization.list as never)(event);
+};
+const onListDoubleclick = (event: MouseEvent) => {
+	Localization?.listDoubleclick?.(event);
+};
+const onSearcherInput = (value: string) => {
+	Localization?.searcherInput?.({ value } as InputEvent & { value?: string });
+};
+const onFromExcel = (event: MouseEvent) => {
+	Localization?.fromExcel?.(event as never);
+};
+const onToExcel = (event: MouseEvent) => {
+	Localization?.toExcel?.(event);
 };
 
 onMounted(() => {});

@@ -1,4 +1,4 @@
-import { clamp, roundTo } from '@ui-kit/utils/dom';
+import { addElementListener, clamp, roundTo } from '@ui-kit/utils/dom';
 
 export interface NumberBoxCoreAccess {
 	getRoot: () => HTMLElement | null;
@@ -158,23 +158,13 @@ export function createNumberBoxCore(
 	): void => {
 		const el = getRoot();
 		if (!el) return;
-		el.addEventListener(type, listener, options);
+		addElementListener(el, type, listener, options);
 		switch (type) {
 			case 'focus':
-				if (!state.focusEventEnabled) {
-					state.focusEventEnabled = true;
-					getInput()?.addEventListener('focus', () => {
-						el.dispatchEvent(new FocusEvent('focus'));
-					});
-				}
+				state.focusEventEnabled = true;
 				break;
 			case 'blur':
-				if (!state.blurEventEnabled) {
-					state.blurEventEnabled = true;
-					getInput()?.addEventListener('blur', () => {
-						el.dispatchEvent(new FocusEvent('blur'));
-					});
-				}
+				state.blurEventEnabled = true;
 				break;
 		}
 	};

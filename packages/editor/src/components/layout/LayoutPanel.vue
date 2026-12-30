@@ -1,5 +1,5 @@
 <template>
-	<PageManager id="workspace-page-manager" ref="workspaceEl">
+	<PageManager id="workspace-page-manager" ref="workspaceEl" @switch="onWorkspaceSwitch">
 		<HomePanel />
 		<div class="page-frame" value="directory">
 			<div class="box" id="layout-content">
@@ -28,12 +28,20 @@ import { getUIStore } from '@app/stores/ui';
 import { getSceneStore } from '@app/stores/scene';
 import { getParticleStore } from '@app/stores/particle';
 import { getAnimationStore } from '@app/stores/animation';
-import { registerLayoutItems } from '@app/engine/layout/layout.ts';
+import { Layout, registerLayoutItems } from '@app/engine/layout/layout.ts';
+import { Inspector } from '@app/inspector/inspector.ts';
+import { getHomeStore } from '@app/stores/home';
 import { collectPaletteItems } from '@app/components/layout/palette-items';
 
 const workspaceEl = ref<InstanceType<typeof PageManager> | null>(null);
 const paletteNavEl = ref<InstanceType<typeof WorkspaceNav> | null>(null);
 const paletteManagerEl = ref<InstanceType<typeof WorkspacePages> | null>(null);
+
+const onWorkspaceSwitch = (last: unknown, value: unknown) => {
+	Layout.pageSwitch?.({ last, value } as never);
+	getHomeStore().state = value === 'home' ? 'open' : 'closed';
+	if (value === 'inspector') Inspector.inspectorResize?.();
+};
 
 onMounted(() => {
 	setLayoutNode('workspace', workspaceEl.value?.$el ?? null);

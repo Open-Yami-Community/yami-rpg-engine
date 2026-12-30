@@ -1,7 +1,6 @@
 import { YamiIpc } from '@app/services/ipc/bridge.ts';
 import { useTextCaptureWindow } from '@app/composables/useTextCaptureWindow';
-import { $ } from '@app/utils/dom';
-import { collect } from '@app/utils/event-scope';
+import { setTextInputEventHook, type TextInputEventType } from '@open-yami/ui-kit';
 import { getFocus } from '@app/utils/element-utils';
 import { ctrl } from '@app/utils/event-accessors';
 import { Menu } from '@app/components/menu-list.ts';
@@ -50,10 +49,6 @@ type TagName =
 
 type EventTargetElement = (HTMLInputElement | HTMLTextAreaElement) & YamiElementApi;
 
-interface EventListenerElement {
-	addEventListener(type: string, listener: EventListenerOrEventListenerObject): void;
-}
-
 interface ColorProxy {
 	color: string | null;
 	read(): string | null;
@@ -92,8 +87,6 @@ interface SelectionShape {
 	initialize: (this: SelectionShape) => void;
 	saveContext: (this: SelectionShape) => void;
 	restoreContext: (this: SelectionShape) => void;
-	addEventListeners: (this: SelectionShape, element: EventListenerElement) => void;
-	removeEventListeners: (this: SelectionShape, element: EventListenerElement) => void;
 	match: (this: SelectionShape) => { tag: TagName; params: Record<string, unknown> } | undefined;
 	insert: (this: SelectionShape, tag: TagName) => void;
 	edit: (this: SelectionShape) => void;
@@ -141,54 +134,32 @@ for (const key of selectionBridgeKeys) {
 	});
 }
 
-const listenerScopes = new WeakMap<EventListenerElement, { off(): void }>();
-let lateInputBindingInstalled = false;
-
 Selection.initialize = function (this: SelectionShape) {
-	const exclusions: Record<string, boolean> = {
-		'color-hex': true,
-		'command-searcher': true
-	};
+	setTextInputEventHook((target, type, event) => {
+		if (target instanceof HTMLTextAreaElement) {
+			dispatchSelectionEvent(type, event);
+			return;
+		}
+		if (!(target instanceof HTMLInputElement) || !target.matches('.text-box input')) return;
+		if (target.matches('#color-hex input, #command-searcher input')) return;
+		dispatchSelectionEvent(type, event);
+	});
+};
 
-	const isExcluded = (target: HTMLInputElement | HTMLTextAreaElement): boolean =>
-		target.matches('#color-hex input, #command-searcher input');
-
-	// 输入框是 Vue 组件（`.text-box` / `.text-area`），不是遗留的 `<text-box>` / `<text-area-var>` 标签。
-	// 旧的标签选择器在 Vue 里恒为空集 —— 表现就是「大部分输入框右键没菜单」。
-	for (const textbox of $('.text-box')) {
-		if (!(textbox instanceof HTMLElement)) continue;
-		const box = textbox as HTMLElement & { input?: HTMLElement };
-		if (exclusions[box.id]) continue;
-		const input = box.input ?? box.querySelector('input');
-		if (input) this.addEventListeners!(input as EventListenerElement);
-	}
-
-	for (const textarea of $('textarea')) {
-		this.addEventListeners!(textarea as EventListenerElement);
-	}
-
-	// 懒挂载窗口 / 动态表单里的输入框在 initialize 时还不存在：右键按下的那一刻补绑，
-	// 同一次右键的 pointerup 就会命中处理器（pointerup 是后续独立事件）。
-	// 只补绑原来会被 initialize 扫到的两类目标（.text-box 里的 input、textarea）——
-	// 数字框等其它 input 没有文本标记语义，不能套上这套菜单。
-	if (!lateInputBindingInstalled) {
-		lateInputBindingInstalled = true;
-		document.addEventListener(
-			'pointerdown',
-			(event: PointerEvent) => {
-				const target = event.target;
-				const isTextArea = target instanceof HTMLTextAreaElement;
-				const isTextBoxInput =
-					target instanceof HTMLInputElement && target.matches('.text-box input');
-				if (!isTextArea && !isTextBoxInput) return;
-				const element = target as HTMLInputElement | HTMLTextAreaElement;
-				if (isExcluded(element) || listenerScopes.has(element as EventListenerElement)) {
-					return;
-				}
-				Selection.addEventListeners!(element as EventListenerElement);
-			},
-			true
-		);
+const dispatchSelectionEvent = (type: TextInputEventType, event: Event): void => {
+	switch (type) {
+		case 'keydown':
+			Selection.inputKeydown?.(event as KeyboardEvent);
+			break;
+		case 'keyup':
+			Selection.inputKeyup?.(event as KeyboardEvent);
+			break;
+		case 'pointerdown':
+			Selection.inputPointerdown?.(event as PointerEvent);
+			break;
+		case 'pointerup':
+			Selection.inputPointerup?.(event as PointerEvent);
+			break;
 	}
 };
 
@@ -204,22 +175,6 @@ Selection.restoreContext = function (this: SelectionShape) {
 		this.target = this.context.target;
 		this.inserting = this.context.inserting;
 	}
-};
-
-Selection.addEventListeners = function (this: SelectionShape, element: EventListenerElement) {
-	// 幂等：initialize 的全量扫描与「右键补绑」可能先后命中同一个输入框。
-	if (listenerScopes.has(element)) return;
-	const scope = collect(element as EventTarget);
-	scope.on('keydown', this.inputKeydown as EventListener);
-	scope.on('keyup', this.inputKeyup as EventListener);
-	scope.on('pointerdown', this.inputPointerdown as EventListener);
-	scope.on('pointerup', this.inputPointerup as EventListener);
-	listenerScopes.set(element, scope);
-};
-
-Selection.removeEventListeners = function (this: SelectionShape, element: EventListenerElement) {
-	listenerScopes.get(element)?.off();
-	listenerScopes.delete(element);
 };
 
 Selection.match = function (this: SelectionShape) {

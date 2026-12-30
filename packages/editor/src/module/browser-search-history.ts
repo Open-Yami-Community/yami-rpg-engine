@@ -1,5 +1,4 @@
 import { SettingConfig } from '@app/services/project/setting-config';
-import { getBrowserInstance } from '@app/stores/browser.ts';
 
 export interface SearchHistoryDropdownApi {
 	show(input: HTMLInputElement): void;
@@ -12,17 +11,9 @@ export function registerSearchHistoryDropdown(api: SearchHistoryDropdownApi | nu
 	dropdown = api;
 }
 
-interface BrowserSearcher {
-	input?: HTMLInputElement | null;
-}
-
 interface BrowserSearchHistoryShape {
 	histories: string[];
-	input: Element | null;
 	outsideHandler: ((event: Event) => void) | null;
-	initialize?: (this: BrowserSearchHistoryShape) => void;
-	bind?: (this: BrowserSearchHistoryShape, searcher: BrowserSearcher) => void;
-	getInput?: (this: BrowserSearchHistoryShape, searcher: BrowserSearcher) => Element | null;
 	getLimit?: (this: BrowserSearchHistoryShape) => number;
 	add?: (this: BrowserSearchHistoryShape, keyword: string) => void;
 	remove?: (this: BrowserSearchHistoryShape, keyword: string) => void;
@@ -34,34 +25,7 @@ interface BrowserSearchHistoryShape {
 
 export const BrowserSearchHistory: BrowserSearchHistoryShape = {
 	histories: [],
-	input: null,
 	outsideHandler: null
-};
-
-BrowserSearchHistory.initialize = function (this: BrowserSearchHistoryShape) {
-	const browser = getBrowserInstance();
-	if (!browser) return;
-	// oxlint-disable-next-line unbound-method
-	const initialize = browser.initialize;
-	browser.initialize = function () {
-		initialize?.call(this);
-		BrowserSearchHistory.bind!(this.searcher!);
-	};
-};
-
-BrowserSearchHistory.bind = function (this: BrowserSearchHistoryShape, searcher: BrowserSearcher) {
-	const input = this.getInput!(searcher);
-	if (!input || input === this.input) return;
-	this.input = input;
-	input.addEventListener('focus', this.focus!);
-	input.addEventListener('blur', this.blur!);
-};
-
-BrowserSearchHistory.getInput = function (
-	this: BrowserSearchHistoryShape,
-	searcher: BrowserSearcher
-) {
-	return searcher?.input ?? null;
 };
 
 BrowserSearchHistory.getLimit = function (this: BrowserSearchHistoryShape) {
@@ -106,7 +70,3 @@ BrowserSearchHistory.show = function (this: BrowserSearchHistoryShape, input: HT
 BrowserSearchHistory.hide = function (this: BrowserSearchHistoryShape) {
 	dropdown?.hide();
 };
-
-export function initBrowserSearchHistory(): void {
-	BrowserSearchHistory.initialize!();
-}

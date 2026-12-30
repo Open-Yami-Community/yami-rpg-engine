@@ -12,6 +12,8 @@
 				:ref="bind('uiElement-name')"
 				v-model="form.name"
 				@input="onParamInput"
+				@focus="onInputFocus('uiElement-name', $event)"
+				@blur="onInputBlur('uiElement-name', $event)"
 			></TextBox>
 			<div class="text">
 				{{ t('components.uiElement-pointerEvents.label') || 'Pointer Events' }}
@@ -23,6 +25,8 @@
 				:ref="bind('uiElement-pointerEvents')"
 				v-model="form.pointerEvents"
 				@input="onParamInput"
+				@focus="onInputFocus('uiElement-pointerEvents', $event)"
+				@blur="onInputBlur('uiElement-pointerEvents', $event)"
 			></SelectBox>
 		</div>
 	</DetailBox>
@@ -41,6 +45,9 @@ import DetailSummary from '@app/components/common/DetailSummary.vue';
 import SelectBox from '@app/components/common/SelectBox.vue';
 import TextBox from '@app/components/common/TextBox.vue';
 import { uiImageContextKey } from './context.ts';
+import { Inspector } from '@app/inspector/inspector.ts';
+import { UIOwner } from '@app/inspector/ui-owner.ts';
+import { elementOf } from '@app/utils/element-utils';
 
 /** section 往页面那张表里填自己那一半。 */
 const controls = inject<UiElementControlTable>(UI_ELEMENT_CONTROLS_KEY, {});
@@ -48,4 +55,17 @@ const bind = createControlBinder(controls);
 
 const { t } = useI18n();
 const { form, onParamInput } = inject(uiImageContextKey)!;
+const onInputFocus = (id: string, event: FocusEvent) => {
+	const control = controls[id];
+	if (!control) return;
+	const el = elementOf(control);
+	Inspector.inputFocus?.call(el as never, event);
+};
+const onInputBlur = (id: string, event: FocusEvent) => {
+	const control = controls[id];
+	if (!control || !Inspector.uiElement) return;
+	const el = elementOf(control);
+	const blur = Inspector.inputBlur?.(Inspector.uiElement, UIOwner);
+	blur?.call(el as never, event);
+};
 </script>

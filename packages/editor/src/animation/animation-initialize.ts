@@ -21,7 +21,8 @@ import type {
 	AnimationHistoryTargetIndex
 } from './animation-window.ts';
 import { getListConfig } from '@open-yami/ui-kit';
-import { addSetScrollMethod, hide, on, write } from '@app/utils/element-utils.ts';
+import { addSetScrollMethod, hide, write } from '@app/utils/element-utils.ts';
+import { observeElementSize } from '@app/utils/dom';
 import { Timer } from '@app/utils/timer';
 import { Curve } from './curve-window.ts';
 import { Inspector } from '@app/inspector/inspector.ts';
@@ -29,12 +30,14 @@ import { Scene } from '@app/scene/scene-window.ts';
 import { Sprite } from '@app/engine/sprite/sprite.ts';
 import { History } from '@app/tools/history.ts';
 import { Matrix } from '@app/engine/webgl/matrix2.ts';
-import { GL } from '@app/engine/webgl/webgl-init.ts';
 import { getAnimationStore } from '@app/stores/animation';
 import type { YamiElement } from '@app/types/element-api';
 import { roundTo } from '@app/utils/math';
 import { objectDragRef, writeObjectDrag } from '@app/services/object-drag.ts';
 import { controlApiOfElement } from '@app/utils/control-instance';
+import { onCustomEvent } from '@app/events/custom-events';
+
+let resizeDisposers: Array<() => void> = [];
 
 Animation.initialize = function (this: typeof Animation) {
 	this.page = animationNodes.pickHandle('animation')?.element() as typeof this.page;
@@ -544,32 +547,19 @@ Animation.initialize = function (this: typeof Animation) {
 		Animation.planToSave!();
 	};
 
-	window.addEventListener('themechange', this.themechange);
-	window.addEventListener('datachange', this.datachange);
-	window.addEventListener('enumchange', this.enumchange);
+	onCustomEvent('themechange', this.themechange);
+	onCustomEvent('datachange', this.datachange);
+	onCustomEvent('enumchange', this.enumchange);
 	window.addEventListener('keydown', this.keydown);
-	on(this.page, 'resize', this.windowResize);
-	on(GL.canvas, 'webglcontextrestored', this.webglRestored);
-	on(this.screen, 'userscroll', this.screenUserscroll);
-	on(this.screen, 'blur', this.screenBlur);
-	on(this.marquee, 'pointermove', this.marqueePointermove);
-	on(this.marquee, 'pointerleave', this.marqueePointerleave);
-	on(this.searcher, 'input', this.searcherInput);
-	on(this.searcher, 'compositionend', this.searcherInput);
-	on(list, 'keydown', this.listKeydown);
-	on(list, 'pointerdown', this.listPointerdown);
-	on(elementDataOf<{ page?: HTMLElement | null }>(list).page, 'resize', this.listPageResize);
-	on(this.timeline, 'resize', this.timelinePageResize);
-	on(this.layerList, 'scroll', this.layerListScroll);
-	on(this.layerList, 'keydown', this.layerListKeydown, { capture: true });
-	on(this.layerList, 'pointerdown', this.layerListPointerdown);
-	on(this.outerTimelineList, 'keydown', this.outerTimelineListKeydown);
-	on(this.outerTimelineList, 'scroll', this.outerTimelineListScroll);
-	on(this.outerTimelineList, 'blur', this.outerTimelineListBlur);
-	on(this.outerTimelineList, 'pointerdown', this.outerTimelineListPointerdown);
-	on(this.innerTimelineList, 'pointermove', this.innerTimelineListPointermove);
-	on(this.innerTimelineList, 'pointerleave', this.innerTimelineListPointerleave);
-	on(this.innerTimelineList, 'dblclick', this.innerTimelineListDblclick);
+	resizeDisposers.forEach((dispose) => dispose());
+	resizeDisposers = [
+		observeElementSize(this.page, () => this.windowResize?.(new Event('resize'))),
+		observeElementSize(elementDataOf<{ page?: HTMLElement | null }>(list).page, () =>
+			this.listPageResize?.(new Event('resize'))
+		),
+		observeElementSize(this.timeline, () => this.timelinePageResize?.(new Event('resize')))
+	];
+	onCustomEvent('webglcontextrestored', this.webglRestored);
 
 	Curve.initialize!();
 };

@@ -6,6 +6,7 @@ import { Window } from '@app/tools/window-object.ts';
 import { GlobalClipboard } from '@app/utils/clipboard';
 import type { TreeListHost } from '@open-yami/ui-kit';
 import { treeRowCount, treeRowIndexOf, treeRowItemAt } from '@open-yami/ui-kit';
+import { find_dItem } from '@app/module/tree-utils.ts';
 
 const Clipboard = GlobalClipboard;
 
@@ -18,7 +19,7 @@ interface ListItem {
 }
 
 interface ListWithElements {
-	addNodeTo?: (item: ListItem, dItem?: object | null) => void;
+	addNodeTo?: (item: ListItem, dItem?: object | null, insertBefore?: boolean) => void;
 	deleteNode?: (item: ListItem) => void;
 	select?: (item: object) => void;
 	copy?: (item: object) => void;
@@ -56,14 +57,16 @@ export function bindListClipboardMethods(config: ListClipboardConfig) {
 		}
 	};
 
-	list.paste = function (dItem?: object | null) {
+	list.paste = function (_dItem?: object | null) {
 		const copy = Clipboard.read(clipboardKey) as ListItem;
 		if (copy) {
 			if (module.idMap[copy.id]) {
 				copy.id = module.createId();
 				copy.name += ' - Copy';
 			}
-			this.addNodeTo?.(copy, dItem);
+			find_dItem.call(this, (dItem, insertBefore) => {
+				this.addNodeTo?.(copy, dItem ?? null, insertBefore);
+			});
 		}
 	};
 

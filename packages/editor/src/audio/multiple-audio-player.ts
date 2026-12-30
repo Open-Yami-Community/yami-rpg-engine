@@ -1,5 +1,6 @@
 import { AudioManager } from './audio-manager.ts';
 import { remove } from '@app/utils/array';
+import { createAudioElement } from '@app/utils/dom';
 
 interface MultipleAudioElement extends HTMLAudioElement {
 	onStop: () => void;
@@ -19,19 +20,22 @@ export class MultipleAudioPlayer {
 	getAudio(): MultipleAudioElement {
 		let audio = this.audioPool.pop();
 		if (audio === undefined) {
-			audio = new Audio() as MultipleAudioElement;
-			const source = AudioManager.context!.createMediaElementSource(audio);
+			let element!: MultipleAudioElement;
 			const onStop = () => {
-				if (remove(this.audios, audio!)) {
-					this.audioPool.push(audio!);
+				if (remove(this.audios, element)) {
+					this.audioPool.push(element);
 					source.disconnect(AudioManager.context!.destination);
 				}
 			};
-			audio.onStop = onStop;
-			audio.autoplay = true;
-			audio.source = source;
-			audio.addEventListener('ended', onStop);
-			audio.addEventListener('error', onStop);
+			element = createAudioElement({
+				ended: onStop,
+				error: onStop
+			}) as MultipleAudioElement;
+			const source = AudioManager.context!.createMediaElementSource(element);
+			element.onStop = onStop;
+			element.autoplay = true;
+			element.source = source;
+			audio = element;
 		}
 		this.audios.push(audio);
 		audio.source.connect(AudioManager.context!.destination);

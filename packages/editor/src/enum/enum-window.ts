@@ -2,7 +2,7 @@ import { treeListHandleOf, getListConfig } from '@open-yami/ui-kit';
 import { textBoxApiOf } from '@app/utils/text-box-api';
 
 import { Window } from '@app/tools/window-object.ts';
-import { clear, getFocus, hide, on, read, show, write } from '@app/utils/element-utils.ts';
+import { clear, getFocus, hide, read, show, write } from '@app/utils/element-utils.ts';
 import { getEnumHandles } from '@app/composables/enum-handles';
 import { ctrl } from '@app/utils/event-accessors';
 import { folderGroupOf } from '@app/utils/folder-group';
@@ -106,9 +106,9 @@ interface EnumModule {
 	listPopup: (event: YamiEvent & { clientX: number; clientY: number }) => void;
 	nameInput: (event: InputEvent & { target: HTMLInputElement }) => void;
 	valueInput: (event: InputEvent & { target: HTMLInputElement }) => void;
-	noteInput: (this: HTMLElement, event: InputEvent) => void;
+	noteInput: (event: InputEvent & { value?: string }) => void;
 	panelKeydown: (event: KeyboardEvent) => void;
-	searcherInput: (this: YamiElement, event: InputEvent) => void;
+	searcherInput: (event: InputEvent & { value?: string }) => void;
 	confirm: (this: typeof Enum, event?: Event) => void;
 	apply: (this: typeof Enum, event?: Event) => void;
 	mode: string;
@@ -263,23 +263,6 @@ Enum.initialize = function (this: typeof Enum) {
 		}
 		getEnumStore().state.changed = true;
 	};
-
-	const handles = getEnumHandles();
-	if (handles) {
-		on(handles.root, 'close', this.windowClose);
-		on(handles.root, 'closed', this.windowClosed);
-	}
-	on(list, 'keydown', this.listKeydown);
-	on(list, 'pointerdown', this.listPointerdown);
-	on(list, 'pointerdown', Reference.getPointerdownListener!(list), {
-		capture: true
-	});
-	on(list, 'doubleclick', this.listDoubleclick, { capture: true });
-	on(this.inputs.note, 'input', this.noteInput);
-	on(this.inputs.note, 'compositionend', this.noteInput);
-	on(this.panel, 'keydown', this.panelKeydown);
-	on(this.searcher, 'input', this.searcherInput);
-	on(this.searcher, 'compositionend', this.searcherInput);
 };
 
 Enum.open = function (
@@ -770,11 +753,11 @@ Enum.valueInput = function (event: InputEvent & { target: HTMLInputElement }) {
 	}
 };
 
-Enum.noteInput = function (this: HTMLElement, event: InputEvent) {
+Enum.noteInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType !== 'insertCompositionText') {
 		const item = getEnumStore().state.selected as EnumItem;
 		Enum.saveHistory(item, 'note', item.note);
-		item.note = read(this);
+		item.note = typeof event.value === 'string' ? event.value : read(Enum.inputs.note);
 		Enum.list!.update();
 		getEnumStore().state.changed = true;
 	}
@@ -798,11 +781,14 @@ Enum.panelKeydown = function (event: KeyboardEvent) {
 	}
 };
 
-Enum.searcherInput = function (this: YamiElement, event: InputEvent) {
+Enum.searcherInput = function (event: InputEvent & { value?: string }) {
 	if (event.inputType === 'insertCompositionText') {
 		return;
 	}
-	const text = (this.input as { value: string }).value;
+	const text =
+		typeof event.value === 'string'
+			? event.value
+			: ((Enum.searcher as YamiElement).input as { value: string }).value;
 	Enum.list!.searchNodesDebounced(text);
 };
 

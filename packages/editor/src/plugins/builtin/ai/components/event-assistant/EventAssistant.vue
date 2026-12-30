@@ -413,7 +413,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useEventListener } from '@app/composables/useEventListener';
 import { useI18n } from 'vue-i18n';
 import { EventEditor } from '@app/commands/event-editor.ts';
 import {
@@ -984,17 +985,12 @@ const onWindowDragEnd = (): void => {
 	dragActive.value = false;
 };
 
+useEventListener(window, 'pointerup', onPointerUpScopeRefresh, { native: true });
+useEventListener(window, 'dragend', onWindowDragEnd);
+useEventListener(window, 'drop', onWindowDragEnd);
+
 onMounted(() => {
 	refresh();
-	window.addEventListener('pointerup', onPointerUpScopeRefresh, true);
-	window.addEventListener('dragend', onWindowDragEnd);
-	window.addEventListener('drop', onWindowDragEnd);
-});
-
-onUnmounted(() => {
-	window.removeEventListener('pointerup', onPointerUpScopeRefresh, true);
-	window.removeEventListener('dragend', onWindowDragEnd);
-	window.removeEventListener('drop', onWindowDragEnd);
 });
 </script>
 

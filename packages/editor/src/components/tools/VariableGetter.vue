@@ -19,6 +19,8 @@
 				:ref="controlRef('variableGetter-type')"
 				v-tip="t('components.variableGetter-type.tip')"
 				v-model="form.type"
+				@write="onTypeWrite"
+				@input="onTypeInput"
 			/>
 			<div class="text">{{ t('components.variableGetter-actor.label') }}</div>
 			<CustomBox
@@ -133,6 +135,14 @@ const form = variableGetter.form;
 
 const onConfirm = () => {
 	VariableGetter?.confirm?.();
+};
+
+const onTypeWrite = (value: unknown) => {
+	variableGetter.typeWrite({ value: value as string } as never);
+};
+
+const onTypeInput = (value: unknown) => {
+	variableGetter.typeInput({ value: value as string } as never);
 };
 
 onMounted(() => {

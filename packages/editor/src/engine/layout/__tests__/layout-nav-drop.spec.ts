@@ -418,7 +418,7 @@ const moveTimelineIntoEasing = async (
 };
 
 /** 对 region 元素派发一次已进入 location 的结构性 drop（落点/方向由调用方给定，模拟几何命中结果） */
-const regionDrop = (
+const regionDrop = async (
 	srcLeaf: LayoutLeaf,
 	opts: {
 		dragItem: string;
@@ -426,14 +426,17 @@ const regionDrop = (
 		direction: string;
 		regionOf?: LayoutLeaf;
 	}
-): void => {
+): Promise<void> => {
 	const event = createDragEvent();
 	try {
 		Layout.navDragstart!.call(srcLeaf.nav, event as never);
+		await nextTick();
 		const state = getLayoutStore().dragging as unknown as DragState;
 		state.target = itemOf(srcLeaf, opts.dragItem);
 		const host = opts.regionOf ?? srcLeaf;
-		const region = state.regions.find((r) => r.parentNode === host.nav.parentNode);
+		const region = host.nav.parentNode?.querySelector(
+			':scope > group-region'
+		) as HTMLElement | null;
 		expect(region).toBeDefined();
 		state.location = { trigger: region!, target: opts.target, direction: opts.direction };
 		region!.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
@@ -475,7 +478,7 @@ describe('navDrop region 容器落点（页签拖回原底部位置）', () => {
 		const animationLeaf = leaves[1];
 		const leftColumn = animationLeaf.nav.parentNode?.parentNode as HTMLElement;
 
-		regionDrop(easeLeaf, {
+		await regionDrop(easeLeaf, {
 			dragItem: 'animation-timeline',
 			target: leftColumn,
 			direction: 'bottom',
@@ -538,7 +541,7 @@ describe('navDrop region 容器落点（页签拖回原底部位置）', () => {
 		const easeLeaf = leaves[3];
 		const root = fixture.directory.firstElementChild as HTMLElement;
 
-		regionDrop(easeLeaf, {
+		await regionDrop(easeLeaf, {
 			dragItem: 'animation-timeline',
 			target: root,
 			direction: 'bottom',
@@ -582,7 +585,7 @@ describe('navDrop region 容器落点（页签拖回原底部位置）', () => {
 		const easeLeaf = leaves[3];
 		const root = fixture.directory.firstElementChild as HTMLElement;
 
-		regionDrop(easeLeaf, {
+		await regionDrop(easeLeaf, {
 			dragItem: 'animation-timeline',
 			target: root,
 			direction: 'right',

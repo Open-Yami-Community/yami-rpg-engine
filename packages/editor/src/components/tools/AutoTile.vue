@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame id="autoTile" ref="frame" @confirm="onConfirm">
+	<WindowFrame
+		id="autoTile"
+		ref="frame"
+		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.autoTile.title') }}
@@ -53,6 +59,7 @@
 				@select="onTemplatesSelect"
 				@popup="onTemplatesPopup"
 				@change="onTemplatesChange"
+				@keydown="onTemplatesKeydown"
 			/>
 		</div>
 		<div class="field-set input pad" id="autoTile-nodes-fieldset">
@@ -63,6 +70,7 @@
 				ref="nodesRef"
 				@write="onNodesWrite"
 				@popup="onNodesPopup"
+				@keydown="onNodesKeydown"
 			/>
 		</div>
 		<div class="field-set" id="autoTile-canvas-fieldset">
@@ -158,6 +166,8 @@
 				ref="framesRef"
 				@write="onFramesWrite"
 				@popup="onFramesPopup"
+				@keydown="onFramesKeydown"
+				@doubleclick="onFramesDoubleclick"
 			/>
 		</div>
 	</WindowFrame>
@@ -248,6 +258,24 @@ const onFramesPopup = (value: unknown, clientX: number, clientY: number) => {
 };
 const onConfirm = () => {
 	AutoTile?.confirm?.();
+};
+const onWindowClose = (event: Event) => {
+	AutoTile?.windowClose?.(event);
+};
+const onWindowClosed = () => {
+	AutoTile?.windowClosed?.(new Event('closed'));
+};
+const onTemplatesKeydown = (event: KeyboardEvent) => {
+	AutoTile?.templatesKeydown?.(event);
+};
+const onNodesKeydown = (event: KeyboardEvent) => {
+	AutoTile?.nodesKeydown?.(event);
+};
+const onFramesKeydown = (event: KeyboardEvent) => {
+	AutoTile?.framesKeydown?.(event);
+};
+const onFramesDoubleclick = (event: MouseEvent) => {
+	AutoTile?.framesDoubleclick?.(event);
 };
 
 /**

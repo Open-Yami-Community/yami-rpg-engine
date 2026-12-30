@@ -1,23 +1,15 @@
-import { EventBus } from '@app/utils/event-bus.ts';
-import { on } from '@app/utils/element-utils.ts';
-import { CommandList } from '@app/components/command-list.ts';
 import { h } from 'vue';
 import { renderDetached } from '@app/utils/dom';
 import { elementDataOf } from '@app/utils/element-data';
 import type { YamiElement } from '@app/types/element-api';
 import { clamp } from '@app/utils/math';
 
-let _origUpdateCommandElement:
-	| ((this: typeof CommandList, element: CommandItemElement) => unknown)
-	| undefined;
-let _origResize: ((...args: unknown[]) => unknown) | undefined;
-let _origUpdateLineClasses: (() => void) | undefined;
 const lineClassesScheduled = new WeakSet<object>();
+const appliedCommandLists = new WeakSet<HTMLElement>();
 interface CommandItemElement extends YamiElement {
 	pre: HTMLElement;
 	lines: (HTMLElement & { mark?: string })[];
 	dataIndent: number;
-	eventBinding?: boolean;
 }
 
 interface CommandListShape {
@@ -42,11 +34,17 @@ interface CommandLineRows {
 	lineClassEnabled?: boolean;
 	[i: number]: CommandLineRow;
 }
+export interface CommandListUpdateHost {
+	computeTextIndent: (indent: number) => string;
+	elements?: CommandListShape;
+}
+
 export function updateCommandElement(
-	this: typeof CommandList & { computeTextIndent: (indent: number) => string },
-	element: CommandItemElement
+	this: CommandListUpdateHost,
+	element: CommandItemElement,
+	origin?: (this: CommandListUpdateHost, element: CommandItemElement) => unknown
 ): unknown {
-	const ret = _origUpdateCommandElement?.call(this, element);
+	const ret = origin?.call(this, element);
 
 	element.querySelectorAll('.command-mark-minor').forEach((e: Element) => {
 		e.remove();
@@ -86,43 +84,6 @@ export function updateCommandElement(
 	}
 
 	const list = (this as { elements?: CommandListShape }).elements as CommandListShape;
-	if (!element?.eventBinding) {
-		on(element, 'mouseenter', function () {
-			let indent: number | null = null;
-			const { start, end } = range(
-				list,
-				list.findIndex((v: unknown) => v === element)
-			);
-			for (let i = start; i <= end; i++) {
-				const element = list[i];
-				if (!element) continue;
-				if (indent === null) {
-					indent = element.dataIndent;
-				}
-				const needNode = element.lines?.[indent];
-				if (needNode && !needNode.hasAttribute('data-indent') && needNode.mark !== 'header')
-					needNode.classList.add('hover');
-			}
-		});
-		on(element, 'mouseleave', function () {
-			let indent: number | null = null;
-			const { start, end } = range(
-				list,
-				list.findIndex((v: unknown) => v === element)
-			);
-			for (let i = start; i <= end; i++) {
-				const element = list[i];
-				if (!element) continue;
-				if (indent === null) {
-					indent = element.dataIndent;
-				}
-				const needNode = element.lines?.[indent];
-				if (needNode && !needNode.hasAttribute('data-indent') && needNode.mark !== 'header')
-					needNode.classList.remove('hover');
-			}
-		});
-		element.eventBinding = true;
-	}
 
 	if (list && !lineClassesScheduled.has(list)) {
 		lineClassesScheduled.add(list);
@@ -188,14 +149,6 @@ function renderedRowsOf(list: {
 	});
 }
 
-function resize(this: { elements: CommandListShape } & HTMLElement, ...args: unknown[]): unknown {
-	const ret = _origResize?.apply(this, args);
-	const rendered = renderedRowsOf(this);
-	if (rendered) applyLineClasses(rendered);
-	else applyLineClasses(this.elements);
-	return ret;
-}
-
 /**
  * 模板挂完一批行后由组件调用的钩子（见 ui-kit 的 `updateLineClasses`）。
  * 在这里做"渲染出来后才能做"的跨行处理：把 `elements` 上算好的 `mark` 同步到渲染行，
@@ -206,33 +159,6 @@ function resize(this: { elements: CommandListShape } & HTMLElement, ...args: unk
  * 在 CSS 里会把行首 `>` 藏掉 —— 用户看到的就是"部分行没有 >，点一下选中又有了"。
  * 行元素还会被 Vue 复用，旧 mark 类必须先清掉，否则会越滚越乱。
  */
-function updateLineClasses(this: HTMLElement & { elements: CommandListShape }): void {
-	const rendered = renderedRowsOf(this);
-	if (!rendered) return;
-	applyLineClasses(rendered);
-}
-
-export function ensureResizeOverride(): void {
-	if (_origResize) return;
-	_origResize = CommandList.prototype.resize;
-	CommandList.prototype.resize = resize;
-}
-
-export function ensureLineClassesOverride(): void {
-	if (_origUpdateLineClasses) return;
-	_origUpdateLineClasses = CommandList.prototype.updateLineClasses;
-	CommandList.prototype.updateLineClasses = updateLineClasses;
-}
-
-export function ensureUpdateCommandElementOverride(): void {
-	if (!_origUpdateCommandElement) {
-		_origUpdateCommandElement = CommandList.prototype.updateCommandElement;
-		CommandList.prototype.updateCommandElement = updateCommandElement;
-	}
-	ensureResizeOverride();
-	ensureLineClassesOverride();
-}
-
 /**
  * 选区里的「活动行」下标。
  */
@@ -269,54 +195,74 @@ const selectionPointOf = (list: HTMLElement, index: number): { x: number; y: num
 	return { x: anchor.rect.x, y: anchor.rect.y + (index - anchor.index) * step };
 };
 
-export function initEslints(): void {
-	EventBus.once('editor_loaded', () => {
-		ensureUpdateCommandElementOverride();
-	});
+interface SelectionPositionHost extends HTMLElement {
+	elements: CommandListShape;
+	updateCommandElement: (element: CommandItemElement) => unknown;
+	resize: (...args: unknown[]) => unknown;
+	updateLineClasses: () => void;
+	getSelectionPosition?: (this: HTMLElement) => { x: number; y: number } | null;
 }
 
-type SelectionPositionHost = HTMLElement & {
-	getSelectionPosition: (this: HTMLElement) => { x: number; y: number } | null;
-};
-
-export function applyCommandListInstanceOverride(
-	commandList: typeof CommandList | HTMLElement
-): void {
-	if (!commandList) return;
-	const prototype =
-		'prototype' in commandList && commandList.prototype
-			? (commandList as typeof CommandList).prototype
-			: (commandList as HTMLElement);
-	(prototype as SelectionPositionHost).getSelectionPosition = function (
-		this: HTMLElement
-	): { x: number; y: number } | null {
+export function applyCommandListInstanceOverride(commandList: HTMLElement): void {
+	if (!commandList || appliedCommandLists.has(commandList)) return;
+	appliedCommandLists.add(commandList);
+	const list = commandList as SelectionPositionHost;
+	const baseUpdateCommandElement = list.updateCommandElement;
+	if (typeof baseUpdateCommandElement === 'function') {
+		list.updateCommandElement = function (
+			this: CommandListUpdateHost,
+			element: CommandItemElement
+		): unknown {
+			return updateCommandElement.call(this, element, baseUpdateCommandElement as never);
+		};
+	}
+	const baseResize = list.resize;
+	if (typeof baseResize === 'function') {
+		list.resize = function (this: SelectionPositionHost, ...args: unknown[]): unknown {
+			const ret = baseResize?.apply(this, args);
+			const rendered = renderedRowsOf(this);
+			if (rendered) applyLineClasses(rendered);
+			else if (this.elements) applyLineClasses(this.elements);
+			return ret;
+		};
+	}
+	if (typeof list.updateLineClasses === 'function') {
+		list.updateLineClasses = function (this: SelectionPositionHost): void {
+			const rendered = renderedRowsOf(this);
+			if (!rendered) return;
+			applyLineClasses(rendered);
+		};
+	}
+	list.getSelectionPosition = function (this: HTMLElement): { x: number; y: number } | null {
 		const index = activeIndexOf(this);
 		return index === null ? null : selectionPointOf(this, index);
 	};
-	on(commandList, 'update', function (this: { elements: CommandListShape } & HTMLElement) {
-		const list = this.elements;
-		(list as { lineClassEnabled?: boolean }).lineClassEnabled = true;
-		for (let i = 0; i < list.count; i++) {
-			const e = list[i];
-			if (e.fold) {
-				e.mark = 'header';
-			} else {
-				e.mark = 'item';
-				const buffer = e.dataItem?.buffer;
-				if (buffer && buffer.length > 1) {
-					e.mark = 'option';
-					if (buffer[buffer.length - 1] == e) {
-						e.mark = 'footer';
-					}
+}
+
+export function handleCommandListUpdate(commandList: HTMLElement): void {
+	const host = commandList as { elements: CommandListShape } & HTMLElement;
+	const list = host.elements;
+	(list as { lineClassEnabled?: boolean }).lineClassEnabled = true;
+	for (let i = 0; i < list.count; i++) {
+		const e = list[i];
+		if (e.fold) {
+			e.mark = 'header';
+		} else {
+			e.mark = 'item';
+			const buffer = e.dataItem?.buffer;
+			if (buffer && buffer.length > 1) {
+				e.mark = 'option';
+				if (buffer[buffer.length - 1] == e) {
+					e.mark = 'footer';
 				}
 			}
-			e.classList.add(e.mark!);
 		}
-		applyLineClasses(list);
-		const rendered = renderedRowsOf(this);
-		if (rendered) applyLineClasses(rendered);
-		this.dispatchEvent(new Event('rowmodel'));
-	});
+		e.classList.add(e.mark!);
+	}
+	applyLineClasses(list);
+	const rendered = renderedRowsOf(host);
+	if (rendered) applyLineClasses(rendered);
+	host.dispatchEvent(new Event('rowmodel'));
 }
 
 export function range(

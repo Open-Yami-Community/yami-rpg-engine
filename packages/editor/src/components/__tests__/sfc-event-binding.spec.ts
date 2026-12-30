@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const LOCAL_LISTEN_RE =
@@ -50,7 +52,34 @@ function wiresLocalListener(source: string): boolean {
 	return false;
 }
 
+function vueFiles(dir: string): string[] {
+	const out: string[] = [];
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
+		const full = join(dir, entry.name);
+		if (entry.isDirectory()) out.push(...vueFiles(full));
+		else if (entry.name.endsWith('.vue')) out.push(full);
+	}
+	return out;
+}
+
+const DIRECT_SUBSCRIBE_RE =
+	/\.addEventListener\s*\(|\bon\s*\(\s*['"](?:open|close|closed|resize|maximize|unmaximize|input|write|change|focus|blur|select|popup|record|update|confirm|apply|cancel|keydown|pointerdown|pointerup)['"]/;
+
 describe('SFC 的事件必须走 Vue 绑定', () => {
+	it('两包内的 .vue 脚本不再直接订阅 DOM 事件', () => {
+		const roots = [resolve(process.cwd(), 'src'), resolve(process.cwd(), '../ui-kit/src')];
+		const offenders: string[] = [];
+		for (const root of roots) {
+			for (const file of vueFiles(root)) {
+				if (DIRECT_SUBSCRIBE_RE.test(codeOnly(readFileSync(file, 'utf8')))) {
+					offenders.push(file.replace(root, ''));
+				}
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
 	it('谓词：自有元素命中，window/document 不命中，模板不计', () => {
 		expect(wiresLocalListener("el.addEventListener('click', f);")).toBe(true);
 		expect(wiresLocalListener("root.value?.addEventListener('click', f);")).toBe(true);

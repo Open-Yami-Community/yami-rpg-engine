@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { useInspectorInput } from '@app/composables/useInspectorInput';
+import { blurInspectorControl, useInspectorInput } from '@app/composables/useInspectorInput';
 import { Inspector } from '@app/inspector/inspector.ts';
 
 describe('useInspectorInput.bindInput 的 editor/owner 实参契约', () => {
@@ -17,9 +17,10 @@ describe('useInspectorInput.bindInput 的 editor/owner 实参契约', () => {
 		const history = { save: vi.fn() };
 		const uiOwner = { target: { id: 'animation' }, history };
 		const pageEditor = { target: { id: 'animation' }, onParamInput: vi.fn() };
-		const elements = [document.createElement('input')];
+		const input = document.createElement('input');
 
-		useInspectorInput().bindInput(elements, pageEditor as never, uiOwner as never);
+		useInspectorInput().bindInput([input], pageEditor as never, uiOwner as never);
+		blurInspectorControl(input, new FocusEvent('focusout'));
 
 		expect(captured).toHaveLength(1);
 		const [editorArg, ownerArg] = captured[0];
@@ -36,11 +37,9 @@ describe('useInspectorInput.bindInput 的 editor/owner 实参契约', () => {
 		}) as unknown as typeof Inspector.inputBlur;
 
 		const pageEditor = { target: null, onParamInput: vi.fn() };
-		useInspectorInput().bindInput(
-			[document.createElement('input')],
-			pageEditor as never,
-			pageEditor as never
-		);
+		const input = document.createElement('input');
+		useInspectorInput().bindInput([input], pageEditor as never, pageEditor as never);
+		blurInspectorControl(input, new FocusEvent('focusout'));
 
 		const ownerArg = captured[0][1] as { history?: unknown };
 		expect(ownerArg.history).toBeUndefined();

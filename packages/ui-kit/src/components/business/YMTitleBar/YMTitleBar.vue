@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { clamp, hasClass, rect, rasterize, relate } from '@ui-kit/utils/dom';
+import { addElementListener, clamp, hasClass, rect, rasterize, relate } from '@ui-kit/utils/dom';
 import { useEventListener } from '@ui-kit/composables/useEventListener';
 import { getWindowHandle } from '@ui-kit/utils/window-handles';
 
@@ -36,7 +36,7 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	root.value?.addEventListener(type, listener, options);
+	addElementListener(root.value, type, listener, options);
 };
 
 /**

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { addElementListener } from '@ui-kit/utils/dom';
 import YMSelectBox from '@ui-kit/components/basic/YMSelectBox/YMSelectBox.vue';
 
 interface Props {
@@ -113,7 +114,7 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	root.value?.addEventListener(type, listener, options);
+	addElementListener(root.value, type, listener, options);
 };
 
 const keydown = (event: KeyboardEvent): void => {
@@ -154,6 +155,16 @@ const loadItems = (items: unknown[]): void => {
 	selectRef.value?.loadItems(items);
 };
 
+const getSelectionState = (): { text: string; items: unknown[]; invalid: boolean } | null => {
+	const box = selectRef.value;
+	if (!box) return null;
+	return {
+		text: box.root?.textContent ?? '',
+		items: box.getDataItems(),
+		invalid: box.isInvalid()
+	};
+};
+
 defineExpose({
 	read,
 	write,
@@ -163,6 +174,7 @@ defineExpose({
 	getFocus,
 	on,
 	loadItems,
+	getSelectionState,
 	root,
 	get selectBoxRoot() {
 		return selectRef.value?.root ?? null;

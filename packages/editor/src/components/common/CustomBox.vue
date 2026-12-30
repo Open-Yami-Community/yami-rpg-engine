@@ -74,11 +74,6 @@ const ym = ref<{
 	disable(): void;
 	focus(): void;
 	update?(): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
@@ -90,11 +85,6 @@ const input = (value: unknown): void => ym.value?.input(value);
 const enable = (): void => ym.value?.enable();
 const disable = (): void => ym.value?.disable();
 const focus = (): void => ym.value?.focus();
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 /**
  * 切换候选项过滤。
@@ -139,7 +129,6 @@ defineExpose({
 	enable,
 	disable,
 	focus,
-	on,
 	setFilter,
 	getFilter,
 	setRelatedVisible,

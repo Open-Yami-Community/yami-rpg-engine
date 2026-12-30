@@ -1,7 +1,7 @@
 import { macRedoKey } from '@app/utils/event-accessors';
 
-export const Shortcuts = {
-	createClipboard(target: {
+export class Shortcuts {
+	static createClipboard(target: {
 		copy?: () => void;
 		paste?: () => void;
 		cut?: () => void;
@@ -40,9 +40,9 @@ export const Shortcuts = {
 			}
 			return false;
 		};
-	},
+	}
 
-	createUndoRedo(target: { undo?: () => void; redo?: () => void }) {
+	static createUndoRedo(target: { undo?: () => void; redo?: () => void }) {
 		return function (event: Event) {
 			if ((event as KeyboardEvent).ctrlKey || (event as KeyboardEvent).metaKey) {
 				switch ((event as KeyboardEvent).code) {
@@ -60,9 +60,9 @@ export const Shortcuts = {
 			}
 			return false;
 		};
-	},
+	}
 
-	createListOps(target: {
+	static createListOps(target: {
 		copy?: () => void;
 		paste?: () => void;
 		cut?: () => void;
@@ -135,9 +135,9 @@ export const Shortcuts = {
 			}
 			return false;
 		};
-	},
+	}
 
-	createScroll(target: HTMLElement) {
+	static createScroll(target: HTMLElement) {
 		let scrollKeys = 0;
 		let scrollTimer: number | null = null;
 
@@ -195,4 +195,4 @@ export const Shortcuts = {
 			return true;
 		};
 	}
-};
+}

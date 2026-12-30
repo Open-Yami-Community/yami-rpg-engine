@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame id="event-search-string" :ref="bind('frame')" no-buttons>
+	<WindowFrame
+		id="event-search-string"
+		:ref="bind('frame')"
+		no-buttons
+		@keydown="onWindowKeydown"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.event-search-string.title') }}
@@ -13,6 +19,7 @@
 				id="event-search-string-search"
 				v-tip="t('components.event-search-string-search.tip')"
 				:ref="bind('search')"
+				@input="onSearchInput"
 			/>
 			<div class="text">{{ t('components.event-search-string-case-insensitive.label') }}</div>
 			<CheckBox
@@ -39,10 +46,17 @@
 			/>
 			<div class="text" id="event-search-string-log" :ref="bind('log')"></div>
 		</div>
-		<button id="event-search-string-previous" :ref="bind('previous')" name="previous">
+		<button
+			id="event-search-string-previous"
+			:ref="bind('previous')"
+			name="previous"
+			@click="onPrevious"
+		>
 			上一个
 		</button>
-		<button id="event-search-string-next" :ref="bind('next')" name="next">下一个</button>
+		<button id="event-search-string-next" :ref="bind('next')" name="next" @click="onNext">
+			下一个
+		</button>
 	</WindowFrame>
 </template>
 
@@ -83,6 +97,28 @@ watch(
 	() => SearchString.refresh(),
 	{ deep: true }
 );
+
+const onWindowKeydown = (event: KeyboardEvent) => {
+	if (event.key === 'Enter' && SearchString.lastArr.length > 0) {
+		SearchString.next();
+	}
+};
+
+const onWindowClosed = () => {
+	SearchString.close();
+};
+
+const onPrevious = () => {
+	SearchString.previous();
+};
+
+const onNext = () => {
+	SearchString.next();
+};
+
+const onSearchInput = (value: string) => {
+	SearchString.input({ target: { value } } as unknown as Event);
+};
 
 onMounted(() => {});
 </script>

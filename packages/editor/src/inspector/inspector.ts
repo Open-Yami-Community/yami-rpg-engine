@@ -2,13 +2,8 @@ import type { AnimationMotionData } from '@app/animation/animation-window.ts';
 import { inspectorPanelNodes } from '@app/composables/page-shell-nodes';
 import { Window } from '@app/tools/window-object.ts';
 import { elementDataOf } from '@open-yami/ui-kit';
-import {
-	hasScrollBar,
-	listenDraggingScrollbarEvent,
-	on,
-	read,
-	write
-} from '@app/utils/element-utils';
+import { hasScrollBar, read, write } from '@app/utils/element-utils';
+import { controlApiOfElement } from '@app/utils/control-instance';
 import { ParamHistory, registerParamHistoryProcessors } from '@app/composables/useParamHistory';
 
 import { Animation } from '@app/animation/animation-window.ts';
@@ -170,9 +165,6 @@ Inspector.initialize = function (this: typeof Inspector) {
 	if (!this.manager) return;
 	managerData(this.manager).focusing = null;
 	this.manager.oldValue = null;
-	listenDraggingScrollbarEvent(this.manager, this.scrollPointerdown, {
-		capture: true
-	});
 
 	registerParamHistoryProcessors();
 
@@ -223,9 +215,6 @@ Inspector.initialize = function (this: typeof Inspector) {
 		}
 		editor.owner.setTarget(target, meta);
 	};
-
-	on(inspectorPanelNodes.pickHandle('panel'), 'resize', this.inspectorResize);
-	this.manager.addEventListener('keydown', this.managerKeydown);
 
 	const initSub = (name: string) => {
 		const sub = this[name];
@@ -397,7 +386,7 @@ Inspector.getKey = function (
 Inspector.inspectorResize = (function IIFE() {
 	const resize = new Event('resize');
 	return function (this: typeof Inspector, _event: Event) {
-		const page = Inspector.manager.active;
+		const page = Inspector.manager?.active;
 		if (page instanceof HTMLElement) {
 			page.dispatchEvent(resize);
 		}
@@ -537,22 +526,14 @@ Inspector.inputBlur = function (
 	};
 };
 
-Inspector.sliderFocus = (function IIFE() {
-	const focus = new FocusEvent('focus');
-	return function (this: HTMLElement & { synchronizer?: HTMLElement | null }, _event: Event) {
-		elementDataOf<{ synchronizer?: HTMLElement | null }>(this).synchronizer?.dispatchEvent(
-			focus
-		);
-	};
-})();
+Inspector.sliderFocus = function (this: HTMLElement, _event: Event) {
+	const api = controlApiOfElement(this) as { syncFocus?: () => void } | null;
+	api?.syncFocus?.();
+};
 
-Inspector.sliderBlur = (function IIFE() {
-	const blur = new FocusEvent('blur');
-	return function (this: HTMLElement & { synchronizer?: HTMLElement | null }, _event: Event) {
-		elementDataOf<{ synchronizer?: HTMLElement | null }>(this).synchronizer?.dispatchEvent(
-			blur
-		);
-	};
-})();
+Inspector.sliderBlur = function (this: HTMLElement, _event: Event) {
+	const api = controlApiOfElement(this) as { syncBlur?: () => void } | null;
+	api?.syncBlur?.();
+};
 
 Inspector.ParamHistory = ParamHistory;

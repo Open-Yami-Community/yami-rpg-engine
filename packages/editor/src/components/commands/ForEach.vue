@@ -1,5 +1,10 @@
 <template>
-	<WindowFrame :ref="controlRef('forEach')" id="forEach" @confirm="onConfirm">
+	<WindowFrame
+		:ref="controlRef('forEach')"
+		id="forEach"
+		@confirm="onConfirm"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.forEach.title') }}
@@ -98,7 +103,6 @@
 import { useLocalizedOptions } from '@app/composables/useLocalizedOptions';
 import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { on } from '@app/utils/element-utils.ts';
 import { useForEachCommandSchema } from '@app/composables/commands/useForEachCommandSchema';
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
@@ -127,6 +131,10 @@ const { form, save, windowClosed } = useForEachCommandSchema();
 
 const onConfirm = () => {
 	save();
+};
+
+const onWindowClosed = () => {
+	windowClosed(new Event('closed'));
 };
 
 onMounted(() => {
@@ -191,7 +199,6 @@ onMounted(() => {
 			targets: [controls['forEach-touchId']]
 		}
 	]);
-	on(controls['forEach'], 'closed', () => windowClosed(new Event('closed')));
 });
 </script>
 

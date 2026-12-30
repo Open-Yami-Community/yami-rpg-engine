@@ -13,6 +13,12 @@
 		:ctrl="ctrl"
 		@update:model-value="emit('update:modelValue', $event)"
 		@change="emit('change', $event)"
+		@pointerdown="onListEvent('pointerdown', $event)"
+		@pointerup="onListEvent('pointerup', $event)"
+		@dragenter="onListEvent('dragenter', $event)"
+		@dragleave="onListEvent('dragleave', $event)"
+		@dragover="onListEvent('dragover', $event)"
+		@drop="onListEvent('drop', $event)"
 	/>
 </template>
 
@@ -24,6 +30,7 @@ import { ParamListHistory } from '@open-yami/ui-kit';
 import { ctrl as ctrlText } from '@app/utils/event-accessors';
 import { Menu } from '@app/components/menu-list';
 import { GlobalClipboard } from '@app/utils/clipboard';
+import { handleScriptListEvent, type ScriptListEventType } from '@app/tools/script-list';
 
 interface Props {
 	id?: string;
@@ -76,14 +83,14 @@ const ym = ref<{
 	edit(): void;
 	delete(): void;
 	clear(): HTMLElement;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
+
+const onListEvent = (type: ScriptListEventType, event: Event): void => {
+	const element = root.value;
+	if (element) handleScriptListEvent(element, type, event);
+};
 
 const bind = (object: unknown): HTMLElement => ym.value!.bind(object);
 const read = (): unknown[] | null => ym.value?.read() ?? null;
@@ -94,11 +101,6 @@ const insert = (): void => ym.value?.insert();
 const edit = (): void => ym.value?.edit();
 const remove = (): void => ym.value?.delete();
 const clear = (): HTMLElement => ym.value!.clear();
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
 /**
  * 列表当前绑定的参数对象（`bind` 的入参）。
@@ -116,7 +118,6 @@ defineExpose({
 	edit,
 	delete: remove,
 	clear,
-	on,
 	root,
 	/** YMParamList 实例：bind 需要它的 object/data，包装层本身没有 */
 	self: computed(() => ym.value),

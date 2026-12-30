@@ -1,10 +1,16 @@
 <template>
-	<YMKeyboardBox ref="ym" :id="props.id" :label="props.label" />
+	<YMKeyboardBox
+		ref="ym"
+		:id="props.id"
+		:label="props.label"
+		@input="onInput"
+		@focus="emit('focus')"
+		@blur="emit('blur')"
+	/>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import type { YamiEvent } from '@app/types/editor-event';
 import { YMKeyboardBox, setElementCapabilities } from '@open-yami/ui-kit';
 
 interface KeyboardBoxElement extends HTMLElement {
@@ -15,11 +21,6 @@ interface KeyboardBoxElement extends HTMLElement {
 	enable(): void;
 	disable(): void;
 	getFocus(mode: string): HTMLInputElement | null;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 }
 
 import { useRelatedVisibility } from '@app/composables/useRelatedVisibility';
@@ -45,11 +46,6 @@ const ym = ref<{
 	enable(): void;
 	disable(): void;
 	getFocus(mode: string): HTMLInputElement | null;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const setRelatedVisible = useRelatedVisibility(root);
@@ -60,13 +56,12 @@ const inputCode = (code: number): void => ym.value?.inputCode(code);
 const enable = (): void => ym.value?.enable();
 const disable = (): void => ym.value?.disable();
 const getFocus = (mode: string): HTMLInputElement | null => ym.value?.getFocus(mode) ?? null;
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 
-defineExpose({ read, write, inputCode, enable, disable, getFocus, on, setRelatedVisible, root });
+const onInput = (value: number): void => {
+	emit('input', value);
+};
+
+defineExpose({ read, write, inputCode, enable, disable, getFocus, setRelatedVisible, root });
 
 onMounted(() => {
 	const el = root.value as KeyboardBoxElement | null;
@@ -76,8 +71,5 @@ onMounted(() => {
 		disable,
 		getFocus: (mode?: string) => getFocus(mode ?? '')
 	});
-	on('input', (event: YamiEvent) => emit('input', event.value));
-	on('focus', () => emit('focus'));
-	on('blur', () => emit('blur'));
 });
 </script>

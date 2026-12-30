@@ -1,5 +1,10 @@
 <template>
-	<DetailBox id="animSpriteFrame-sprite-detail" ref="spriteDetailRef" open>
+	<DetailBox
+		id="animSpriteFrame-sprite-detail"
+		ref="spriteDetailRef"
+		open
+		@toggle="onDetailToggle"
+	>
 		<DetailSummary id="animSpriteFrame-sprite-summary">
 			<div class="text" id="sprite-label">{{ t('components.sprite-label.content') }}</div>
 			<div class="box" id="sprite-info" ref="infoRef"></div>
@@ -23,7 +28,8 @@
 					ref="screenRef"
 					tabindex="-1"
 					@keydown="onScreenKeydown"
-					v-wheel="onScreenWheel"
+					@userscroll="onScreenUserscroll"
+					@wheel="onScreenWheel"
 				>
 					<MarqueeArea
 						id="sprite-marquee"
@@ -62,6 +68,12 @@ const onScreenWheel = (event: WheelEvent) => {
 };
 const onMarqueePointerdown = (event: PointerEvent) => {
 	Sprite?.marqueePointerdown?.(event);
+};
+const onScreenUserscroll = (event: Event) => {
+	Sprite?.screenUserscroll?.(event as never);
+};
+const onDetailToggle = () => {
+	Sprite?.windowResize?.(new Event('toggle') as never);
 };
 
 /** 骨架节点登记：模板 ref 就位后写进 spriteNodes，卸载注销。 */

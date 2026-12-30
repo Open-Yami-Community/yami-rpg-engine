@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { addElementListener } from '@ui-kit/utils/dom';
 
 interface Props {
 	id?: string;
@@ -7,6 +8,12 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { id: '', label: '' });
+
+const emit = defineEmits<{
+	input: [value: number];
+	focus: [];
+	blur: [];
+}>();
 
 const root = ref<HTMLElement | null>(null);
 const input = ref<HTMLInputElement | null>(null);
@@ -44,6 +51,7 @@ const inputCode = (code: number): void => {
 			inputEvent.value = dataValue;
 			root.value?.dispatchEvent(inputEvent);
 		}
+		emit('input', dataValue);
 		root.value?.dispatchEvent(new Event('change', { bubbles: true }));
 	}
 };
@@ -84,7 +92,7 @@ const on = (
 ): void => {
 	const el = root.value;
 	if (!el) return;
-	el.addEventListener(type, listener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'input':
 			inputEventEnabled = true;
@@ -99,12 +107,14 @@ const on = (
 };
 
 const inputFocus = (): void => {
+	emit('focus');
 	if (focusEventEnabled) {
 		root.value?.dispatchEvent(new FocusEvent('focus'));
 	}
 };
 
 const inputBlur = (): void => {
+	emit('blur');
 	if (blurEventEnabled) {
 		root.value?.dispatchEvent(new FocusEvent('blur'));
 	}

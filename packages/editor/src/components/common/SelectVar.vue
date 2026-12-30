@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
-import { defVar, elementDataOf, YMSelectVar, setElementCapabilities } from '@open-yami/ui-kit';
+import { defVar, YMSelectVar, setElementCapabilities } from '@open-yami/ui-kit';
 import { Select } from '@app/components/select-list.ts';
 import CustomBox from '@app/components/common/CustomBox.vue';
 import { useRelatedVisibility } from '@app/composables/useRelatedVisibility';
@@ -56,11 +56,7 @@ const ym = ref<{
 	disable(): void;
 	getFocus(mode?: string): void;
 	loadItems(items: unknown[]): void;
-	on(
-		type: string,
-		listener: (event: Event) => void,
-		options?: boolean | AddEventListenerOptions
-	): void;
+	getSelectionState(): { text: string; items: unknown[]; invalid: boolean } | null;
 } | null>(null);
 const root = computed<HTMLElement | null>(() => ym.value?.root ?? null);
 const setRelatedVisible = useRelatedVisibility(root);
@@ -80,25 +76,12 @@ const switchMode = (target?: string): void => ym.value?.switch(target);
 const enable = (): void => ym.value?.enable();
 const disable = (): void => ym.value?.disable();
 const getFocus = (mode?: string): void => ym.value?.getFocus(mode);
-const on = (
-	type: string,
-	listener: (event: Event) => void,
-	options?: boolean | AddEventListenerOptions
-): void => ym.value?.on(type, listener, options);
 const loadItems = (items: unknown[]): void => ym.value?.loadItems(items);
 
 const selectBoxOf = (): HTMLElement | null => ym.value?.selectBoxRoot ?? null;
 
-const getSelectionState = (): { text: string; items: unknown[]; invalid: boolean } | null => {
-	const selectBox = selectBoxOf();
-	if (!selectBox) return null;
-	const data = elementDataOf<{ dataItems?: unknown[]; invalid?: boolean }>(selectBox);
-	return {
-		text: selectBox.textContent ?? '',
-		items: data.dataItems ?? [],
-		invalid: data.invalid === true
-	};
-};
+const getSelectionState = (): { text: string; items: unknown[]; invalid: boolean } | null =>
+	ym.value?.getSelectionState() ?? null;
 
 const onPointerdown = (event: PointerEvent): void => {
 	const el = root.value;
@@ -135,7 +118,6 @@ defineExpose({
 	enable,
 	disable,
 	getFocus,
-	on,
 	loadItems,
 	getSelectionState,
 	setRelatedVisible,
@@ -151,7 +133,6 @@ const api = {
 	enable,
 	disable,
 	getFocus,
-	on,
 	loadItems
 };
 

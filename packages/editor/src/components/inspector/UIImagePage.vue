@@ -16,6 +16,7 @@
 				class="inspector-list"
 				filter="element"
 				flexible
+				@change="onListChange"
 			></ParamList>
 		</DetailBox>
 		<DetailBox id="uiElement-scripts-group" :ref="bind('uiElement-scripts-group')" open>
@@ -28,6 +29,7 @@
 				:ref="bind('uiElement-scripts')"
 				class="inspector-list"
 				flexible
+				@change="onListChange"
 			></ParamList>
 		</DetailBox>
 		<ParameterPane
@@ -38,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, provide, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import {
 	UI_ELEMENT_CONTROLS_KEY,
 	createControlBinder,
@@ -52,7 +54,6 @@ import { uiImagePageNodes } from '@app/composables/inspector-page-nodes';
 import { useUIImagePage } from '@app/composables/useUIImagePage';
 import { useInspectorInput } from '@app/composables/useInspectorInput';
 import { Inspector } from '@app/inspector/inspector.ts';
-import { off, on } from '@app/utils/element-utils';
 import { getUIStore } from '@app/stores/ui';
 import { inspectorPageSync, type PageSyncApi } from '@app/composables/inspector-page-sync';
 import DetailBox from '@app/components/common/DetailBox.vue';
@@ -60,6 +61,7 @@ import DetailSummary from '@app/components/common/DetailSummary.vue';
 import ParamList from '@app/components/common/ParamList.vue';
 import ParameterPane from '@app/components/common/ParameterPane.vue';
 import { uiImageContextKey } from './ui-image/context.ts';
+import { activeInspectorType } from '@app/plugins/inspector-bridge';
 import UIImageGeneralSection from './ui-image/UIImageGeneralSection.vue';
 import UIImageTransformSection from './ui-image/UIImageTransformSection.vue';
 import UIImagePropertiesSection from './ui-image/UIImagePropertiesSection.vue';
@@ -68,6 +70,10 @@ import UIImagePropertiesSection from './ui-image/UIImagePropertiesSection.vue';
 const controls: UiElementControlTable = {};
 provide(UI_ELEMENT_CONTROLS_KEY, controls);
 const bind = createControlBinder(controls);
+
+const onListChange = () => {
+	getUIStore().listChange?.();
+};
 
 const { t } = useI18n();
 
@@ -115,11 +121,7 @@ const { bindInput, bindSliders } = useInspectorInput();
 onMounted(() => {
 	provideUiElementControls(controls);
 	onUnmounted(() => resetUiElementControls(controls));
-	const manager = getPageManager();
-	if (manager) {
-		on(manager, 'switch', updateTargets);
-		onUnmounted(() => off(manager, 'switch', updateTargets));
-	}
+	watch(activeInspectorType, updateTargets);
 	updateTargets();
 	void nextTick(updateTargets);
 	const uiImage = Inspector.uiImage;

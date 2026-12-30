@@ -1,5 +1,5 @@
 <template>
-	<WindowFrame ref="frame" id="scene-shift" @confirm="onConfirm">
+	<WindowFrame ref="frame" id="scene-shift" @confirm="onConfirm" @closed="onWindowClosed">
 		<template #title
 			><TitleBar
 				>{{ t('components.scene-shift.title') }}
@@ -74,6 +74,9 @@ const frame = ref<InstanceType<typeof WindowFrame> | null>(null);
 
 const onConfirm = () => {
 	SceneShift?.confirm?.();
+};
+const onWindowClosed = () => {
+	SceneShift?.windowClosed?.(new Event('closed'));
 };
 
 onMounted(() => {

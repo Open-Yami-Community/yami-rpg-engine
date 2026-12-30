@@ -68,13 +68,19 @@
 				id="palette-screen"
 				:ref="bind('screen')"
 				tabindex="-1"
+				:class="{ scrollable: palette.scrollable }"
 				@keydown="onScreenKeydown"
-				v-wheel="onScreenWheel"
+				@blur="onScreenBlur"
+				@scroll="onScreenScroll"
+				@userscroll="onScreenScroll"
+				@wheel="onScreenWheel"
 			>
 				<MarqueeArea
 					id="palette-marquee"
 					:ref="bind('marquee')"
 					@pointerdown="onMarqueePointerdown"
+					@pointermove="onMarqueePointermove"
+					@pointerleave="onMarqueePointerleave"
 					@doubleclick="onMarqueeDoubleclick"
 				></MarqueeArea>
 			</div>
@@ -150,12 +156,26 @@ const onScreenWheel = (event: WheelEvent) => {
 	Palette?.screenWheel?.(event);
 };
 
+const onScreenBlur = (event: FocusEvent) => {
+	Palette?.screenBlur?.(event as never);
+};
+
+const onScreenScroll = (event: Event) => {
+	Palette?.screenUserscroll?.(event as never);
+};
+
 const onMarqueePointerdown = (event: PointerEvent) => {
 	Palette?.marqueePointerdown?.(event);
 };
 
 const onMarqueeDoubleclick = (event: PointerEvent) => {
 	Palette?.marqueeDoubleclick?.(event);
+};
+const onMarqueePointermove = (event: PointerEvent) => {
+	Palette?.marqueePointermove?.(event);
+};
+const onMarqueePointerleave = (event: PointerEvent) => {
+	Palette?.marqueePointerleave?.(event);
 };
 
 const paletteInfo = computed(() => {

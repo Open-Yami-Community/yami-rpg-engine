@@ -1,3 +1,4 @@
+import { shallowReactive } from 'vue';
 import { addClass, removeClass, hasClass, dispatchChangeEvent } from './dom';
 import {
 	disableElement as disableElementCapability,
@@ -41,7 +42,32 @@ export type RadioProxyElement = HTMLElement & {
 
 export const radioProxyMap: Record<string, RadioProxyElement> = {};
 
+export interface RadioProxyEvent {
+	type: 'write' | 'input' | 'change';
+	value?: unknown;
+	lastValue?: unknown;
+}
+
+export const radioProxyEvents = shallowReactive<Record<string, RadioProxyEvent>>({});
+
 export const RadioProxy = { map: radioProxyMap };
+
+let radioProxyEventSeq = 0;
+
+const notifyRadioProxy = (
+	proxy: RadioProxyElement,
+	type: RadioProxyEvent['type'],
+	value?: unknown,
+	lastValue?: unknown
+): void => {
+	radioProxyEventSeq += 1;
+	radioProxyEvents[proxy.id] = {
+		type,
+		value,
+		lastValue,
+		seq: radioProxyEventSeq
+	} as RadioProxyEvent;
+};
 
 /** 读取组内成员的 `dataValue`：radio-box 元素走 own 属性，radio-proxy 走元素数据。 */
 const memberDataValue = (el: RadioProxyElement): unknown => elementDataValueOf(el);
@@ -89,6 +115,7 @@ export function attachRadioProxyApi(el: HTMLElement): void {
 		if (!hasClass(proxy, 'disabled')) {
 			proxy.toggleRelatedElements();
 		}
+		notifyRadioProxy(proxy, 'write', data.dataValue);
 		if (proxy.writeEventEnabled) {
 			const write = new Event('write') as Event & {
 				value: unknown;
@@ -102,6 +129,7 @@ export function attachRadioProxyApi(el: HTMLElement): void {
 		const lastValue = data.dataValue;
 		if (lastValue !== value) {
 			proxy.write(value);
+			notifyRadioProxy(proxy, 'input', data.dataValue, lastValue);
 			if (proxy.inputEventEnabled) {
 				const input = new Event('input') as Event & {
 					value: unknown;
@@ -112,6 +140,7 @@ export function attachRadioProxyApi(el: HTMLElement): void {
 				proxy.dispatchEvent(input);
 			}
 			dispatchChangeEvent(proxy);
+			notifyRadioProxy(proxy, 'change', data.dataValue, lastValue);
 		}
 	};
 

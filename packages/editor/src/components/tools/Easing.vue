@@ -19,14 +19,25 @@
 				@open="onListOpen"
 				@popup="onListPopup"
 				@change="onListChange"
+				@keydown="onListKeydown"
 			/>
 		</div>
 		<EasingPointsSection @data-change="onPointsDataChange" @mode-select="onModeSelect" />
 		<div class="field-set" id="easing-curve-fieldset">
 			<div class="legend">{{ t('components.easing-curve-canvas.label') }}</div>
-			<canvas id="easing-curve-canvas" ref="curveRef" width="0" height="0" tabindex="-1" />
-			<RadioBox name="easing-scale" value="1">100%</RadioBox>
-			<RadioBox name="easing-scale" value="0.5">50%</RadioBox>
+			<canvas
+				id="easing-curve-canvas"
+				ref="curveRef"
+				width="0"
+				height="0"
+				tabindex="-1"
+				@keydown="onCurveKeydown"
+				@pointerdown="onCurvePointerdown"
+				@wheel.passive="onCurveWheel"
+				@blur="onCurveBlur"
+			/>
+			<RadioBox name="easing-scale" value="1" @input="onScaleInput">100%</RadioBox>
+			<RadioBox name="easing-scale" value="0.5" @input="onScaleInput">50%</RadioBox>
 		</div>
 		<div class="field-set" id="easing-preview-fieldset">
 			<div class="legend">{{ t('components.easing-preview-canvas.label') }}</div>
@@ -127,6 +138,24 @@ const onListPopup = (event: YamiEvent) => {
 };
 const onListChange = (event: Event & { value?: unknown }) => {
 	Easing?.dataChange?.(event);
+};
+const onListKeydown = (event: KeyboardEvent) => {
+	if (Easing.list) Easing.listKeydown?.call(Easing.list as never, event);
+};
+const onScaleInput = (value: number | string | boolean) => {
+	Easing?.scaleInput?.({ value: Number(value) } as YamiEvent & { value?: number });
+};
+const onCurveKeydown = (event: KeyboardEvent) => {
+	Easing?.curveKeydown?.(event);
+};
+const onCurvePointerdown = (event: PointerEvent) => {
+	Easing?.curvePointerdown?.(event as never);
+};
+const onCurveWheel = (event: WheelEvent) => {
+	Easing?.curveWheel?.(event);
+};
+const onCurveBlur = (event: FocusEvent) => {
+	Easing?.curveBlur?.(event as never);
 };
 
 const nodeClass = (): string[] => ['plain'];

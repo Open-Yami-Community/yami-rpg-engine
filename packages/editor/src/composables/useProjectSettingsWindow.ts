@@ -1,8 +1,5 @@
 import { getWindowFormsStore } from '@app/stores/window-forms';
-import {
-	getProjectSettingsControl,
-	getProjectSettingsFrame
-} from '@app/composables/project-settings-controls';
+import { getProjectSettingsControl } from '@app/composables/project-settings-controls';
 import type { ControlApi } from '@app/composables/control-refs';
 import { onToolWindowMounted } from '@app/tools/tool-window-host';
 import { getLanguage } from '@app/composables/language-window-bridge';
@@ -28,13 +25,13 @@ function getLanguageMap(): Record<string, string> {
 	return (properties?.languages ?? {}) as Record<string, string>;
 }
 import { AttributeListInterface } from '@app/tools/property-list.ts';
-import { on, read, write } from '@app/utils/element-utils.ts';
+import { read, write } from '@app/utils/element-utils.ts';
 import { requestFocus } from '@app/directives/focus';
 import '@app/utils/object';
 import { getProjectStore } from '@app/stores/project';
 import { watch } from 'vue';
-import { createPayloadEvent } from '@open-yami/ui-kit';
 import { clone as deepClone } from '@app/utils/object';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 
 type ImportedFonts = {
 	fontId: string | null;
@@ -379,10 +376,7 @@ function initialize(): void {
 		{ name: 'Only on Deployment', value: 'deployed' }
 	]);
 
-	window.addEventListener('datachange', projectChange as EventListener);
-	const frame = getProjectSettingsFrame();
-	on(frame, 'close', windowClose);
-	on(frame, 'closed', windowClosed);
+	onCustomEvent('datachange', projectChange as EventListener);
 }
 
 function open(): void {
@@ -515,10 +509,7 @@ function confirm(_event?: Event): void {
 		if (title1 !== title2) {
 			Title.updateTitleName!();
 		}
-		const datachange = createPayloadEvent('datachange', {} as { key: string; last: unknown });
-		datachange.key = 'config';
-		datachange.last = last;
-		window.dispatchEvent(datachange);
+		emitCustom('datachange', { key: 'config', last });
 		suppressChanges = false;
 	}
 	getWindowStore().close('project-settings');

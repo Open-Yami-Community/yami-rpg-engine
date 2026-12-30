@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { parseNumberOrString } from '@ui-kit/utils/dom';
+import { addElementListener, parseNumberOrString } from '@ui-kit/utils/dom';
 import { createPayloadEvent } from '@ui-kit/utils/payload-event';
 
 interface Props {
@@ -11,7 +11,6 @@ const props = withDefaults(defineProps<Props>(), { id: '' });
 
 const root = ref<HTMLElement | null>(null);
 
-let writeEventEnabled = false;
 let selectEventEnabled = false;
 
 let current: unknown;
@@ -61,9 +60,7 @@ const write = (value: unknown): void => {
 		if (target !== undefined) {
 			target.classList.add('selected');
 		}
-		if (writeEventEnabled) {
-			emitValueEvent(element, 'write', target ? value : undefined);
-		}
+		emitValueEvent(element, 'write', target ? value : undefined);
 	}
 };
 
@@ -74,11 +71,8 @@ const on = (
 ): void => {
 	const element = root.value;
 	if (!element) return;
-	element.addEventListener(type, listener, options);
+	addElementListener(element, type, listener, options);
 	switch (type) {
-		case 'write':
-			writeEventEnabled = true;
-			break;
 		case 'select':
 			selectEventEnabled = true;
 			break;

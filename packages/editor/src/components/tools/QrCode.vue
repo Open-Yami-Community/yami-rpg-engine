@@ -18,9 +18,24 @@
 				<div style="color: red">如果内容没刷新，请Ctrl+S保存场景</div>
 			</div>
 		</div>
-		<button id="qr-start-button" :ref="controlRef('qr-start-button')" name="start-qr-code" />
-		<button id="qr-close-button" :ref="controlRef('qr-close-button')" name="close-qr-code" />
-		<button id="qr-update-button" :ref="controlRef('qr-update-button')" name="update-qr-code" />
+		<button
+			id="qr-start-button"
+			:ref="controlRef('qr-start-button')"
+			name="start-qr-code"
+			@click="onStartClick"
+		/>
+		<button
+			id="qr-close-button"
+			:ref="controlRef('qr-close-button')"
+			name="close-qr-code"
+			@click="onCloseClick"
+		/>
+		<button
+			id="qr-update-button"
+			:ref="controlRef('qr-update-button')"
+			name="update-qr-code"
+			@click="onUpdateClick"
+		/>
 	</WindowFrame>
 </template>
 
@@ -36,6 +51,7 @@ import {
 import WindowFrame from '@app/components/common/WindowFrame.vue';
 import TitleBar from '@app/components/common/TitleBar.vue';
 import { elementOf } from '@app/utils/element-utils';
+import { WebServer } from '@app/services/ipc/webserver';
 
 const url = ref('');
 const imgSrc = ref('');
@@ -51,6 +67,18 @@ const update = (value: { url: string; img: string }): void => {
 const api: QrCodeApi = {
 	update,
 	control: (id) => elementOf(controls[id] ?? null) as HTMLElement | null
+};
+
+const onStartClick = () => {
+	WebServer.startButtonClick();
+};
+
+const onCloseClick = () => {
+	WebServer.stopButtonClick();
+};
+
+const onUpdateClick = () => {
+	void WebServer.updateButtonClick();
 };
 
 onMounted(() => {

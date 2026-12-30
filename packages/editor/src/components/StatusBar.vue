@@ -59,6 +59,7 @@ import PluginComponentHost from '@app/components/plugins/PluginComponentHost.vue
 import PluginIcon from '@app/components/plugins/PluginIcon.vue';
 import { resolvePluginIcon } from '@app/plugins/icon-bridge';
 import { statusBarState, type StatusBarEntry } from '@app/plugins/status-bridge';
+import { useEventListener } from '@app/composables/useEventListener';
 
 const entries = computed(() => statusBarState.entries);
 const leftEntries = computed(() => entries.value.filter((entry) => entry.position !== 'right'));
@@ -95,8 +96,9 @@ const onHostReady = (): void => {
 	void attachHost();
 };
 
+useEventListener(window, 'yami:plugin-host-ready', onHostReady);
+
 onMounted(() => {
-	window.addEventListener('yami:plugin-host-ready', onHostReady);
 	hostTimer = window.setTimeout(() => {
 		hostTimer = null;
 		void attachHost();
@@ -105,7 +107,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
 	unmounted = true;
-	window.removeEventListener('yami:plugin-host-ready', onHostReady);
 	if (hostTimer !== null) {
 		window.clearTimeout(hostTimer);
 		hostTimer = null;

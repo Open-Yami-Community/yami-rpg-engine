@@ -49,6 +49,7 @@
 					max="4"
 					step="0.05"
 					decimals="2"
+					@input="onParticleSpeedInput"
 					><div class="text label">speed:</div></NumberBox
 				>
 			</div>
@@ -73,12 +74,16 @@
 				:ref="bind('screen')"
 				tabindex="-1"
 				@keydown="onParticleScreenKeydown"
-				v-wheel="onParticleScreenWheel"
+				@blur="onParticleScreenBlur"
+				@userscroll="onParticleScreenUserscroll"
+				@wheel="onParticleScreenWheel"
 			>
 				<MarqueeArea
 					id="particle-marquee"
 					:ref="bind('marquee')"
 					@pointerdown="onParticleMarqueePointerdown"
+					@pointermove="onParticleMarqueePointermove"
+					@pointerleave="onParticleMarqueePointerleave"
 				></MarqueeArea>
 			</div>
 			<div class="text" id="particle-info" :ref="bind('info')"></div>
@@ -126,5 +131,20 @@ const onParticleScreenWheel = (event: WheelEvent) => {
 };
 const onParticleMarqueePointerdown = (event: PointerEvent) => {
 	Particle?.marqueePointerdown?.(event);
+};
+const onParticleSpeedInput = (value: number) => {
+	Particle?.speedInput?.({ value } as never);
+};
+const onParticleScreenBlur = (event: FocusEvent) => {
+	Particle?.screenBlur?.(event as never);
+};
+const onParticleScreenUserscroll = (event: Event) => {
+	Particle?.screenUserscroll?.(event);
+};
+const onParticleMarqueePointermove = (event: PointerEvent) => {
+	Particle?.marqueePointermove?.(event as never);
+};
+const onParticleMarqueePointerleave = (event: PointerEvent) => {
+	Particle?.marqueePointerleave?.(event as never);
 };
 </script>

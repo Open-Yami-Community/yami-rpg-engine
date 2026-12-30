@@ -17,6 +17,7 @@
 			<NumberBox
 				:label="t('components.easing-points-0.content')"
 				id="easing-points-0-x"
+				@input="onPointInput(0, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-0-x', el)"
 				v-tip="t('components.easing-points-0-x.tip')"
 				min="0"
@@ -28,6 +29,7 @@
 			>
 			<NumberBox
 				id="easing-points-0-y"
+				@input="onPointInput(0, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-0-y', el)"
 				v-tip="t('components.easing-points-0-y.tip')"
 				min="-5"
@@ -43,6 +45,7 @@
 			<NumberBox
 				:label="t('components.easing-points-1.content')"
 				id="easing-points-1-x"
+				@input="onPointInput(1, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-1-x', el)"
 				v-tip="t('components.easing-points-1-x.tip')"
 				min="0"
@@ -54,6 +57,7 @@
 			>
 			<NumberBox
 				id="easing-points-1-y"
+				@input="onPointInput(1, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-1-y', el)"
 				v-tip="t('components.easing-points-1-y.tip')"
 				min="-5"
@@ -69,6 +73,7 @@
 			<NumberBox
 				:label="t('components.easing-points-2.content')"
 				id="easing-points-2-x"
+				@input="onPointInput(2, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-2-x', el)"
 				v-tip="t('components.easing-points-2-x.tip')"
 				min="0"
@@ -80,6 +85,7 @@
 			>
 			<NumberBox
 				id="easing-points-2-y"
+				@input="onPointInput(2, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-2-y', el)"
 				v-tip="t('components.easing-points-2-y.tip')"
 				min="-5"
@@ -95,6 +101,7 @@
 			<NumberBox
 				:label="t('components.easing-points-3.content')"
 				id="easing-points-3-x"
+				@input="onPointInput(3, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-3-x', el)"
 				v-tip="t('components.easing-points-3-x.tip')"
 				min="0"
@@ -106,6 +113,7 @@
 			>
 			<NumberBox
 				id="easing-points-3-y"
+				@input="onPointInput(3, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-3-y', el)"
 				v-tip="t('components.easing-points-3-y.tip')"
 				min="-5"
@@ -121,6 +129,7 @@
 			<NumberBox
 				:label="t('components.easing-points-4.content')"
 				id="easing-points-4-x"
+				@input="onPointInput(4, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-4-x', el)"
 				v-tip="t('components.easing-points-4-x.tip')"
 				min="0"
@@ -132,6 +141,7 @@
 			>
 			<NumberBox
 				id="easing-points-4-y"
+				@input="onPointInput(4, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-4-y', el)"
 				v-tip="t('components.easing-points-4-y.tip')"
 				min="-5"
@@ -147,6 +157,7 @@
 			<NumberBox
 				:label="t('components.easing-points-5.content')"
 				id="easing-points-5-x"
+				@input="onPointInput(5, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-5-x', el)"
 				v-tip="t('components.easing-points-5-x.tip')"
 				min="0"
@@ -158,6 +169,7 @@
 			>
 			<NumberBox
 				id="easing-points-5-y"
+				@input="onPointInput(5, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-5-y', el)"
 				v-tip="t('components.easing-points-5-y.tip')"
 				min="-5"
@@ -173,6 +185,7 @@
 			<NumberBox
 				:label="t('components.easing-points-6.content')"
 				id="easing-points-6-x"
+				@input="onPointInput(6, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-6-x', el)"
 				v-tip="t('components.easing-points-6-x.tip')"
 				min="0"
@@ -184,6 +197,7 @@
 			>
 			<NumberBox
 				id="easing-points-6-y"
+				@input="onPointInput(6, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-6-y', el)"
 				v-tip="t('components.easing-points-6-y.tip')"
 				min="-5"
@@ -199,6 +213,7 @@
 			<NumberBox
 				:label="t('components.easing-points-7.content')"
 				id="easing-points-7-x"
+				@input="onPointInput(7, 'x', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-7-x', el)"
 				v-tip="t('components.easing-points-7-x.tip')"
 				min="0"
@@ -210,6 +225,7 @@
 			>
 			<NumberBox
 				id="easing-points-7-y"
+				@input="onPointInput(7, 'y', $event)"
 				:ref="(el: unknown) => setPoint('easing-points-7-y', el)"
 				v-tip="t('components.easing-points-7-y.tip')"
 				min="-5"
@@ -235,6 +251,7 @@ import type { ControlApi } from '@app/composables/control-refs';
 import { toControl } from '@app/composables/control-refs';
 import { applyLocalizedItems } from '@app/utils/localized-items';
 import { useEasingWindow } from '@app/composables/useEasingWindow';
+import { Easing } from '@app/data/transition-window.ts';
 import NumberBox from '@app/components/common/NumberBox.vue';
 import SelectBox from '@app/components/common/SelectBox.vue';
 
@@ -245,6 +262,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { form } = useEasingWindow();
+const onPointInput = (index: number, axis: 'x' | 'y', value: number) => {
+	Easing?.pointInput?.(index, axis, value);
+};
 
 const modeRef = ref<InstanceType<typeof SelectBox> | null>(null);
 const pointEls: Record<string, ControlApi> = {};

@@ -9,7 +9,7 @@
 			ref="elSprites"
 			class="inspector-list"
 			flexible
-			@change="Animation.listChange"
+			@change="onSpritesChange"
 		/>
 	</DetailBox>
 </template>
@@ -27,6 +27,16 @@ import ParamList from '@app/components/common/ParamList.vue';
 const { t } = useI18n();
 
 const elSprites = ref<InstanceType<typeof ParamList> | null>(null);
+
+const onSpritesChange = () => {
+	Animation.listChange?.(new Event('change'));
+	if (Animation.sprites) {
+		if (Animation.sprites.listItems) {
+			Animation.sprites.listItems = undefined;
+		}
+		Animation.loadTextures?.();
+	}
+};
 
 onMounted(() => {
 	const editor = Inspector.fileAnimation;

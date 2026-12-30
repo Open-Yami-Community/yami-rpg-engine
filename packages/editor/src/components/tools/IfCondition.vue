@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame id="if-condition" :ref="fieldRef('if-condition')" @confirm="onConfirm" scrollable>
+	<WindowFrame
+		id="if-condition"
+		:ref="fieldRef('if-condition')"
+		@confirm="onConfirm"
+		@open="onWindowOpen"
+		scrollable
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.if-condition.title') }}
@@ -17,6 +23,7 @@ import { useIfConditionSchema } from '@app/composables/useIfConditionSchema';
 import { toControl } from '@app/composables/control-refs';
 import type { IfConditionForm } from '@app/composables/useIfConditionSchema';
 import {
+	onIfConditionWindowOpen,
 	setupIfConditionFields,
 	type FieldControl,
 	type IfConditionFieldMap
@@ -152,6 +159,10 @@ const fieldRef = (id: string) => (el: unknown) => {
 
 const onConfirm = () => {
 	IfCondition?.confirm?.();
+};
+
+const onWindowOpen = () => {
+	onIfConditionWindowOpen(fieldEls);
 };
 
 onMounted(() => {

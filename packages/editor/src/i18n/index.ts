@@ -10,6 +10,7 @@ import { recordMissingKey, resetMissingKeys } from './missing-keys';
 import { localizeDomComponents, type LocalComponentItem } from '@app/localize/dom-localizer';
 import { getLocalStore } from '@app/stores/local';
 import { Editor } from '@app/services/project/editor';
+import { emitCustom } from '@app/events/custom-events';
 
 let locale = 'en-US';
 const flatMessages: Record<string, FlatMessages> = {};
@@ -159,7 +160,7 @@ export async function loadI18n(language?: string): Promise<string> {
 			if (requested !== undefined && Editor.config) {
 				Editor.config.language = requested;
 			}
-			window.dispatchEvent(new Event('localize'));
+			emitCustom('localize');
 			// 语言包就位之前 home 已经在渲染，期间的 `t()` 必然 miss（启动顺序如此，不是缺陷）。
 			// 清一次，只保留「加载完成后仍然查不到」的 key —— 那才是真缺口。
 			resetMissingKeys();

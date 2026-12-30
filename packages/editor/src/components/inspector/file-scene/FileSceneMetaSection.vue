@@ -8,6 +8,7 @@
 			class="inspector-list"
 			filter="scene"
 			flexible
+			@change="onListChange"
 		/>
 	</DetailBox>
 	<DetailBox open>
@@ -18,6 +19,7 @@
 			ref="elScripts"
 			class="inspector-list"
 			flexible
+			@change="onListChange"
 		/>
 	</DetailBox>
 	<ParameterPane id="fileScene-parameter-pane" ref="elParameterPane" />
@@ -36,12 +38,15 @@ import DetailSummary from '@app/components/common/DetailSummary.vue';
 import ParamList from '@app/components/common/ParamList.vue';
 import ParameterPane from '@app/components/common/ParameterPane.vue';
 
-import { on } from '@app/utils/element-utils';
 const { t } = useI18n();
 
 const elEvents = ref<InstanceType<typeof ParamList> | null>(null);
 const elScripts = ref<InstanceType<typeof ParamList> | null>(null);
 const elParameterPane = ref<InstanceType<typeof ParameterPane> | null>(null);
+
+const onListChange = () => {
+	Scene.listChange?.(new Event('change'));
+};
 
 onMounted(() => {
 	fileSceneNodes.set('events', elEvents.value);
@@ -53,8 +58,5 @@ onMounted(() => {
 	elEvents.value?.bind(new EventListInterface(editor, owner));
 	elScripts.value?.bind(new ScriptListInterface(editor, owner));
 	elParameterPane.value?.bind(elScripts.value);
-	[fileSceneNodes.pickHandle('events'), fileSceneNodes.pickHandle('scripts')].forEach((el) => {
-		if (el) on(el, 'change', Scene.listChange);
-	});
 });
 </script>

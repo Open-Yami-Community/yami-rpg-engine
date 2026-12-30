@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
+import { addElementListener } from '@ui-kit/utils/dom';
 import { DetailBoxKey, type DetailBoxContext } from '@ui-kit/components/basic/YMDetailBox/context';
 
 interface Props {
@@ -61,7 +62,7 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	root.value?.addEventListener(type, listener as EventListener, options);
+	addElementListener(root.value, type, listener, options);
 };
 
 defineExpose({ toggle, on, root });

@@ -1,5 +1,10 @@
 <template>
-	<WindowFrame id="switch" :ref="controlRef('switch')" @confirm="onConfirm">
+	<WindowFrame
+		id="switch"
+		:ref="controlRef('switch')"
+		@confirm="onConfirm"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.switch.title') }}
@@ -45,7 +50,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { on } from '@app/utils/element-utils.ts';
 import { useSwitchBranchSchema } from '@app/composables/useSwitchBranchSchema';
 
 const SwitchBranch = useSwitchBranchSchema();
@@ -75,9 +79,12 @@ const onConfirm = () => {
 	save();
 };
 
+const onWindowClosed = () => {
+	windowClosed(new Event('closed'));
+};
+
 onMounted(() => {
 	controls['switch-branches']?.bind?.(SwitchBranch);
-	on(controls['switch'], 'closed', () => windowClosed(new Event('closed')));
 });
 </script>
 

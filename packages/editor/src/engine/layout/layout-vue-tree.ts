@@ -1,7 +1,6 @@
 import { h, nextTick, render, type VNode } from 'vue';
 import { elementDataOf, type PageManagerApi } from '@open-yami/ui-kit';
 import LayoutTreeView from '@app/components/layout/LayoutTreeView.vue';
-import { on } from '@app/utils/element-utils';
 import { parseLayoutScheme, type LayoutSchemeData, type LayoutTreeNode } from './layout-scheme';
 
 const GROUP_CLASS = 'group';
@@ -44,7 +43,13 @@ export interface VueLeafEventHandlers {
 	navPointerdown?: (event: Event) => void;
 	navDragstart?: (event: Event) => void;
 	navDragend?: (event: Event) => void;
+	navDragenter?: (event: Event) => void;
+	navDragleave?: (event: Event) => void;
+	navDrop?: (event: Event) => void;
+	regionDragleave?: (event: Event) => void;
+	regionDragover?: (event: Event) => void;
 	borderPointerdown?: (event: Event) => void;
+	isDragging?: () => boolean;
 }
 
 const collectDomGroups = (root: Element): HTMLElement[] => {
@@ -82,7 +87,7 @@ export async function mountVueGroupTree(
 	handlers: VueLeafEventHandlers = {}
 ): Promise<VueGroupTreeHandle> {
 	const tree = parseLayoutScheme(scheme);
-	const vnode: VNode = h(LayoutTreeView, { node: tree });
+	const vnode: VNode = h(LayoutTreeView, { node: tree, handlers });
 	render(vnode, host);
 	await nextTick();
 
@@ -118,9 +123,6 @@ export async function mountVueGroupTree(
 			const border = el.querySelector(`:scope > .${BORDER_CLASS}`) as HTMLElement | null;
 			if (border !== null) {
 				el.border = border;
-				if (handlers.borderPointerdown !== undefined) {
-					on(border, 'pointerdown', handlers.borderPointerdown);
-				}
 			}
 			continue;
 		}
@@ -143,14 +145,6 @@ export async function mountVueGroupTree(
 		el.nav = nav;
 		el.manager = manager;
 		el.border = border;
-
-		if (handlers.navWrite !== undefined) on(nav, 'write', handlers.navWrite);
-		if (handlers.navPointerdown !== undefined) on(nav, 'pointerdown', handlers.navPointerdown);
-		if (handlers.navDragstart !== undefined) on(nav, 'dragstart', handlers.navDragstart);
-		if (handlers.navDragend !== undefined) on(nav, 'dragend', handlers.navDragend);
-		if (handlers.borderPointerdown !== undefined) {
-			on(border, 'pointerdown', handlers.borderPointerdown);
-		}
 
 		leaves.push({ element: el, nav, manager, border, tabs: [...node.tabs] });
 	}

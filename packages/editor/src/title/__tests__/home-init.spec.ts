@@ -40,19 +40,6 @@ describe('Home.initialize（Layout 时序判空回归：11.32/11.32b）', () => 
 		expect(Home.state).toBe('closed');
 	});
 
-	it('注册 switch 监听，触发后按 value 更新 state', () => {
-		const on = vi.fn();
-		Layout.manager = { index: 'scene', on };
-		Home.initialize!();
-		const handler = on.mock.calls[0][1] as (event: { value: string | null }) => void;
-		handler({ value: 'home' });
-		expect(Home.state).toBe('open');
-		handler({ value: 'scene' });
-		expect(Home.state).toBe('closed');
-		handler({ value: null });
-		expect(Home.state).toBe('closed');
-	});
-
 	it('注册 window resize/localize 监听并转发到 Home 处理器', () => {
 		const windowResize = vi.fn();
 		const windowLocalize = vi.fn();

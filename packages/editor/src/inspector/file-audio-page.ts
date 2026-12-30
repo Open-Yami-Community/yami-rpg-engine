@@ -140,19 +140,7 @@ import { getDevicePixelContentBoxSize } from '@app/utils/css';
 			this.requestAnimation!();
 
 			const symbol = (this.symbol = Symbol());
-			void new Promise<void>((resolve: () => void) => {
-				if (isNaN(audio.duration)) {
-					audio.addEventListener(
-						'loadedmetadata',
-						() => {
-							resolve();
-						},
-						{ once: true }
-					);
-				} else {
-					resolve();
-				}
-			}).then(() => {
+			const finish = () => {
 				if (this.symbol === symbol) {
 					this.symbol = null;
 					const duration = audio.duration;
@@ -161,7 +149,12 @@ import { getDevicePixelContentBoxSize } from '@app/utils/css';
 					this.info!.bitrate = `${bitrate}Kbps`;
 					this.update!();
 				}
-			});
+			};
+			if (isNaN(audio.duration)) {
+				AudioManager.player!.onLoadedMetadata = finish;
+			} else {
+				finish();
+			}
 		}
 	};
 

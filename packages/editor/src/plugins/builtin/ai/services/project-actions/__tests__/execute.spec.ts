@@ -58,7 +58,8 @@ vi.mock('@app/plugins/builtin/ai/services/context.ts', () => ({
 }));
 
 vi.mock('@app/events/custom-events.ts', () => ({
-	emitCustom: eventsMock.emitCustom
+	emitCustom: eventsMock.emitCustom,
+	onCustomEvent: () => () => {}
 }));
 
 vi.mock('@app/stores/inspector.ts', () => ({

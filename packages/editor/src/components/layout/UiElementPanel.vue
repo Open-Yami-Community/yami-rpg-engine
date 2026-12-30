@@ -1,7 +1,13 @@
 <template>
 	<div class="page-frame" id="ui-element" :ref="bind('elementPage')" value="ui-element">
 		<div class="box" id="ui-list-head" :ref="bind('listHead')">
-			<TextBox id="ui-searcher" :ref="bind('searcher')" name="search"></TextBox>
+			<TextBox
+				id="ui-searcher"
+				:ref="bind('searcher')"
+				name="search"
+				@input="onUiSearcherInput"
+				@compositionend="onUiSearcherInput"
+			></TextBox>
 		</div>
 		<TreeList
 			id="ui-list"
@@ -15,6 +21,9 @@
 			@popup="onUiListPopup"
 			@open="onUiListOpen"
 			@change="onUiListChange"
+			@keydown="onUiListKeydown"
+			@pointerdown="onUiListPointerdown"
+			@pointerdown.capture="onUiListPointerdownCapture"
 		></TreeList>
 	</div>
 </template>
@@ -30,6 +39,7 @@ import { rebindUiList } from '@app/engine/ui/ui-initialize.ts';
 import { updateListHead } from '@app/engine/ui/ui-list.ts';
 import { Data } from '@app/data/data-object.ts';
 import { callSetRecursiveStates, type ExtrasListElement } from '@app/utils/tree-list-extras';
+import { Reference } from '@app/log/related-references';
 
 const UI = getLazyWindow('ui', () => import('@app/engine/ui/ui-singleton.ts').then((m) => m.UI));
 const listEl = ref<InstanceType<typeof TreeList> | null>(null);
@@ -190,6 +200,24 @@ const onUiListOpen = (event: Event) => {
 };
 const onUiListChange = (event: Event) => {
 	UI?.listChange?.(event);
+};
+
+const onUiSearcherInput = (value: string | Event) => {
+	const text =
+		typeof value === 'string'
+			? value
+			: ((value.target as HTMLInputElement | null)?.value ?? '');
+	UI?.searcherInput?.({ value: text } as InputEvent & { value?: string });
+};
+const onUiListKeydown = (event: KeyboardEvent) => {
+	UI?.listKeydown?.(event);
+};
+const onUiListPointerdown = (event: PointerEvent) => {
+	UI?.listPointerdown?.(event);
+};
+const onUiListPointerdownCapture = (event: PointerEvent) => {
+	const element = uiNodes.pickHandle('list')?.element() ?? uiListOf()?.element;
+	if (element) Reference.getPointerdownListener!(element)(event);
 };
 const { bind, dispose } = uiNodes.scoped();
 

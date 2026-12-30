@@ -4,7 +4,8 @@ import { treeListOf } from '@app/components/tree-list.ts';
 import { elementDataOf } from '@open-yami/ui-kit';
 import type { MenuItem } from '@open-yami/ui-kit';
 import { Window } from '@app/tools/window-object.ts';
-import { addScrollbars, hide, show, on, write, rect } from '@app/utils/element-utils.ts';
+import { addScrollbars, hide, show, write, rect } from '@app/utils/element-utils.ts';
+import { observeElementSize } from '@app/utils/dom';
 import { getListConfig, type TreeListHost } from '@open-yami/ui-kit';
 import { Timer } from '@app/utils/timer';
 import { File } from '@app/file/file-system-core.ts';
@@ -955,36 +956,21 @@ Scene.initialize = function (this: SceneShape) {
 		Scene.planToSave!();
 	};
 
-	window.addEventListener('themechange', this.themechange);
-	window.addEventListener('dprchange', this.dprchange);
-	window.addEventListener('datachange', this.datachange);
+	onCustomEvent('themechange', this.themechange);
+	onCustomEvent('dprchange', this.dprchange);
+	onCustomEvent('datachange', this.datachange);
 	window.addEventListener('keydown', this.keydown);
 	window.addEventListener('keydown', Reference.getKeydownListener!(list));
-	on(this.page, 'resize', this.windowResize);
-	on(GL.canvas, 'webglcontextrestored', this.webglRestored);
-	on(this.screen, 'userscroll', this.screenUserscroll);
-	on(this.screen, 'blur', this.screenBlur);
-	on(this.screen, 'dragenter', this.screenDragenter);
-	on(this.screen, 'dragleave', this.screenDragleave);
-	on(this.screen, 'dragover', this.screenDragover);
-	on(this.screen, 'drop', this.screenDrop);
-	on(this.marquee, 'pointermove', this.marqueePointermove);
-	on(this.marquee, 'pointerleave', this.marqueePointerleave);
-	on(this.searcher, 'input', this.searcherInput);
-	on(this.searcher, 'compositionend', this.searcherInput);
-	on(list, 'keydown', this.listKeydown);
-	on(list, 'pointerdown', this.listPointerdown);
+	resizeDisposers.forEach((dispose) => dispose());
 	const listElement = list.element ?? sceneNodes.pickHandle('list')?.element();
-	if (listElement) {
-		on(list, 'pointerdown', Reference.getPointerdownListener!(listElement), {
-			capture: true
-		});
-	}
-	on(
-		elementDataOf<{ page?: HTMLElement | null }>(listElement ?? list.element).page,
-		'resize',
-		this.listPageResize
-	);
+	resizeDisposers = [
+		observeElementSize(this.page, () => this.windowResize?.(new Event('resize'))),
+		observeElementSize(
+			elementDataOf<{ page?: HTMLElement | null }>(listElement ?? list.element).page,
+			() => this.listPageResize?.(new Event('resize'))
+		)
+	];
+	onCustomEvent('webglcontextrestored', this.webglRestored);
 
 	ObjectFolder.initialize!();
 	SceneShift.initialize!();
@@ -1582,6 +1568,9 @@ const sceneBridgeKeys = [
 import { getSceneStore } from '@app/stores/scene';
 import type { YamiElement } from '@app/types/element-api';
 import { clamp, roundTo, radians } from '@app/utils/math';
+import { onCustomEvent } from '@app/events/custom-events';
+
+let resizeDisposers: Array<() => void> = [];
 
 for (const key of sceneBridgeKeys) {
 	Object.defineProperty(Scene, key, {

@@ -50,6 +50,10 @@ export const useTitleStore = defineStore('title', () => {
 		Title.pointerenter?.();
 	}
 
+	function tabBarPointerdown(event: unknown) {
+		Title.tabBarPointerdown?.(event);
+	}
+
 	function tabBarSelect(event: unknown) {
 		Title.tabBarSelect?.(event);
 	}
@@ -89,6 +93,7 @@ export const useTitleStore = defineStore('title', () => {
 		maximizeClick,
 		closeClick,
 		pointerenter,
+		tabBarPointerdown,
 		tabBarSelect,
 		tabBarClosed,
 		tabBarPopup,

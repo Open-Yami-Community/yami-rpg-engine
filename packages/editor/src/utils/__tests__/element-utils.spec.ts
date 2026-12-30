@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
 	hide,
 	show,
@@ -10,8 +10,7 @@ import {
 	write,
 	addClass,
 	removeClass,
-	hasClass,
-	on
+	hasClass
 } from '@app/utils/element-utils';
 
 describe('element-utils 低依赖工具（回归保护）', () => {
@@ -108,17 +107,5 @@ describe('element-utils 低依赖工具（回归保护）', () => {
 		expect(addClass(control, 'x')).toBe(true);
 		expect(hasClass(control, 'x')).toBe(true);
 		expect(removeClass(control, 'x')).toBe(true);
-	});
-
-	it('on 从组件实例解析根元素；解析不到时不抛错', () => {
-		const el = document.createElement('div');
-		const listener = vi.fn();
-		on({ root: el }, 'click', listener);
-		el.dispatchEvent(new Event('click'));
-		expect(listener).toHaveBeenCalledTimes(1);
-
-		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		expect(() => on({} as never, 'click', listener)).not.toThrow();
-		spy.mockRestore();
 	});
 });

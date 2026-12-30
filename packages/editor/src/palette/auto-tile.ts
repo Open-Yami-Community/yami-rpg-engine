@@ -2,7 +2,7 @@ import { getListConfig, type TreeListHost } from '@open-yami/ui-kit';
 import { treeListOf } from '@app/components/tree-list.ts';
 import { getAutoTileHandles, type AutoTileListHandle } from '@app/composables/auto-tile-handles';
 import { Window } from '@app/tools/window-object.ts';
-import { on, hasClass, read } from '@app/utils/element-utils.ts';
+import { hasClass, read } from '@app/utils/element-utils.ts';
 import { ctrl } from '@app/utils/event-accessors';
 import { requestFocus } from '@app/directives/focus';
 import { File } from '@app/file/file-system-core.ts';
@@ -22,6 +22,8 @@ import { getYamiI18n } from '@app/i18n';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
+
+const templateUpdateWrapped = new WeakSet<object>();
 import { SetQuantity } from '@app/tools/set-number-window.ts';
 import { GlobalClipboard } from '@app/utils/clipboard';
 
@@ -180,21 +182,36 @@ function configureLists() {
 	list.bind(() => getAutoTileStore().templates);
 	// oxlint-disable-next-line unbound-method
 	getListConfig(list).updaters.push(list.updateTextNode as (item: unknown) => void);
+	if (!templateUpdateWrapped.has(list)) {
+		templateUpdateWrapped.add(list);
+		// oxlint-disable-next-line unbound-method
+		const originUpdate = list.update;
+		list.update = function (this: typeof list) {
+			const tilesets = Data.tilesets ?? {};
+			const autoList = Object.keys(tilesets)
+				.map((v) => tilesets[v])
+				.filter((v) => v.type === 'auto');
+			const countMap: Record<string, number> = {};
+			for (let i = 0; i < autoList.length; i++) {
+				const tiles = autoList[i].tiles;
+				for (let j = 0; j < tiles.length; j++) {
+					const tile = tiles[j];
+					if (typeof tile !== 'object') continue;
+					const template = tile.template;
+					if (!countMap[template]) countMap[template] = 0;
+					countMap[template]++;
+					break;
+				}
+			}
+			AutoTile.templateCounts = countMap;
+			return originUpdate.call(this);
+		};
+	}
 }
 
 function registerWindowEvents() {
-	const frame = getAutoTileHandles()?.root ?? null;
-	if (!frame || !AutoTile.templateList || !AutoTile.nodeList || !AutoTile.frameList) return;
-	window.addEventListener('dprchange', AutoTile.dprchange);
-	on(frame, 'close', AutoTile.windowClose);
-	on(frame, 'closed', AutoTile.windowClosed);
-	// 列表的 `on` 在句柄上：模板树是元素（自身 `on` 会顺带开启 record/open 等事件位），
-	// 节点 / 帧是组件实例的 `on`（转发给 YMCommonList）。两者都不再按元素反查。
-	on(AutoTile.templateList, 'keydown', AutoTile.templatesKeydown);
-	// 实例 `on` 按 DOM 语义只声明 `Event`；键鼠字段由处理器自己收窄（与 addEventListener 一致）
-	AutoTile.nodeList.on('keydown', AutoTile.nodesKeydown as (event: Event) => void);
-	AutoTile.frameList.on('keydown', AutoTile.framesKeydown as (event: Event) => void);
-	AutoTile.frameList.on('doubleclick', AutoTile.framesDoubleclick as (event: Event) => void);
+	if (!AutoTile.templateList || !AutoTile.nodeList || !AutoTile.frameList) return;
+	onCustomEvent('dprchange', AutoTile.dprchange);
 }
 
 AutoTile.initialize = function (this: typeof AutoTile) {
@@ -543,7 +560,7 @@ AutoTile.dprchange = function (this: typeof AutoTile, _event: Event) {
 }.bind(AutoTile);
 
 AutoTile.templatesKeydown = function (this: typeof AutoTile, event: KeyboardEvent) {
-	const item = read(this);
+	const item = read(AutoTile.templateList);
 	if (event.ctrlKey || event.metaKey) {
 		switch (event.code) {
 			case 'KeyC':
@@ -999,6 +1016,7 @@ const autoTileBridgeKeys = [
 import { getAutoTileStore } from '@app/stores/auto-tile';
 import { computeIndexDigits, padZero } from '@app/utils/number';
 import { clone as deepClone } from '@app/utils/object';
+import { onCustomEvent } from '@app/events/custom-events';
 
 for (const key of autoTileBridgeKeys) {
 	Object.defineProperty(AutoTile, key, {

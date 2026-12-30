@@ -1,7 +1,6 @@
 import { inspectorPageSync } from '@app/composables/inspector-page-sync';
-import { fileUiPageNodes } from '@app/composables/inspector-page-nodes';
 import { uiNodes } from '@app/composables/ui-nodes';
-import { addClass, on, read, removeClass } from '@app/utils/element-utils';
+import { addClass, read, removeClass } from '@app/utils/element-utils';
 import { Data } from '@app/data/data-object.ts';
 import { Inspector } from '@app/inspector/inspector.ts';
 import { getUIStore } from '@app/stores/ui';
@@ -49,13 +48,6 @@ import { getUIStore } from '@app/stores/ui';
 				return getUIStore().history;
 			}
 		};
-
-		const elements = [
-			fileUiPageNodes.pickHandle('width'),
-			fileUiPageNodes.pickHandle('height')
-		].filter((el) => el != null);
-		elements.forEach((el) => on(el, 'focus', Inspector.inputFocus));
-		elements.forEach((el) => on(el, 'blur', Inspector.inputBlur!(this, this.owner)));
 	};
 
 	FileUI.create = function (this: typeof FileUI) {

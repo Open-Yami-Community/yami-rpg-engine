@@ -70,25 +70,24 @@ describe('Script 语言切换按钮的接线', () => {
 		vi.mocked(monacoMock.editor.create).mockClear();
 	});
 
-	it('createEditor 给 #script-change 挂了 click 监听（不是 no-op），且 monaco 宿主是窗口自己的元素', async () => {
+	it('script 语言切换按钮点击后切换 Monaco 模型语言，且 monaco 宿主是窗口自己的元素', async () => {
 		const wrapper = mount(ScriptWindow, { attachTo: document.body });
 		await wrapper.vm.$nextTick();
 
 		const button = document.getElementById('script-change');
 		expect(button).toBeTruthy();
-		const addEventListener = vi.spyOn(button as HTMLElement, 'addEventListener');
 
 		CommandSchema.insert(target, 'script');
 		await flush();
 
-		const calls = addEventListener.mock.calls as unknown as Array<[string, unknown, unknown]>;
-		const clickCall = calls.find((call) => call[0] === 'click');
-		expect(clickCall, '没有给 #script-change 挂 click 监听').toBeTruthy();
-		expect(typeof clickCall![1]).toBe('function');
 		const createCalls = vi.mocked(monacoMock.editor.create).mock.calls as unknown as Array<
 			[unknown, unknown]
 		>;
 		expect(createCalls[0][0]).toBe(document.getElementById('script-script'));
+
+		(button as HTMLButtonElement).click();
+		await flush();
+		expect(monacoMock.editor.setModelLanguage).toHaveBeenCalledWith(modelMock, 'typescript');
 
 		wrapper.unmount();
 	});

@@ -1,5 +1,11 @@
 <template>
-	<WindowFrame ref="frame" id="setNumber-operand" @confirm="onConfirm" scrollable>
+	<WindowFrame
+		id="setNumber-operand"
+		@confirm="onConfirm"
+		@open="onWindowOpen"
+		@closed="onWindowClosed"
+		scrollable
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.setNumber-operand.title') }}
@@ -292,7 +298,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { onMounted, onUnmounted, reactive } from 'vue';
 import {
 	provideNumberOperand,
 	resetNumberOperand,
@@ -414,7 +420,15 @@ const fieldRef = (id: string) => (el: unknown) => {
 	fieldEls[id] = control;
 };
 
-const frame = ref<InstanceType<typeof WindowFrame> | null>(null);
+let fieldHandlers: ReturnType<typeof setupSetNumberOperandFields> | null = null;
+
+const onWindowOpen = () => {
+	fieldHandlers?.onOpen();
+};
+
+const onWindowClosed = () => {
+	fieldHandlers?.onClosed();
+};
 
 const onWrite = (value: unknown) => {
 	NumberOperand?.writeHandler?.({ value });
@@ -432,7 +446,7 @@ onMounted(() => {
 	const api = { setForm, getForm };
 	provideSetNumberOperandBridge(api);
 	onUnmounted(() => resetSetNumberOperandBridge(api));
-	setupSetNumberOperandFields(fieldEls, frame.value);
+	fieldHandlers = setupSetNumberOperandFields(fieldEls);
 });
 
 /** 交给 schema 的桥：按逻辑名取控件（fieldEls 由 fieldRef 填好）。 */

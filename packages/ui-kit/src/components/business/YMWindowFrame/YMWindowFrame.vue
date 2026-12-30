@@ -3,6 +3,7 @@ import { inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import {
 	clamp,
 	addClass,
+	addElementListener,
 	removeClass,
 	hasClass,
 	rect,
@@ -103,13 +104,7 @@ const state = reactive({
 	enableAmbient: true,
 	activeElement: null as HTMLElement | null,
 	focusableElements: null as HTMLElement[] | null,
-	windowResize: null as ((event: Event) => void) | null,
-	openEventEnabled: false,
-	closeEventEnabled: false,
-	closedEventEnabled: false,
-	resizeEventEnabled: false,
-	maximizeEventEnabled: false,
-	unmaximizeEventEnabled: false
+	closeEventEnabled: true
 });
 
 const resizeActive = ref(false);
@@ -119,30 +114,11 @@ const on = (
 	listener: (event: Event) => void,
 	options?: boolean | AddEventListenerOptions
 ): void => {
-	root.value?.addEventListener(type, listener, options);
-	switch (type) {
-		case 'open':
-			state.openEventEnabled = true;
-			break;
-		case 'close':
-			state.closeEventEnabled = true;
-			break;
-		case 'closed':
-			state.closedEventEnabled = true;
-			break;
-		case 'resize':
-			state.resizeEventEnabled = true;
-			state.windowResize = (_event: Event) => {
-				root.value?.dispatchEvent(new Event('resize'));
-			};
-			break;
-		case 'maximize':
-			state.maximizeEventEnabled = true;
-			break;
-		case 'unmaximize':
-			state.unmaximizeEventEnabled = true;
-			break;
-	}
+	addElementListener(root.value, type, listener, options);
+};
+
+const emitResize = (): void => {
+	root.value?.dispatchEvent(new Event('resize'));
 };
 
 const computePosition = (): void => {
@@ -252,8 +228,8 @@ const open = (): void => {
 		computePosition();
 		element.style.zIndex = String(frameCount(W));
 		element.dispatchEvent(new Event('open'));
-		if (state.resizeEventEnabled && hasClass(element, 'maximized')) {
-			element.dispatchEvent(new Event('resize'));
+		if (hasClass(element, 'maximized')) {
+			emitResize();
 			resizeActive.value = true;
 		}
 	} else if (!hasClass(element, 'open')) {
@@ -271,13 +247,7 @@ const close = (): boolean => {
 	}
 	if (state.closeEventEnabled) {
 		try {
-			if (
-				!element.dispatchEvent(
-					new Event('close', {
-						cancelable: true
-					})
-				)
-			) {
+			if (!element.dispatchEvent(new Event('close', { cancelable: true }))) {
 				return false;
 			}
 		} catch (error) {
@@ -288,14 +258,12 @@ const close = (): boolean => {
 	if (removeFrame(W, element)) {
 		W?.ambient?.update();
 		removeClass(element, 'open');
-		if (state.closedEventEnabled) {
-			try {
-				element.dispatchEvent(new Event('closed'));
-			} catch (error) {
-				console.error('[window-frame] closed event handler error:', error);
-			}
+		try {
+			element.dispatchEvent(new Event('closed'));
+		} catch (error) {
+			console.error('[window-frame] closed event handler error:', error);
 		}
-		if (state.resizeEventEnabled && hasClass(element, 'maximized')) {
+		if (hasClass(element, 'maximized')) {
 			resizeActive.value = false;
 		}
 		if (document.activeElement !== document.body) {
@@ -332,13 +300,9 @@ const maximize = (): void => {
 	if (addClass(element, 'maximized')) {
 		element.style.left = '0';
 		element.style.top = '0';
-		if (state.maximizeEventEnabled) {
-			element.dispatchEvent(new Event('maximize'));
-		}
-		if (state.resizeEventEnabled) {
-			element.dispatchEvent(new Event('resize'));
-			resizeActive.value = true;
-		}
+		element.dispatchEvent(new Event('maximize'));
+		emitResize();
+		resizeActive.value = true;
 	}
 };
 
@@ -349,13 +313,9 @@ const unmaximize = (): void => {
 	}
 	if (removeClass(element, 'maximized')) {
 		computePosition();
-		if (state.unmaximizeEventEnabled) {
-			element.dispatchEvent(new Event('unmaximize'));
-		}
-		if (state.resizeEventEnabled) {
-			element.dispatchEvent(new Event('resize'));
-			resizeActive.value = false;
-		}
+		element.dispatchEvent(new Event('unmaximize'));
+		emitResize();
+		resizeActive.value = false;
 	}
 };
 
@@ -503,7 +463,7 @@ const applyLocalization = (): void => {
 
 useEventListener(window, 'localize', applyLocalization);
 
-useEventListener(window, 'resize', (event) => state.windowResize?.(event), {
+useEventListener(window, 'resize', emitResize, {
 	enabled: resizeActive
 });
 
@@ -515,12 +475,6 @@ onMounted(() => {
 	applyLocalization();
 	windowHandle.root = element;
 	setWindowHandle(props.id ?? '', windowHandle);
-	on('open', () => emit('open'));
-	on('close', (event) => emit('close', event));
-	on('closed', () => emit('closed'));
-	on('resize', () => emit('resize'));
-	on('maximize', () => emit('maximize'));
-	on('unmaximize', () => emit('unmaximize'));
 });
 </script>
 
@@ -531,6 +485,12 @@ onMounted(() => {
 		ref="root"
 		:id="props.id"
 		role="dialog"
+		@open="emit('open')"
+		@close="emit('close', $event)"
+		@closed="emit('closed')"
+		@resize="emit('resize')"
+		@maximize="emit('maximize')"
+		@unmaximize="emit('unmaximize')"
 	>
 		<slot name="title" />
 		<div class="content-frame">

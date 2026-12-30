@@ -1,6 +1,6 @@
 import { SettingConfig } from '@app/services/project/setting-config';
 import { homeNodes } from '@app/composables/page-shell-nodes';
-import { addClass, hasClass, on, rect, removeClass } from '@app/utils/element-utils';
+import { addClass, hasClass, rect, removeClass } from '@app/utils/element-utils';
 import { Path } from '@app/utils/config';
 import { File } from '@app/file/file-system-core.ts';
 import { Menu } from '@app/components/menu-list.ts';
@@ -16,6 +16,7 @@ import type { Dirent, Stats } from 'node:fs';
 import type { YamiElement } from '@app/types/element-api';
 import type { YamiMouseEvent } from '@app/types/editor-event';
 import { remove } from '@app/utils/array';
+import { emitCustom, onCustomEvent } from '@app/events/custom-events';
 
 const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
@@ -95,11 +96,8 @@ export const Home: HomeShape = {
 
 Home.initialize = function (this: typeof Home) {
 	getHomeStore().state = Layout.manager?.index === 'home' ? 'open' : 'closed';
-	on(Layout.manager, 'switch', (event: YamiMouseEvent & { value: string | null }) => {
-		getHomeStore().state = event.value === 'home' ? 'open' : 'closed';
-	});
 	window.addEventListener('resize', this.windowResize! as EventListener);
-	window.addEventListener('localize', this.windowLocalize! as EventListener);
+	onCustomEvent('localize', this.windowLocalize! as EventListener);
 };
 
 Home.updateCenterPosition = function (this: typeof Home) {
@@ -243,7 +241,7 @@ Home.parseRecentProjects = function (this: typeof Home) {
 };
 
 Home.publishRecent = function (this: typeof Home) {
-	window.dispatchEvent(new CustomEvent('home-recent-update'));
+	emitCustom('home-recent-update');
 };
 
 Home.removeRecentProject = function (this: typeof Home, index: number) {

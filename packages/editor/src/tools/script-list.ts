@@ -4,7 +4,6 @@ import { getSelectorInstance } from '@app/stores/selector.ts';
 import { getBrowserInstance, getBrowserStore } from '@app/stores/browser.ts';
 import { addClass, hasClass, removeClass } from '@app/utils/element-utils';
 import { elementDataOf } from '@app/utils/element-data';
-import { collect } from '@app/utils/event-scope';
 import { Command } from '@app/commands/command-object.ts';
 import { FileItem } from '@app/services/file-system/file-item.ts';
 import { ParamHistory } from '@app/composables/useParamHistory';
@@ -43,7 +42,6 @@ interface ScriptListElement extends HTMLElement {
 	elements: HTMLElement[];
 	read: () => ScriptListItem[];
 	togglable?: boolean;
-	addEventListener(type: string, listener: (event: Event) => void): void;
 	contains(target: Node): boolean;
 	object: { script: ScriptData | null };
 	inserting?: boolean;
@@ -53,7 +51,28 @@ interface ScriptListElement extends HTMLElement {
 	classList: DOMTokenList;
 }
 
-const listScopes = new WeakMap<ScriptListElement, { off(): void }>();
+export type ScriptListEventType =
+	| 'pointerdown'
+	| 'pointerup'
+	| 'dragenter'
+	| 'dragleave'
+	| 'dragover'
+	| 'drop';
+
+const listHandlers = new WeakMap<
+	HTMLElement,
+	Record<ScriptListEventType, (event: Event) => void>
+>();
+
+export function handleScriptListEvent(
+	element: HTMLElement,
+	type: ScriptListEventType,
+	event: Event
+): void {
+	listHandlers.get(element)?.[type](event);
+}
+
+let pendingScriptClickElement: HTMLElement | null = null;
 
 /** 能力对象带宿主元素；老调用方（树列表）直接传元素。DOM 语义（focus/contains）走宿主。 */
 const hostOf = (target: unknown): HTMLElement =>
@@ -85,15 +104,14 @@ export class ScriptListInterface implements IScriptListInterface {
 			this.history = new ParamHistory(editor, owner, list);
 		}
 
-		listScopes.get(list)?.off();
-		const scope = collect(hostOf(list));
-		scope.on('pointerdown', ScriptListInterface.listPointerdown as EventListener);
-		// 事件里 `this` 是列表能力对象（api）：object/inserting/select/save 都在它上面。
-		scope.on('dragenter', (event) => ScriptListInterface.listDragenter.call(list, event));
-		scope.on('dragleave', (event) => ScriptListInterface.listDragleave.call(list, event));
-		scope.on('dragover', (event) => ScriptListInterface.listDragover.call(list, event));
-		scope.on('drop', (event) => ScriptListInterface.listDrop.call(list, event));
-		listScopes.set(list, scope);
+		listHandlers.set(hostOf(list), {
+			pointerdown: (event) => ScriptListInterface.listPointerdown(event as PointerEvent),
+			pointerup: (event) => ScriptListInterface.listPointerup(event as PointerEvent),
+			dragenter: (event) => ScriptListInterface.listDragenter.call(list, event),
+			dragleave: (event) => ScriptListInterface.listDragleave.call(list, event),
+			dragover: (event) => ScriptListInterface.listDragover.call(list, event),
+			drop: (event) => ScriptListInterface.listDrop.call(list, event)
+		});
 	}
 
 	parse(script: ScriptData): unknown[] {
@@ -144,29 +162,24 @@ export class ScriptListInterface implements IScriptListInterface {
 		(this.target as (HTMLElement & ScriptListTarget) | null)!.save();
 	}
 
-	static listPointerdown = (function IIFE() {
-		let element: HTMLElement | null = null;
-		const once = { once: true };
-		const pointerup = (event: PointerEvent) => {
-			if (element && element.contains(event.target as Node)) {
-				const el = element.parentNode as HTMLElement | null;
-				if (el !== null) {
-					const item =
-						(el as { dataItem?: ScriptListItem }).dataItem ??
-						elementDataOf<{ item?: ScriptListItem }>(el).item;
-					const path = item ? File.getPath!(item.id) : undefined;
-					if (path) getBrowserStore().openScript?.(path);
-				}
-			}
-			element = null;
-		};
-		return function (event: PointerEvent) {
-			if (event.button === 0 && hasClass(event.target, 'box')) {
-				element = event.target as HTMLElement;
-				window.addEventListener('pointerup', pointerup, once);
-			}
-		};
-	})();
+	static listPointerdown(event: PointerEvent) {
+		if (event.button === 0 && hasClass(event.target, 'box')) {
+			pendingScriptClickElement = event.target as HTMLElement;
+		}
+	}
+
+	static listPointerup(event: PointerEvent) {
+		const element = pendingScriptClickElement;
+		pendingScriptClickElement = null;
+		if (!element?.contains(event.target as Node)) return;
+		const el = element.parentNode as HTMLElement | null;
+		if (el === null) return;
+		const item =
+			(el as { dataItem?: ScriptListItem }).dataItem ??
+			elementDataOf<{ item?: ScriptListItem }>(el).item;
+		const path = item ? File.getPath!(item.id) : undefined;
+		if (path) getBrowserStore().openScript?.(path);
+	}
 
 	static listDragenter(this: ScriptListElement, event: Event) {
 		return ScriptListInterface.listDragover.call(this, event as DragEvent);

@@ -1,8 +1,8 @@
-import { $, getElementWriter } from '@app/utils/dom';
+import { getElementWriter } from '@app/utils/dom';
 import { getUiElementControls } from '@app/composables/ui-element-page-controls';
 import { type ControlApi } from '@app/composables/control-refs';
 import { inspectorPageSync } from '@app/composables/inspector-page-sync';
-import { clear, disable, enable, hide, on, show, elementOf } from '@app/utils/element-utils';
+import { clear, disable, enable, hide, show, elementOf } from '@app/utils/element-utils';
 import { Inspector } from '@app/inspector/inspector.ts';
 import { EventListInterface } from '@app/tools/event-list.ts';
 import { ScriptListInterface } from '@app/tools/script-list.ts';
@@ -100,36 +100,6 @@ const elsOf = (ids: string[]): YamiElement[] =>
 		]);
 
 		this.bindLists!();
-
-		const alignElements = $('.uiElement-transform-align');
-		alignElements.forEach((el) => on(el, 'click', this.alignmentClick!));
-		const otherElements = elsOf([
-			'uiElement-name',
-			'uiElement-pointerEvents',
-			'uiElement-transform-anchorX',
-			'uiElement-transform-anchorY',
-			'uiElement-transform-x',
-			'uiElement-transform-x2',
-			'uiElement-transform-y',
-			'uiElement-transform-y2',
-			'uiElement-transform-width',
-			'uiElement-transform-width2',
-			'uiElement-transform-height',
-			'uiElement-transform-height2',
-			'uiElement-transform-rotation',
-			'uiElement-transform-scaleX',
-			'uiElement-transform-scaleY',
-			'uiElement-transform-skewX',
-			'uiElement-transform-skewY',
-			'uiElement-transform-opacity'
-		]);
-		otherElements.forEach((el) => on(el, 'focus', Inspector.inputFocus));
-		otherElements.forEach((el: HTMLElement) =>
-			on(el, 'blur', Inspector.inputBlur!(this, UIOwner))
-		);
-		elsOf(['uiElement-events', 'uiElement-scripts']).forEach((el) =>
-			on(el, 'change', getUIStore().listChange)
-		);
 	};
 
 	UIElement.createTransform = function (this: typeof UIElement) {

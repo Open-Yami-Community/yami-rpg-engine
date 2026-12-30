@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue';
 import { isInitialized, markInitialized } from '@ui-kit/utils/init-flag';
-import { addClass, dispatchChangeEvent, removeClass } from '@ui-kit/utils/dom';
+import { addClass, addElementListener, dispatchChangeEvent, removeClass } from '@ui-kit/utils/dom';
 import { createPayloadEvent } from '@ui-kit/utils/payload-event';
 
 interface ParseResult {
@@ -154,7 +154,7 @@ const on = (
 ): void => {
 	const el = root.value;
 	if (!el) return;
-	el.addEventListener(type, listener as EventListener, options);
+	addElementListener(el, type, listener, options);
 	switch (type) {
 		case 'write':
 			state.writeEventEnabled = true;

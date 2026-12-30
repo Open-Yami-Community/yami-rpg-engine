@@ -252,16 +252,13 @@ describe('ParameterPane 组件 API（插件窗口显示控制）', () => {
 			attachTo: document.body,
 			global: { plugins: [initYamiI18n()] }
 		});
-		const listener = vi.fn();
 		const api = wrapper.vm as unknown as {
 			bind(list: unknown): void;
 			update(): void;
-			on(type: string, cb: (event: Event) => void): void;
 			hide(): void;
 			show(): void;
 			hasParameters(): boolean;
 		};
-		api.on('update', listener);
 		api.hide();
 		await nextTick();
 		expect(wrapper.classes()).toContain('hidden');
@@ -275,7 +272,7 @@ describe('ParameterPane 组件 API（插件窗口显示控制）', () => {
 		api.bind(host);
 		api.update();
 		await nextTick();
-		expect(listener).toHaveBeenCalledTimes(1);
+		expect(wrapper.emitted('update')).toBeTruthy();
 		expect(api.hasParameters()).toBe(true);
 		api.show();
 		await nextTick();

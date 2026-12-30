@@ -1,5 +1,6 @@
 import { Window } from '@app/tools/window-object.ts';
 import { initializeUpdateLog } from '@app/module/global.ts';
+import { emitCustom } from '@app/events/custom-events';
 
 export interface UpdateLogItem {
 	title?: string;
@@ -41,7 +42,7 @@ UpdateLog.update = function (this: typeof UpdateLog, items: UpdateLogItem[]) {
 } as (...args: unknown[]) => unknown;
 
 UpdateLog.publish = function () {
-	window.dispatchEvent(new CustomEvent('update-log-update'));
+	emitCustom('update-log-update');
 };
 
 UpdateLog.windowClosed = function () {

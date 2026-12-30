@@ -2,16 +2,25 @@ import { File } from '@app/file/file-system-core.ts';
 import { AudioManager } from './audio-manager.ts';
 import { Reverb } from './reverb.ts';
 import { clamp, roundTo } from '@app/utils/math';
+import { createAudioElement } from '@app/utils/dom';
 
 export class AudioPlayer {
 	audio: HTMLAudioElement & { path: string };
 	source: MediaElementAudioSourceNode;
 	panner: StereoPannerNode;
 	reverb: Reverb | null;
+	onLoadedMetadata: (() => void) | null = null;
 
 	constructor() {
 		const context = AudioManager.context!;
-		this.audio = new Audio() as HTMLAudioElement & { path: string };
+		const audio = createAudioElement({
+			loadedMetadata: () => {
+				const callback = this.onLoadedMetadata;
+				this.onLoadedMetadata = null;
+				callback?.();
+			}
+		}) as HTMLAudioElement & { path: string };
+		this.audio = audio;
 		this.source = context.createMediaElementSource(this.audio);
 		this.panner = context.createStereoPanner();
 		this.reverb = null;

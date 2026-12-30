@@ -301,8 +301,6 @@ const initializeWindow = (prefix: string): void => {
 	if (commonKeyCtrl) {
 		TextSuggestion.listen!(commonKeyCtrl, createVarListGenerator(filterState));
 	}
-	typeControl.on?.('write', typeWrite as (event: Event) => void);
-	typeControl.on?.('input', typeInput as (event: Event) => void);
 };
 
 const initialize = (): void => {

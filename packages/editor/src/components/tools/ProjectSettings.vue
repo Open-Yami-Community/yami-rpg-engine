@@ -1,5 +1,12 @@
 <template>
-	<WindowFrame id="project-settings" ref="frame" buttons-id-prefix="project" @confirm="onConfirm">
+	<WindowFrame
+		id="project-settings"
+		ref="frame"
+		buttons-id-prefix="project"
+		@confirm="onConfirm"
+		@close="onWindowClose"
+		@closed="onWindowClosed"
+	>
 		<template #title
 			><TitleBar
 				>{{ t('components.project-settings.title') }}
@@ -43,6 +50,14 @@ const frame = ref<InstanceType<typeof WindowFrame> | null>(null);
 
 const onConfirm = () => {
 	settings.confirm();
+};
+
+const onWindowClose = (event: Event) => {
+	settings.windowClose(event);
+};
+
+const onWindowClosed = () => {
+	settings.windowClosed(new Event('closed'));
 };
 
 onMounted(() => {

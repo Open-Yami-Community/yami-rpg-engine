@@ -30,7 +30,8 @@ import { Inspector } from '@app/inspector/inspector.ts';
 		open: null,
 		close: null,
 		play: null,
-		update: null
+		update: null,
+		loadedMetadata: null
 	};
 
 	FileVideo.initialize = function (this: typeof FileVideo) {};
@@ -53,31 +54,25 @@ import { Inspector } from '@app/inspector/inspector.ts';
 			const video = this.video!;
 			const path = file.path;
 			video.src = File.route!(path);
-
-			const symbol = (this.symbol = Symbol());
-			void new Promise((resolve: (val: unknown) => void) => {
-				video.addEventListener(
-					'loadedmetadata',
-					() => {
-						resolve(video);
-					},
-					{ once: true }
-				);
-			}).then(() => {
-				if (this.symbol === symbol) {
-					this.symbol = null;
-					const duration = video.duration;
-					const width = video.videoWidth;
-					const height = video.videoHeight;
-					const bitrate = Math.round(size / 128 / duration);
-					const formatTime = Inspector.fileAudio.formatTime;
-					this.info!.duration = formatTime(duration);
-					this.info!.resolution = `${width} x ${height}`;
-					this.info!.bitrate = `${bitrate}Kbps`;
-					this.update!();
-				}
-			});
+			this.symbol = Symbol();
 		}
+	};
+
+	FileVideo.loadedMetadata = function (this: typeof FileVideo) {
+		const video = this.video;
+		const target = this.target;
+		if (!video || !target || !this.symbol) return;
+		this.symbol = null;
+		const size = Number((target as FileItem).stats!.size);
+		const duration = video.duration;
+		const width = video.videoWidth;
+		const height = video.videoHeight;
+		const bitrate = Math.round(size / 128 / duration);
+		const formatTime = Inspector.fileAudio.formatTime;
+		this.info!.duration = formatTime(duration);
+		this.info!.resolution = `${width} x ${height}`;
+		this.info!.bitrate = `${bitrate}Kbps`;
+		this.update!();
 	};
 
 	FileVideo.close = function (this: typeof FileVideo) {
