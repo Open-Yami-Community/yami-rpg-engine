@@ -7,6 +7,31 @@ function definePlugin(definition: RuntimePluginDefinition): RuntimePluginDefinit
 }
 ;(globalThis as any).definePlugin = definePlugin
 
+function defaultScriptParameterValue(
+  type: string,
+  options?: Array<boolean | number | string>,
+): unknown {
+  switch (type) {
+    case 'boolean':
+      return false
+    case 'number':
+    case 'variable-number':
+      return 0
+    case 'number[]':
+    case 'string[]':
+    case 'option[]':
+    case 'param-list':
+    case 'repeatable-group':
+      return []
+    case 'color':
+      return 'ffffffff'
+    case 'option':
+      return options?.[0] ?? ''
+    default:
+      return ''
+  }
+}
+
 /** 创建运行时扩展脚本构造函数 */
 function createRuntimeScriptConstructor(definition: RuntimePluginDefinition): any {
   class RuntimeExtensionScript {
@@ -744,7 +769,10 @@ let Data = new class DataManager {
       const item: ScriptParameter = {
         key: parameter.key,
         type: parameter.type,
-        value: parameter.value ?? parameter.default,
+        value: parameter.value ?? parameter.default ?? defaultScriptParameterValue(
+          parameter.type,
+          options,
+        ),
       }
       if (options) item.options = options as Array<boolean | number | string>
       result.push(item)

@@ -93,7 +93,10 @@
 			"runtime-scripts-empty": "No matching script extensions for this template.",
 			"runtime-systems": "Runtime systems",
 			"runtime-run": "Run",
-			"runtime-running": "Running…"
+			"runtime-running": "Running…",
+			"runtime-script-params": "{count} parameters",
+			"runtime-parameter-reset": "Reset",
+			"runtime-parameter-invalid": "Value does not match the declared parameter"
 		}
 	}
 }

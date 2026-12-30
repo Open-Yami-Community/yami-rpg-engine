@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScriptListInterface, handleScriptListEvent } from '@app/tools/script-list.ts';
 import { File } from '@app/file/file-system-core.ts';
 import { elementDataOf } from '@app/utils/element-data';
+import { runtimeRegistryState } from '@app/plugins/runtime-bridge';
 
 describe('ScriptList 编辑按钮（行元素数据回归）', () => {
 	let list: HTMLElement;
@@ -38,6 +39,7 @@ describe('ScriptList 编辑按钮（行元素数据回归）', () => {
 
 	afterEach(() => {
 		File.getPath = originalGetPath;
+		runtimeRegistryState.scripts = [];
 		document.body.innerHTML = '';
 	});
 
@@ -50,6 +52,29 @@ describe('ScriptList 编辑按钮（行元素数据回归）', () => {
 		fire(box, 'pointerup');
 
 		expect(getPath).toHaveBeenCalledWith('script-1');
+	});
+
+	it('选择运行时脚本时初始化声明参数默认值并保存', () => {
+		runtimeRegistryState.scripts = [
+			{
+				id: 'runtime-script-1',
+				title: 'Runtime Script',
+				role: 'scene',
+				parameters: [
+					{ key: 'speed', type: 'number', default: 3 },
+					{ key: 'enabled', type: 'boolean', default: true }
+				]
+			}
+		];
+		const scriptList = new ScriptListInterface();
+		const script = { id: '', enabled: true, parameters: {} as Record<string, unknown> };
+		scriptList.script = script;
+		scriptList.target = { save: vi.fn() } as never;
+		scriptList.input('runtime-script-1');
+		expect(script.parameters).toEqual({ speed: 3, enabled: true });
+		expect(
+			(scriptList.target as unknown as { save: ReturnType<typeof vi.fn> }).save
+		).toHaveBeenCalled();
 	});
 
 	it('行上没有脚本项时安全 no-op（不抛错）', () => {

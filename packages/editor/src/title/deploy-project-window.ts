@@ -31,6 +31,7 @@ import {
 	activeRuntimeScripts
 } from '@app/plugins/runtime-bridge';
 import { buildRuntimePluginPackage } from '@app/plugins/runtime-plugin-package';
+import { syncRuntimeProjectPlugins } from '@app/plugins/runtime-plugin-adapter';
 
 /** 弹窗警告文案：窗口自己渲染，单例经桥写（不再按 id 摸元素）。 */
 const setWarning = (text: string): void => {
@@ -356,6 +357,17 @@ Deployment.readFileList = async function (this: typeof Deployment, platform: Dep
 			}
 		}
 	}
+	const projectPlugins = Array.isArray(Data.plugins)
+		? (Data.plugins as Array<{
+				id: string;
+				enabled?: boolean;
+				parameters?: Record<string, unknown>;
+			}>)
+		: [];
+	if (Array.isArray(Data.plugins)) {
+		const changed = syncRuntimeProjectPlugins(activeRuntimePlugins(), projectPlugins);
+		if (changed) File.planToSave?.(Data.manifest.project?.plugins);
+	}
 	const config = deepClone(Data.config);
 	config.deployed = true;
 	fileList.push(
@@ -404,7 +416,8 @@ Deployment.readFileList = async function (this: typeof Deployment, platform: Dep
 				plugins: activeRuntimePlugins(),
 				commands: activeRuntimeCommands(),
 				commandGroups: activeRuntimeCommandGroups(),
-				scripts: activeRuntimeScripts()
+				scripts: activeRuntimeScripts(),
+				projectPlugins
 			}),
 			path: 'Data/runtime-plugins.json'
 		},

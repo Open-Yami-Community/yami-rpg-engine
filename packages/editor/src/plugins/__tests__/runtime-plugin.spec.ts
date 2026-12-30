@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+	normalizeRuntimePluginValues,
+	parameterDefaultValue,
 	parameterToFieldDescriptor,
-	parameterToRuntimeSchema
+	parameterToRuntimeSchema,
+	syncRuntimeProjectPlugins,
+	validateRuntimeParameter
 } from '@app/plugins/runtime-plugin-adapter';
-import { definePlugin, type PluginManifest } from '@open-yami/plugin-sdk';
+import { definePlugin, type PluginManifest, type RuntimePluginSchema } from '@open-yami/plugin-sdk';
 import { PluginHost } from '@open-yami/plugin-host';
 import {
 	activeRuntimeCommandGroups,
@@ -18,7 +22,12 @@ import {
 	runtimeTemplate,
 	setRuntimeTemplate
 } from '@app/plugins/runtime-bridge';
-import { buildRuntimeMetaMap, lookupRuntimeMeta } from '@app/plugins/runtime-meta';
+import {
+	buildRuntimeMetaMap,
+	lookupRuntimeMeta,
+	reconstructRuntimeScript,
+	runtimeMetaParameterError
+} from '@app/plugins/runtime-meta';
 import { buildRuntimePluginPackage } from '@app/plugins/runtime-plugin-package';
 
 const templateManifest: PluginManifest = {
@@ -124,6 +133,112 @@ describe('runtime plugin adapter', () => {
 	});
 });
 
+describe('runtime parameter lifecycle', () => {
+	const pluginSchema: RuntimePluginSchema = {
+		id: 'plugin-params',
+		parameters: [
+			{
+				key: 'mode',
+				type: 'option',
+				options: [
+					{ label: 'A', value: 'a' },
+					{ label: 'B', value: 'b' }
+				],
+				default: 'a'
+			},
+			{ key: 'count', type: 'number', minimum: 1, maximum: 5, default: 2 },
+			{ key: 'note', type: 'string', required: true, maxLength: 4 },
+			{ key: 'tags', type: 'string[]', default: ['x'] }
+		]
+	};
+
+	it('derives defaults, descriptors and validation issues from schemas', () => {
+		expect(parameterDefaultValue(pluginSchema.parameters![0])).toBe('a');
+		expect(parameterDefaultValue(pluginSchema.parameters![3])).toEqual(['x']);
+		expect(parameterToFieldDescriptor(pluginSchema.parameters![1])).toMatchObject({
+			kind: 'number',
+			default: 2,
+			minimum: 1,
+			maximum: 5
+		});
+		expect(validateRuntimeParameter(pluginSchema.parameters![0], 'c')).toBe('option');
+		expect(validateRuntimeParameter(pluginSchema.parameters![1], 9)).toBe('max');
+		expect(validateRuntimeParameter(pluginSchema.parameters![1], 0)).toBe('min');
+		expect(validateRuntimeParameter(pluginSchema.parameters![2], '')).toBe('required');
+		expect(validateRuntimeParameter(pluginSchema.parameters![2], 'abcde')).toBe('maxLength');
+		expect(validateRuntimeParameter(pluginSchema.parameters![3], 'x')).toBe('type');
+		expect(validateRuntimeParameter(pluginSchema.parameters![0], 'b')).toBeNull();
+	});
+
+	it('normalizes plugin values and syncs project entries without losing valid overrides', () => {
+		const values = normalizeRuntimePluginValues(
+			{ ...pluginSchema, values: { count: 3 } },
+			{ count: 4, mode: 'invalid' }
+		);
+		expect(values).toEqual({ mode: 'a', count: 4, note: '', tags: ['x'] });
+		const items = [{ id: 'plugin-params', parameters: { count: 4, mode: 'invalid' } }];
+		expect(syncRuntimeProjectPlugins([pluginSchema], items)).toBe(true);
+		expect(items[0]).toMatchObject({
+			enabled: true,
+			parameters: { mode: 'a', count: 4, note: '', tags: ['x'] }
+		});
+		expect(syncRuntimeProjectPlugins([pluginSchema], items)).toBe(false);
+		const empty: Array<{
+			id: string;
+			enabled?: boolean;
+			parameters?: Record<string, unknown>;
+		}> = [];
+		expect(syncRuntimeProjectPlugins([{ ...pluginSchema, values: { count: 3 } }], empty)).toBe(
+			true
+		);
+		expect(empty[0].parameters?.count).toBe(3);
+	});
+
+	it('reconstructs script parameters and validates meta defaults', async () => {
+		const host = new PluginHost({ editorVersion: '1.0.0', coreVersion: '1.0.0' });
+		await host.addSource({
+			manifest: {
+				manifestVersion: 2,
+				id: 'script.params',
+				kind: 'script',
+				template: 'template-arpg',
+				version: '1.0.0',
+				contributes: {
+					'runtime.scripts': [
+						{
+							id: 'script-params',
+							title: 'Param Script',
+							role: 'scene',
+							parameters: [
+								{
+									key: 'speed',
+									type: 'number',
+									title: 'Speed',
+									default: 2,
+									minimum: 1,
+									maximum: 10
+								},
+								{ key: 'note', type: 'string', title: 'Note', required: true }
+							]
+						}
+					]
+				}
+			},
+			load: () => ({ default: definePlugin({}) })
+		});
+		attachRuntimeBridge(host);
+		setRuntimeTemplate('template-arpg');
+		const meta = lookupRuntimeMeta('script-params');
+		expect(meta?.parameters.map((parameter) => parameter.value)).toEqual([2, '']);
+		expect(meta && runtimeMetaParameterError(meta.parameters[0], 99)).toBe('max');
+		expect(meta && runtimeMetaParameterError(meta.parameters[1], '')).toBe('required');
+		const script = { id: 'script-params', parameters: { speed: 99, extra: true } };
+		expect(reconstructRuntimeScript(script)).toBe(true);
+		expect(script.parameters).toEqual({ speed: 99, note: '' });
+		expect(reconstructRuntimeScript(script)).toBe(false);
+	});
+});
+
 describe('template-linked runtime extensions', () => {
 	it('registers runtime plugins, commands and scripts by template and filters them reactively', async () => {
 		const host = new PluginHost({ editorVersion: '1.0.0', coreVersion: '1.0.0' });
@@ -205,9 +320,13 @@ describe('template-linked runtime extensions', () => {
 					id: 'p1',
 					title: 'P1',
 					template: 'template-arpg',
-					parameters: [],
-					values: {}
+					parameters: [{ key: 'count', type: 'number', default: 1 }],
+					values: { count: 2 }
 				}
+			],
+			projectPlugins: [
+				{ id: 'p1', enabled: false, parameters: { count: 4 } },
+				{ id: 'p2', parameters: { count: 5 } }
 			],
 			commands: [{ id: 'c1', title: 'C1', template: 'template-arpg', parameters: [] }],
 			commandGroups: [
@@ -218,6 +337,10 @@ describe('template-linked runtime extensions', () => {
 		expect(packaged.schemaVersion).toBe(2);
 		expect(packaged.template).toBe('template-arpg');
 		expect(packaged.plugins.map((entry) => entry.id)).toEqual(['p1']);
+		expect(packaged.plugins[0]).toMatchObject({
+			enabled: false,
+			values: { count: 4 }
+		});
 		expect(packaged.commands.map((entry) => entry.id)).toEqual(['c1']);
 		expect(packaged.commandGroups).toMatchObject([
 			{ id: 'g1', title: 'G1', description: 'Group', template: 'template-arpg' }

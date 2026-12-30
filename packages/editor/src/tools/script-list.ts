@@ -5,6 +5,8 @@ import { getBrowserInstance, getBrowserStore } from '@app/stores/browser.ts';
 import { addClass, hasClass, removeClass } from '@app/utils/element-utils';
 import { elementDataOf } from '@app/utils/element-data';
 import { Command } from '@app/commands/command-object.ts';
+import { runtimeScriptById } from '@app/plugins/runtime-bridge';
+import { reconstructRuntimeScript } from '@app/plugins/runtime-meta';
 import { FileItem } from '@app/services/file-system/file-item.ts';
 import { ParamHistory } from '@app/composables/useParamHistory';
 import { h } from 'vue';
@@ -115,9 +117,20 @@ export class ScriptListInterface implements IScriptListInterface {
 	}
 
 	parse(script: ScriptData): unknown[] {
+		const runtimeScript = runtimeScriptById(script.id);
 		Command.invalid = false;
-		const scriptName = Command.parseFileName(script.id);
-		const scriptClass = Command.invalid ? 'invalid' : script.enabled ? '' : 'weak';
+		const scriptName = runtimeScript
+			? (runtimeScript.title ?? runtimeScript.id)
+			: Command.parseFileName(script.id);
+		const scriptClass = runtimeScript
+			? script.enabled
+				? ''
+				: 'weak'
+			: Command.invalid
+				? 'invalid'
+				: script.enabled
+					? ''
+					: 'weak';
 		const box = renderDetached(h('div', { class: 'box script-edit-button' }, '\uf044'));
 		return [{ content: Command.removeTextTags(scriptName), class: scriptClass }, box];
 	}
@@ -159,6 +172,10 @@ export class ScriptListInterface implements IScriptListInterface {
 
 	input(scriptId: string) {
 		this.script!.id = scriptId;
+		if (runtimeScriptById(scriptId)) {
+			this.script!.parameters ??= {};
+			reconstructRuntimeScript(this.script!);
+		}
 		(this.target as (HTMLElement & ScriptListTarget) | null)!.save();
 	}
 
@@ -207,6 +224,7 @@ export class ScriptListInterface implements IScriptListInterface {
 		if (file instanceof FileItem) {
 			const script = createScriptData();
 			script.id = file.meta!.guid;
+			if (runtimeScriptById(script.id)) reconstructRuntimeScript(script);
 			this.object.script = script;
 			this.inserting = true;
 			hostOf(this).focus();

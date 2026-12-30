@@ -93,7 +93,10 @@
 			"runtime-scripts-empty": "当前模板没有匹配的脚本扩展。",
 			"runtime-systems": "运行时系统",
 			"runtime-run": "运行",
-			"runtime-running": "运行中…"
+			"runtime-running": "运行中…",
+			"runtime-script-params": "{count} 个参数",
+			"runtime-parameter-reset": "重置",
+			"runtime-parameter-invalid": "参数值不符合当前声明"
 		}
 	}
 }

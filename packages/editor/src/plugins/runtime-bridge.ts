@@ -131,6 +131,12 @@ export function activeRuntimeScripts(role?: string): RuntimeContribution<Runtime
 	);
 }
 
+export function runtimeScriptById(
+	id: string
+): RuntimeContribution<RuntimeScriptSchema> | undefined {
+	return activeRuntimeScripts().find((script) => script.id === id);
+}
+
 export function isEditorRuntimeCommand(command: { pluginKind?: string }): boolean {
 	return !command.pluginKind || command.pluginKind === 'editor';
 }

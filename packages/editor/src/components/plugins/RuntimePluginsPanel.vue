@@ -33,15 +33,32 @@
 				<p v-if="plugin.description" class="runtime-plugin-desc">
 					{{ plugin.description }}
 				</p>
-				<div v-if="(plugin.parameters ?? []).length > 0" class="runtime-parameter-list">
-					<RuntimeParameterField
-						v-for="descriptor in descriptorsOf(plugin)"
-						:key="descriptor.key"
-						:descriptor="descriptor"
-						:model-value="parameterValue(plugin.id, descriptor)"
-						:field-component="componentFor(descriptor)"
-						@update:model-value="setParameterValue(plugin.id, descriptor.key, $event)"
-					/>
+				<div v-if="descriptorsOf(plugin).length > 0" class="runtime-parameter-list">
+					<template v-for="group in groupedDescriptors(plugin)" :key="group.key">
+						<div v-if="group.title" class="runtime-parameter-group-title">
+							{{ group.title }}
+						</div>
+						<RuntimeParameterField
+							v-for="descriptor in group.items"
+							:key="descriptor.key"
+							:descriptor="descriptor"
+							:model-value="parameterValue(plugin.id, descriptor)"
+							:field-component="componentFor(descriptor)"
+							:invalid="Boolean(parameterIssue(plugin, descriptor))"
+							:error="
+								parameterIssue(plugin, descriptor)
+									? t('components.extensions.runtime-parameter-invalid')
+									: ''
+							"
+							:disabled="!pluginEnabled(plugin.id)"
+							resettable
+							:reset-label="t('components.extensions.runtime-parameter-reset')"
+							@update:model-value="
+								setParameterValue(plugin.id, descriptor.key, $event)
+							"
+							@reset="resetParameter(plugin.id, descriptor.key)"
+						/>
+					</template>
 				</div>
 			</div>
 		</div>
@@ -116,12 +133,43 @@
 				{{ t('components.extensions.runtime-scripts-empty') }}
 			</p>
 			<ul v-else class="runtime-system-list">
-				<li v-for="script in runtimeScripts" :key="script.id" class="runtime-system-row">
-					<span class="runtime-plugin-title">{{ script.title ?? script.id }}</span>
-					<span class="runtime-plugin-meta">
-						{{ script.role ? scriptRoleLabel(script.role) : 'script' }} ·
-						{{ script.id }}
-					</span>
+				<li
+					v-for="script in runtimeScripts"
+					:key="script.id"
+					class="runtime-system-row runtime-script-row"
+				>
+					<div class="runtime-plugin-head">
+						<span class="runtime-plugin-title">{{ script.title ?? script.id }}</span>
+						<span class="runtime-plugin-meta">
+							{{ script.role ? scriptRoleLabel(script.role) : 'script' }} ·
+							{{ script.id }}
+						</span>
+						<span
+							v-if="(script.parameters ?? []).length > 0"
+							class="runtime-plugin-meta"
+						>
+							{{
+								t('components.extensions.runtime-script-params', {
+									count: (script.parameters ?? []).length
+								})
+							}}
+						</span>
+					</div>
+					<p v-if="script.description" class="runtime-plugin-desc">
+						{{ script.description }}
+					</p>
+					<div
+						v-if="scriptParameterTitles(script).length > 0"
+						class="runtime-parameter-chips"
+					>
+						<span
+							v-for="(title, index) in scriptParameterTitles(script)"
+							:key="index"
+							class="runtime-parameter-chip"
+						>
+							{{ title }}
+						</span>
+					</div>
 				</li>
 			</ul>
 		</template>
@@ -144,7 +192,11 @@
 import { onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
-import type { RuntimeCommandSchema, RuntimePluginSchema } from '@open-yami/plugin-sdk';
+import type {
+	RuntimeCommandSchema,
+	RuntimePluginSchema,
+	RuntimeScriptSchema
+} from '@open-yami/plugin-sdk';
 import type { Disposable } from '@open-yami/plugin-sdk';
 import type { PluginHost } from '@open-yami/plugin-host';
 import { YMButton } from '@open-yami/ui-kit';
@@ -167,8 +219,13 @@ import {
 	runtimeTemplate
 } from '@app/plugins/runtime-bridge';
 import {
+	normalizeRuntimePluginValues,
+	parameterDefaultValue,
 	parameterToFieldDescriptor,
-	type RuntimeFieldDescriptor
+	syncRuntimeProjectPlugins,
+	validateRuntimeParameter,
+	type RuntimeFieldDescriptor,
+	type RuntimeProjectPluginItem
 } from '@app/plugins/runtime-plugin-adapter';
 
 const props = defineProps<{ pluginId?: string; scriptRole?: string }>();
@@ -238,18 +295,39 @@ function messageOf(error: unknown): string {
 }
 
 const descriptorsOf = (plugin: RuntimePluginSchema): RuntimeFieldDescriptor[] =>
-	(plugin.parameters ?? []).map(parameterToFieldDescriptor);
+	(plugin.parameters ?? [])
+		.map(parameterToFieldDescriptor)
+		.filter((descriptor) => !descriptor.hidden);
+
+function groupedDescriptors(
+	plugin: RuntimePluginSchema
+): Array<{ key: string; title: string; items: RuntimeFieldDescriptor[] }> {
+	const groups: Array<{ key: string; title: string; items: RuntimeFieldDescriptor[] }> = [];
+	for (const descriptor of descriptorsOf(plugin)) {
+		const group = descriptor.group ?? '';
+		const key = group ? `group:${group}` : 'group:';
+		let entry = groups.find((item) => item.key === key);
+		if (!entry) {
+			entry = { key, title: group, items: [] };
+			groups.push(entry);
+		}
+		entry.items.push(descriptor);
+	}
+	return groups;
+}
+
+function scriptParameterTitles(script: RuntimeScriptSchema): string[] {
+	return (script.parameters ?? []).map(
+		(parameter) => parameter.title ?? parameter.alias ?? parameter.key
+	);
+}
+
+function projectRuntimePlugins(): RuntimeProjectPluginItem[] {
+	return Array.isArray(Data.plugins) ? (Data.plugins as RuntimeProjectPluginItem[]) : [];
+}
 
 function projectRuntimePlugin(pluginId: string) {
-	return Array.isArray(Data.plugins)
-		? (
-				Data.plugins as Array<{
-					id: string;
-					enabled?: boolean;
-					parameters?: Record<string, unknown>;
-				}>
-			).find((entry) => entry.id === pluginId)
-		: undefined;
+	return projectRuntimePlugins().find((entry) => entry.id === pluginId);
 }
 
 function projectRuntimeCommand(commandId: string) {
@@ -269,8 +347,13 @@ function ensureProjectRuntimePlugin(pluginId: string) {
 	if (!Array.isArray(Data.plugins)) return null;
 	let item = projectRuntimePlugin(pluginId);
 	if (!item) {
-		item = { id: pluginId, enabled: true, parameters: {} };
-		(Data.plugins as unknown as Array<unknown>).push(item);
+		const contribution = activeRuntimePlugins().find((plugin) => plugin.id === pluginId);
+		item = {
+			id: pluginId,
+			enabled: contribution ? contribution.enabled !== false : true,
+			parameters: contribution ? normalizeRuntimePluginValues(contribution) : {}
+		};
+		projectRuntimePlugins().push(item);
 	}
 	if (!item.parameters) item.parameters = {};
 	return item;
@@ -282,7 +365,8 @@ function planProjectSave(key: 'plugins' | 'commands'): void {
 }
 
 function pluginEnabled(pluginId: string): boolean {
-	return enabled[pluginId] ?? true;
+	const plugin = activeRuntimePlugins().find((entry) => entry.id === pluginId);
+	return enabled[pluginId] ?? (plugin ? plugin.enabled !== false : true);
 }
 
 function setPluginEnabled(pluginId: string, next: boolean): void {
@@ -308,6 +392,22 @@ function setParameterValue(pluginId: string, key: string, value: unknown): void 
 		item.parameters![key] = value;
 		planProjectSave('plugins');
 	}
+}
+
+function parameterIssue(
+	plugin: RuntimePluginSchema,
+	descriptor: RuntimeFieldDescriptor
+): string | null {
+	const parameter = (plugin.parameters ?? []).find((entry) => entry.key === descriptor.key);
+	if (!parameter) return null;
+	return validateRuntimeParameter(parameter, parameterValue(plugin.id, descriptor));
+}
+
+function resetParameter(pluginId: string, key: string): void {
+	const plugin = activeRuntimePlugins().find((entry) => entry.id === pluginId);
+	const parameter = plugin?.parameters?.find((entry) => entry.key === key);
+	if (!parameter) return;
+	setParameterValue(pluginId, key, parameterDefaultValue(parameter));
 }
 
 function commandEnabled(commandId: string): boolean {
@@ -389,38 +489,33 @@ async function runRuntimeCommand(command: RuntimeCommandSchema): Promise<void> {
 	}
 }
 
+function syncFromProject(): void {
+	if (Array.isArray(Data.plugins)) {
+		const items = projectRuntimePlugins();
+		const changed = syncRuntimeProjectPlugins(activeRuntimePlugins(), items);
+		if (changed) planProjectSave('plugins');
+	}
+	for (const plugin of activeRuntimePlugins()) {
+		const projectItem = projectRuntimePlugin(plugin.id);
+		enabled[plugin.id] = projectItem ? projectItem.enabled !== false : plugin.enabled !== false;
+		values[plugin.id] = normalizeRuntimePluginValues(plugin, projectItem?.parameters);
+	}
+	for (const command of activeRuntimeCommands()) {
+		const projectItem = projectRuntimeCommand(command.id);
+		commandEnabledState[command.id] = projectItem ? projectItem.enabled !== false : true;
+	}
+}
+
 watch(
-	() => [currentTemplate.value, runtimeProjectPluginsValue(), runtimeProjectCommandsValue()],
-	() => {
-		for (const plugin of activeRuntimePlugins()) {
-			const projectItem = projectRuntimePlugin(plugin.id);
-			enabled[plugin.id] = projectItem ? projectItem.enabled !== false : true;
-			const stored = (values[plugin.id] ??= {});
-			for (const parameter of plugin.parameters ?? []) {
-				if (!(parameter.key in stored)) {
-					stored[parameter.key] =
-						projectItem?.parameters?.[parameter.key] ??
-						(plugin.values && parameter.key in plugin.values
-							? plugin.values[parameter.key]
-							: (parameter.value ?? parameter.default));
-				}
-			}
-		}
-		for (const command of activeRuntimeCommands()) {
-			const projectItem = projectRuntimeCommand(command.id);
-			commandEnabledState[command.id] = projectItem ? projectItem.enabled !== false : true;
-		}
-	},
+	() => [
+		currentTemplate.value,
+		runtimeRegistryState.plugins,
+		runtimeRegistryState.commands,
+		runtimeRegistryState.scripts
+	],
+	() => syncFromProject(),
 	{ immediate: true }
 );
-
-function runtimeProjectPluginsValue(): number {
-	return runtimeRegistryState.plugins.length;
-}
-
-function runtimeProjectCommandsValue(): number {
-	return runtimeRegistryState.commands.length;
-}
 
 onMounted(() => {
 	void (async () => {
@@ -518,6 +613,27 @@ onBeforeUnmount(() => {
 		gap: 6px;
 	}
 
+	.runtime-parameter-group-title {
+		margin-top: 2px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--ym-color-text-unit, #999);
+	}
+
+	.runtime-parameter-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+
+	.runtime-parameter-chip {
+		padding: 1px 6px;
+		font-size: 11px;
+		color: var(--ym-color-text-unit, #aaa);
+		border: 1px solid var(--ym-color-border, #444);
+		border-radius: 9px;
+	}
+
 	.runtime-command-list,
 	.runtime-system-list {
 		display: flex;
@@ -555,6 +671,12 @@ onBeforeUnmount(() => {
 		min-width: 0;
 	}
 
+	.runtime-script-row {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 4px;
+	}
+
 	.runtime-command-output {
 		margin: 0;
 		padding: 8px 10px;
@@ -571,8 +693,53 @@ onBeforeUnmount(() => {
 	flex-direction: column;
 	gap: 3px;
 
+	.runtime-parameter-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6px;
+	}
+
 	.runtime-parameter-label {
 		color: var(--ym-color-text-unit, #aaa);
+	}
+
+	.runtime-parameter-required {
+		margin-left: 2px;
+		color: var(--ym-color-text-error, #e05a4d);
+	}
+
+	.runtime-parameter-reset {
+		padding: 0;
+		font-size: 11px;
+		color: var(--ym-color-text-unit, #888);
+		background: none;
+		border: none;
+		cursor: pointer;
+
+		&:hover:not(:disabled) {
+			color: var(--ym-color-text, #ddd);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.5;
+		}
+	}
+
+	.runtime-parameter-error {
+		color: var(--ym-color-text-error, #e05a4d);
+		font-size: 11px;
+	}
+
+	&.runtime-parameter-field-disabled {
+		opacity: 0.65;
+	}
+
+	&.runtime-parameter-field-invalid .runtime-parameter-control {
+		outline: 1px solid var(--ym-color-text-error, #e05a4d);
+		outline-offset: 1px;
+		border-radius: 2px;
 	}
 
 	.runtime-parameter-control {

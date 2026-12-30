@@ -4,6 +4,10 @@ import type {
 	RuntimePluginSchema,
 	RuntimeScriptSchema
 } from '@open-yami/plugin-sdk';
+import {
+	normalizeRuntimePluginValues,
+	type RuntimeProjectPluginItem
+} from './runtime-plugin-adapter';
 
 export interface RuntimePluginPackage {
 	schemaVersion: 2;
@@ -19,6 +23,7 @@ export function buildRuntimePluginPackage(input: {
 	commands: RuntimeCommandSchema[];
 	commandGroups?: RuntimeCommandGroupSchema[];
 	scripts: RuntimeScriptSchema[];
+	projectPlugins?: RuntimeProjectPluginItem[];
 }): RuntimePluginPackage {
 	const template =
 		input.plugins[0]?.template ??
@@ -26,26 +31,32 @@ export function buildRuntimePluginPackage(input: {
 		input.commandGroups?.[0]?.template ??
 		input.scripts[0]?.template ??
 		'';
+	const projectPlugins = new Map(
+		(input.projectPlugins ?? []).map((item) => [item.id, item] as const)
+	);
 	return {
 		schemaVersion: 2,
 		template,
-		plugins: input.plugins.map((plugin) => ({
-			id: plugin.id,
-			title: plugin.title,
-			description: plugin.description,
-			author: plugin.author,
-			version: plugin.version,
-			link: plugin.link,
-			deprecated: plugin.deprecated,
-			enabled: plugin.enabled,
-			requires: plugin.requires,
-			parameters: plugin.parameters,
-			values: plugin.values,
-			code: plugin.code,
-			template: plugin.template,
-			script: plugin.script,
-			files: plugin.files
-		})),
+		plugins: input.plugins.map((plugin) => {
+			const projectItem = projectPlugins.get(plugin.id);
+			return {
+				id: plugin.id,
+				title: plugin.title,
+				description: plugin.description,
+				author: plugin.author,
+				version: plugin.version,
+				link: plugin.link,
+				deprecated: plugin.deprecated,
+				enabled: projectItem?.enabled ?? plugin.enabled,
+				requires: plugin.requires,
+				parameters: plugin.parameters,
+				values: normalizeRuntimePluginValues(plugin, projectItem?.parameters),
+				code: plugin.code,
+				template: plugin.template,
+				script: plugin.script,
+				files: plugin.files
+			};
+		}),
 		commands: input.commands.map((command) => ({
 			id: command.id,
 			title: command.title,

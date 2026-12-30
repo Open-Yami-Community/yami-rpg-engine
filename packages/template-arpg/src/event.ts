@@ -1324,8 +1324,12 @@ class ScriptManager {
 			// 如果实参是无效的，则使用默认值
 			switch (type) {
 				case 'boolean':
+					if (typeof value !== 'boolean') {
+						value = defParameter.value
+					}
+					break
 				case 'number':
-					if (typeof value !== type) {
+					if (typeof value !== 'number' || !Number.isFinite(value)) {
 						value = defParameter.value
 					}
 					break
@@ -1346,7 +1350,8 @@ class ScriptManager {
 					break
 				case 'option':
 					if (
-						!defParameter.options!.includes(
+						defParameter.options &&
+						!defParameter.options.includes(
 							value as boolean | number | string
 						)
 					) {
@@ -1354,9 +1359,31 @@ class ScriptManager {
 					}
 					break
 				case 'number[]':
+					if (
+						!Array.isArray(value) ||
+						!value.every(item => typeof item === 'number' && Number.isFinite(item))
+					) {
+						value = defParameter.value
+					}
+					break
 				case 'string[]':
-					if (Array.isArray(value)) {
-					} else {
+					if (
+						!Array.isArray(value) ||
+						!value.every(item => typeof item === 'string')
+					) {
+						value = defParameter.value
+					}
+					break
+				case 'option[]':
+					if (
+						!Array.isArray(value) ||
+						(defParameter.options &&
+							!value.every(item =>
+								defParameter.options!.includes(
+									item as boolean | number | string
+								)
+							))
+					) {
 						value = defParameter.value
 					}
 					break
@@ -1413,8 +1440,8 @@ class ScriptManager {
 					break
 				}
 				case 'repeatable-group':
-					if (Array.isArray(value)) {
-					} else {
+				case 'param-list':
+					if (!Array.isArray(value)) {
 						value = defParameter.value
 					}
 					break

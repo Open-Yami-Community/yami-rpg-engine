@@ -1,6 +1,26 @@
 <template>
-	<div class="runtime-parameter-field">
-		<span class="runtime-parameter-label">{{ descriptor.title }}</span>
+	<div
+		class="runtime-parameter-field"
+		:class="{
+			'runtime-parameter-field-invalid': invalid,
+			'runtime-parameter-field-disabled': disabled
+		}"
+	>
+		<div class="runtime-parameter-head">
+			<span class="runtime-parameter-label">
+				{{ descriptor.title }}
+				<span v-if="descriptor.required" class="runtime-parameter-required">*</span>
+			</span>
+			<button
+				v-if="resettable && !descriptor.readonly"
+				type="button"
+				class="runtime-parameter-reset"
+				:disabled="disabled"
+				@click="emit('reset')"
+			>
+				{{ resetLabel }}
+			</button>
+		</div>
 		<div
 			class="runtime-parameter-control"
 			:class="{ 'runtime-parameter-control-inline': descriptor.kind === 'boolean' }"
@@ -10,14 +30,14 @@
 				:id="fieldId"
 				:model-value="String(modelValue ?? '')"
 				:placeholder="descriptor.placeholder"
-				:disabled="descriptor.readonly"
+				:disabled="inputDisabled"
 				@update:model-value="emit('update:modelValue', $event)"
 			/>
 			<ColorBox
 				v-else-if="descriptor.kind === 'color'"
 				:id="fieldId"
 				:model-value="String(modelValue ?? descriptor.default ?? '')"
-				:disabled="descriptor.readonly"
+				:disabled="inputDisabled"
 				@update:model-value="emit('update:modelValue', $event)"
 			/>
 			<NumberBox
@@ -28,7 +48,7 @@
 				:max="descriptor.maximum ?? 1000000000"
 				:step="descriptor.step ?? 1"
 				:decimals="descriptor.decimals ?? 10"
-				:disabled="descriptor.readonly"
+				:disabled="inputDisabled"
 				@update:model-value="emit('update:modelValue', $event)"
 			/>
 			<CheckBox
@@ -36,7 +56,7 @@
 				:id="fieldId"
 				standard
 				:model-value="Boolean(modelValue ?? descriptor.default)"
-				:disabled="descriptor.readonly"
+				:disabled="inputDisabled"
 				@update:model-value="emit('update:modelValue', $event)"
 			/>
 			<ParamListControl
@@ -49,7 +69,7 @@
 				:id="fieldId"
 				:model-value="selectValue"
 				:items="selectItems"
-				:disabled="descriptor.readonly"
+				:disabled="inputDisabled"
 				@update:model-value="emit('update:modelValue', $event)"
 			/>
 			<template v-else-if="fieldComponent !== undefined">
@@ -63,10 +83,11 @@
 				v-else
 				:id="fieldId"
 				:model-value="formatValue(modelValue ?? descriptor.default)"
-				:disabled="descriptor.readonly"
+				:disabled="inputDisabled"
 				@update:model-value="emitJson"
 			/>
 		</div>
+		<span v-if="error" class="runtime-parameter-error">{{ error }}</span>
 		<span v-if="descriptor.description" class="runtime-parameter-desc">
 			{{ descriptor.description }}
 		</span>
@@ -85,15 +106,35 @@ import TextBox from '@app/components/common/TextBox.vue';
 import PluginFieldRenderer from '@app/components/plugins/PluginFieldRenderer.vue';
 import type { RuntimeFieldDescriptor } from '@app/plugins/runtime-plugin-adapter';
 
-const props = defineProps<{
-	descriptor: RuntimeFieldDescriptor;
-	modelValue: unknown;
-	fieldComponent?: unknown;
+const props = withDefaults(
+	defineProps<{
+		descriptor: RuntimeFieldDescriptor;
+		modelValue: unknown;
+		fieldComponent?: unknown;
+		invalid?: boolean;
+		error?: string;
+		disabled?: boolean;
+		resettable?: boolean;
+		resetLabel?: string;
+	}>(),
+	{
+		invalid: false,
+		error: '',
+		disabled: false,
+		resettable: false,
+		resetLabel: ''
+	}
+);
+
+const emit = defineEmits<{
+	'update:modelValue': [value: unknown];
+	reset: [];
 }>();
 
-const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>();
-
-const fieldId = computed(() => `runtime-parameter-${props.descriptor.key}`);
+const inputDisabled = computed(() => props.disabled || props.descriptor.readonly === true);
+const fieldId = computed(
+	() => `runtime-parameter-${props.descriptor.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+);
 
 const numericValue = computed(() => {
 	const value = props.modelValue ?? props.descriptor.default;
