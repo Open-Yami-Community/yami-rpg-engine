@@ -1,4 +1,5 @@
 import { contextBridge, shell, webFrame } from 'electron';
+import nodeCrypto, { type BinaryToTextEncoding } from 'node:crypto';
 import nodeFs from 'node:fs';
 import type { Dirent, Stats } from 'node:fs';
 import nodeOs from 'node:os';
@@ -148,6 +149,19 @@ const urlFacade = {
 	fileURLToPath: (url: string) => nodeUrl.fileURLToPath(url),
 	pathToFileURL: (filePath: string) => nodeUrl.pathToFileURL(filePath).href
 };
+const cryptoFacade = {
+	createHash: (algorithm: string) => {
+		const hash = nodeCrypto.createHash(algorithm);
+		const facade = {
+			update: (data: string | Uint8Array) => {
+				hash.update(data);
+				return facade;
+			},
+			digest: (encoding: BinaryToTextEncoding) => hash.digest(encoding)
+		};
+		return facade;
+	}
+};
 const electronFacade = {
 	shell: {
 		openExternal: (url: string) => {
@@ -166,6 +180,7 @@ const modules: Record<string, unknown> = {
 	path: nodePath,
 	os: osFacade,
 	url: urlFacade,
+	crypto: cryptoFacade,
 	electron: electronFacade
 };
 

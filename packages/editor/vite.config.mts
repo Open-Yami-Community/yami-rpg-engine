@@ -199,6 +199,7 @@ export default defineConfig({
 				'node:path',
 				'node:url',
 				'node:os',
+				'node:crypto',
 				'node:child_process',
 				'fs-extra',
 				'yauzl',
