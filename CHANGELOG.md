@@ -2,6 +2,12 @@
 
 本项目的主要变更记录在此。发布条目的版本号必须与 `packages/editor/package.json` 一致。
 
+## [1.2.1] - 2026-12-31
+
+### Fixed
+
+- 修复 Release 版本中因渲染进程缺少 `node:crypto` 桥接，导致工程 `extensions/*.ymext` 扩展加载失败、扩展窗口仅显示内置扩展的问题
+
 ## [1.2.0] - 2026-12-30
 
 ### Added
