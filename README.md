@@ -83,54 +83,62 @@ pnpm debug:template --inspect
 
 `--lang` 支持 `zh-CN` / `en-US`；`--player-only` 可跳过组装直接复用已有 `out/` 产物。
 
-`packages/template-arpg` 采用标准 Vite 工程结构：运行时脚本源码位于 `src/`，静态模板文件位于 `public/`，根目录 `index.html` 为模板页面；运行时依赖 `axios`、`exceljs` 通过 pnpm 安装并由 Vite 打包进 ESM 模块 `Script/runtime.js`，页面通过 `<script type="module">` 加载，不再携带 `Module/*.min.js` 手动脚本；构建同时生成变量枚举 `Script/yami.js`，模板工程不再携带任何 `.ts` 文件、`Script` 脚本源码或 `yami` / `electron` / `node.js` 类型目录，`scripts/assemble-template.mjs` 把构建产物与语言包、`plugins/` 负载组装为 `out/<resource>` 并打包。原 `yami.xxx.d.ts` 声明已合并进 `src/types.ts`，类型声明生成到 `build/types/` 供插件类型检查与 `@open-yami/template-arpg` / `@open-yami/template-arpg/runtime` 类型导出使用。编辑器部署只复制打包后的单一运行时 `Script/runtime.js` 与 `yami.js`，不再复制 `Module` 或逐文件引擎脚本。
+## 扩展（Extension）
 
-## 外部 Browser 插件
+编辑器内置可插拔扩展宿主（`@open-yami/plugin-sdk` + `@open-yami/plugin-host` + `@open-yami/plugin-cli`）。所有扩展统一使用 `manifestVersion: 3`，打包为单个 `.ymext` 文件，可同时提供编辑器与模板运行时能力：
 
-您可在目录下的`extension`文件夹中添加浏览器插件，软件会自行扫描并添加
+- **编辑器扩展**：通过 `entries.editor`（可选 `entries.style`）提供入口与样式，在 `definePlugin` 中注册视图、命令、菜单、状态栏、检查器字段、设置、主题等；声明式贡献写在 `contributes` 中，未激活时也可被扩展窗口索引
+- **模板运行时扩展**：声明 `template` 并提供单一 ESM 入口 `entries.runtime`，通过 `runtime.plugins`、`runtime.commands`、`runtime.commandGroups`、`runtime.scripts`、`runtime.systems` 向模板运行时贡献全局插件、指令组、场景/界面脚本与运行时系统
 
-## 扩展插件（Extension）
+### 扩展的加载方式
 
-编辑器内置可插拔扩展宿主（`@open-yami/plugin-sdk` + `@open-yami/plugin-host`）：所有能力统一为「扩展」，manifest v2 通过 `kind` 区分多类型插件：
+- **内置扩展**：随编辑器发布，例如 AI 助手 `open-yami.builtin.ai`
+- **已安装扩展**：在编辑器「窗口 → 扩展 → 安装插件包…」安装 `.ymext`，可在扩展窗口启用、停用、重载或卸载
+- **工程扩展**：工程 `extensions/` 目录下的 `.ymext`，启用状态、插件参数与指令状态记录在 `Data/extensions.json`，在扩展窗口「运行时」页管理；编辑器与模板运行时读取同一个 `.ymext` 包，部署时仅导出启用的包
+- **开发态扩展**：`pnpm dev:plugin --dir <插件目录>`（等价于 `ymext dev --dir`）启动编辑器并挂载本地插件，支持热更新；`pnpm dev` 会自动挂载仓库根 `plugins/` 下的模板扩展
 
-- `editor`：编辑器扩展（视图、命令、菜单、状态栏、检查器、设置、主题与运行时贡献）
-- `runtime`：联动模板的运行时插件（例如 `template-arpg` 的全局插件）
-- `command`：联动模板的指令插件（通过 `runtime.commands` 注册）
-- `script`：联动模板的场景对象 / 界面元素脚本（通过 `runtime.scripts` 注册）
+### 创建与开发
 
-```shell
-# 启动编辑器并挂载扩展（改插件源码即热更新）；菜单「窗口 → 扩展」查看
-pnpm dev:plugin --dir examples/basic-plugin
-
-# 仓库根 plugins/ 下的模板插件在开发态自动加载
-```
-
-示例工程见 [`examples/basic-plugin`](./examples/basic-plugin)（新增面板与命令的基础扩展）；TypeScript CLI 源码位于 `packages/plugin-cli/src`，由 `tsdown` 构建到 `dist`，首次使用或修改后执行 `pnpm run build:cli`。交互式脚手架：
+`ymext create` 提供 `vue` / `minimal`（编辑器扩展）与 `runtime` / `command` / `script`（联动模板的插件，默认模板 `template-arpg`）模板；CLI 源码位于 `packages/plugin-cli/src`，首次使用或修改后执行 `pnpm run build:cli`：
 
 ```shell
+# 编辑器扩展
 pnpm ymext create --id acme.hello --name "Acme Hello" --dir examples/acme-hello --yes
-pnpm ymext create --id template-arpg.damage-number --kind command --template-id template-arpg --dir plugins/damage-number --yes
+
+# 模板运行时插件
+pnpm ymext create --id template-arpg.damage-number --kind runtime --template-id template-arpg --dir plugins/damage-number --yes
 ```
 
-构建、校验、打包与仓库索引：
+插件工程内常用脚本：
 
 ```shell
-pnpm ymext build --dir examples/basic-plugin
-pnpm ymext verify --dir examples/basic-plugin
-pnpm ymext pack --dir examples/basic-plugin
-pnpm ymext index --dir packages
+pnpm dev     # 启动编辑器并加载当前插件，修改源码支持热更新
+pnpm build   # 构建到 dist/（vue、pinia、vue-i18n、plugin-sdk、plugin-host、ui-kit 等共享依赖外置）
+pnpm verify  # 校验 manifest、入口、裸模块、体积与宿主访问门禁
+pnpm pack    # 打包为 .ymext（含 integrity.json，可用 --key 做 Ed25519 签名）
 ```
 
-打包产物（`.ymext`，含完整性清单与可选 Ed25519 签名）可在编辑器「窗口 → 扩展 → 安装插件包…」中安装/更新，卸载会移除对应 profile 目录并清理偏好。插件作者指南与扩展点参考可用 `ymext docs` 生成；生产态经 `yami-plugin://` 协议与共享 import map 加载。
+仓库根目录的常用命令：
 
-`@open-yami/plugin-sdk` 与 `@open-yami/plugin-cli` 通过 GitHub Actions（`.github/workflows/release-plugin.yml`）发布到 npm：推送 `plugin-vX.Y.Z` tag（两个包版本号保持一致）或手动触发该 workflow 并填写 tag。
+```shell
+pnpm dev:plugin --dir plugins/damage-number       # 挂载指定插件调试
+pnpm ymext build --dir plugins/damage-number       # 构建指定插件
+pnpm ymext verify --dir plugins/damage-number      # 校验指定插件
+pnpm ymext pack --dir plugins/damage-number        # 打包指定插件
+pnpm ymext index --dir packages --out packages/index.json  # 生成插件仓库索引
+pnpm ymext docs                                    # 生成扩展作者指南与扩展点参考
+```
+
+`plugins/` 下维护了 `template-arpg` 的全部模板扩展，可直接参考其中的 `ymext.config.ts`、`src/` 与 `runtime/`；根目录可用 `pnpm plugins:typecheck`、`pnpm plugins:build`、`pnpm plugins:verify` 批量检查。manifest 支持放在 `ymext.config.{ts,mts,cts,js,mjs,cjs,json}` 或 `package.json` 的 `yami.plugin`（同时存在时以配置文件为准），完整扩展点与 API 见 `packages/plugin-sdk` 与 `pnpm ymext docs` 生成的作者指南。
+
+### Electron 浏览器插件
+
+与 Yami 扩展体系无关：将 Chromium 扩展放入应用目录下的 `extension/` 目录，主进程启动时会通过 `session.defaultSession.loadExtension` 自动加载（该目录已被 `.gitignore` 忽略）。
 
 ## 自行更新资源
 
 1. 在 https://github.com/Open-Yami-Community/yami-rpg-engine/releases 中将需要更新的资源包下载下来
-2. 将其解压并替换到`C:\Users\<用户名>\.openyami\Templates`中
-3. 将`C:\Users\<用户名>\.openyami\Templates\template.json`文件中的版本号改为所需版本
-4. 重启编辑器即可
+2. 拖拽进资源窗口即可，编辑器会自动识别解压
 
 ## 贡献者
 
