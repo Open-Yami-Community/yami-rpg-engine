@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { getListConfig } from '@ui-kit/utils/list-config';
 import {
 	addElementListener,
@@ -190,6 +190,7 @@ const emit = defineEmits<{
 const root = ref<HTMLElement | null>(null);
 
 let el: ParamListElement | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 /** 列表能力对象：宿主元素只做 DOM，方法与状态都挂在这里。 */
 const api = {} as ParamListElement;
@@ -1325,6 +1326,19 @@ onMounted(() => {
 		},
 		{ immediate: true }
 	);
+	if (typeof ResizeObserver !== 'undefined') {
+		resizeObserver = new ResizeObserver(() => {
+			if (host.clientHeight > 0 && api.elements.count > 0) {
+				resize();
+			}
+		});
+		resizeObserver.observe(host);
+	}
+});
+
+onBeforeUnmount(() => {
+	resizeObserver?.disconnect();
+	resizeObserver = null;
 });
 const visibleRows = computed<ParamRow[]>(() =>
 	rows.value.slice(range.value.start, range.value.end)

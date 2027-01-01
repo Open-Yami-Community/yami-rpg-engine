@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import YMParamList from '@ui-kit/components/business/YMParamList/YMParamList.vue';
@@ -337,6 +337,46 @@ describe('YMParamList', () => {
 		await nextTick();
 		expect(el.querySelectorAll('.param-item')[1].classList.contains('selected')).toBe(true);
 		expect(vm.start).toBe(1);
+	});
+
+	it('容器从隐藏恢复显示时重新计算可见行', async () => {
+		class MockResizeObserver {
+			static last: MockResizeObserver | null = null;
+			callback: ResizeObserverCallback;
+			constructor(callback: ResizeObserverCallback) {
+				this.callback = callback;
+				MockResizeObserver.last = this;
+			}
+			observe(): void {}
+			unobserve(): void {}
+			disconnect(): void {}
+		}
+		vi.stubGlobal('ResizeObserver', MockResizeObserver);
+		try {
+			const wrapper = mount(YMParamList, { attachTo: document.body });
+			const el = wrapper.element as HTMLElement;
+			let height = 0;
+			Object.defineProperty(el, 'clientHeight', {
+				get: () => height,
+				configurable: true
+			});
+			const vm = wrapper.vm as unknown as ParamListApi;
+			vm.bind(makeObject());
+			vm.write([{ name: 'One' }, { name: 'Two' }]);
+			await nextTick();
+			expect(el.querySelectorAll('.param-item').length).toBe(0);
+
+			height = 400;
+			MockResizeObserver.last?.callback([], MockResizeObserver.last as never);
+			await nextTick();
+			const texts = Array.from(el.querySelectorAll('.param-item') as NodeListOf<Element>).map(
+				(node: Element) => node.textContent
+			);
+			expect(texts).toEqual(['One', 'Two', '2 items']);
+			wrapper.unmount();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('delete removes items and saves history', () => {
