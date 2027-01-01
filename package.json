@@ -72,16 +72,16 @@
 		"cross-env": "^10.1.0"
 	},
 	"devDependencies": {
-		"@commitlint/cli": "^21.2.4",
-		"@commitlint/config-conventional": "^21.2.4",
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
 		"archiver": "^7.0.1",
 		"husky": "^9.1.7",
 		"lint-staged": "^16.4.0",
 		"oxfmt": "^0.60.0",
-		"oxlint": "^1.95.0",
-		"oxlint-tsgolint": "^7.0.2008"
+		"oxlint": "^1.100.0",
+		"oxlint-tsgolint": "^7.1.2000"
 	},
-	"packageManager": "pnpm@12.29.0",
+	"packageManager": "pnpm@12.31.0",
 	"devEngines": {
 		"runtime": {
 			"name": "node",
