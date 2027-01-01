@@ -166,9 +166,7 @@ class SandboxedPlugin {
 		const bridge = hostBridge();
 		try {
 			await bridge.callPlugin(this.pluginId, 'deactivate');
-		} catch (error) {
-			void error;
-		}
+		} catch {}
 		bridge.destroyPlugin(this.pluginId);
 		instances.delete(this.pluginId);
 		for (const disposable of this.disposables.values()) disposable.dispose();

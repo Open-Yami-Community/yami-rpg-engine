@@ -87,13 +87,11 @@ Command.cases.setList = new CommandSchema({
 				break;
 			case 'set-numbers': {
 				let values = '';
-				if (list.length !== 0) {
-					for (const number of list) {
-						if (values !== '') {
-							values += Token(', ');
-						}
-						values += Command.setNumberColor!(number);
+				for (const number of list) {
+					if (values !== '') {
+						values += Token(', ');
 					}
+					values += Command.setNumberColor!(number);
 				}
 				info = `${varName} ${equal} ${Token('[') + values + Token(']')}`;
 				break;

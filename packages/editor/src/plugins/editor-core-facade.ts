@@ -31,8 +31,7 @@ export function currentProjectSummary(): ProjectSummary {
 	};
 }
 
-export function createEditorCoreFacade(info: PluginInfo, guard: CapabilityGuard): CoreFacade {
-	void info;
+export function createEditorCoreFacade(_info: PluginInfo, guard: CapabilityGuard): CoreFacade {
 	return {
 		info: {
 			editor: EDITOR_HOST_VERSION,

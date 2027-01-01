@@ -511,35 +511,33 @@ Data.generateVariableEnumScript = function (this: typeof Data) {
 			'/** This script is generated and defines the IDs of global variables. */\n',
 			'enum VAR {'
 		];
-		if (validItems.length !== 0) {
-			for (const item of validItems) {
-				const value = item.value;
-				const type = typeof value;
-				let init;
-				switch (typeof value) {
-					case 'boolean':
-						init = ` = ${value.toString()}`;
-						break;
-					case 'number':
-						init = ` = ${value.toString()}`;
-						break;
-					case 'string':
-						init = ` = '${value.trim().replace(wraps, ' ')}'`;
-						if (init.length > 40) {
-							init = `${init.slice(0, 40)}...'`;
-						}
-						break;
-					case 'object':
-						init = '';
-						break;
-				}
-				let note = item.note!.trim();
-				if (note !== '') {
-					note = '\n   *  \n   *  ' + note.replace(wraps, '  \n   *  ');
-				}
-				contents.push(`  /** ${type}${init}${note} */`);
-				contents.push(`  ${item.name} = '${item.id}',`);
+		for (const item of validItems) {
+			const value = item.value;
+			const type = typeof value;
+			let init;
+			switch (typeof value) {
+				case 'boolean':
+					init = ` = ${value.toString()}`;
+					break;
+				case 'number':
+					init = ` = ${value.toString()}`;
+					break;
+				case 'string':
+					init = ` = '${value.trim().replace(wraps, ' ')}'`;
+					if (init.length > 40) {
+						init = `${init.slice(0, 40)}...'`;
+					}
+					break;
+				case 'object':
+					init = '';
+					break;
 			}
+			let note = item.note!.trim();
+			if (note !== '') {
+				note = '\n   *  \n   *  ' + note.replace(wraps, '  \n   *  ');
+			}
+			contents.push(`  /** ${type}${init}${note} */`);
+			contents.push(`  ${item.name} = '${item.id}',`);
 		}
 		if (invalidItems.length !== 0) {
 			contents.push(`  // Invalid variable names:`);

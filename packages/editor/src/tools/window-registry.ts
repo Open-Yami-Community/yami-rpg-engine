@@ -17,9 +17,7 @@ const pending = new Map<string, Promise<unknown>>();
  * 注意与逻辑无关：handler 体是**空的**，这里只把「本来就是静默失败」这一既有语义写成显式代码，
  * 不改变任何成功路径，也不改变 `loadWindow()` 对**调用方**的返回行为（返回的仍是原 promise）。
  */
-function ignoreUnhandledRejection(reason: unknown): void {
-	void reason;
-}
+function ignoreUnhandledRejection(): void {}
 
 function ensure(name: string, loader: () => Promise<unknown>): Promise<unknown> {
 	let promise = pending.get(name);

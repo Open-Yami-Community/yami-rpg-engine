@@ -104,7 +104,9 @@ describe('YMTextBox', () => {
 		vm.addCloseButton();
 
 		let bubbled = 0;
-		const onBody = (): void => void bubbled++;
+		const onBody = (): void => {
+			bubbled++;
+		};
 		document.body.addEventListener('keydown', onBody);
 		const root = wrapper.element as HTMLElement;
 
@@ -126,7 +128,9 @@ describe('YMTextBox', () => {
 		vm.addKeydownFilter();
 
 		let bubbled = 0;
-		const onBody = (): void => void bubbled++;
+		const onBody = (): void => {
+			bubbled++;
+		};
 		document.body.addEventListener('keydown', onBody);
 		const root = wrapper.element as HTMLElement;
 
@@ -150,7 +154,9 @@ describe('YMTextBox', () => {
 		vm.write('x');
 
 		let bubbled = 0;
-		const onBody = (): void => void bubbled++;
+		const onBody = (): void => {
+			bubbled++;
+		};
 		document.body.addEventListener('keydown', onBody);
 		(wrapper.element as HTMLElement).dispatchEvent(
 			new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })

@@ -7,8 +7,7 @@ export interface UIOwnerShape {
 }
 
 export const UIOwner: UIOwnerShape = {
-	setTarget: (target: unknown, meta?: unknown) => {
-		void meta;
+	setTarget: (target: unknown) => {
 		getUIStore().setTarget(target as never);
 	},
 	planToSave: () => {

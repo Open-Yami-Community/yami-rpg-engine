@@ -170,9 +170,7 @@ export const createPlayerWindow = function (
 	for (const name of ['documents', 'appData', 'desktop'] as const) {
 		try {
 			allowedRoots.push(app.getPath(name));
-		} catch (error) {
-			void error;
-		}
+		} catch {}
 	}
 	const player = new BrowserWindow({
 		...(fs.existsSync(iconPath) ? { icon: iconPath } : {}),

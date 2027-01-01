@@ -120,10 +120,8 @@ function main() {
 		return;
 	}
 
-	if (report.missing.length > 0) {
-		for (const entry of report.missing)
-			console.error(`✗ 读不到版本：${entry.name}（${entry.hint}）`);
-	}
+	for (const entry of report.missing)
+		console.error(`✗ 读不到版本：${entry.name}（${entry.hint}）`);
 	if (report.groups.length > 1) {
 		console.error('✗ electron 版本漂移：');
 		for (const [value, names] of report.groups)

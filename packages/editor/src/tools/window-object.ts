@@ -89,9 +89,7 @@ export const Window: WindowShape = {
 	keydown: null
 };
 
-Window.initialize = function (this: typeof Window) {
-	void this;
-};
+Window.initialize = function () {};
 
 /**
  * 打开窗口，并在**控件可用之后**执行 `prepare`。
