@@ -11,7 +11,7 @@ const t = (key: string, named?: Record<string, unknown>) =>
 	getYamiI18n().global.t(key, named ?? {});
 import type { GlobalClipboardHost } from '@app/utils/clipboard';
 import { GlobalClipboard } from '@app/utils/clipboard';
-import type { MenuItem } from '@open-yami/ui-kit';
+import type { MenuItem, TreeListHost } from '@open-yami/ui-kit';
 import { clone as deepClone } from '@app/utils/object';
 
 export type SceneItem = {
@@ -256,21 +256,25 @@ Scene.list.canSwitchState = (function IIFE() {
 	};
 })();
 
-Scene.list.updateHead = function (this: typeof Scene) {
-	const data = elementDataOf<{ page?: HTMLElement; head?: HTMLElement }>(this);
+Scene.list.updateHead = function (this: TreeListHost) {
+	const data = elementDataOf<{ page?: HTMLElement | null; head?: HTMLElement | null }>(
+		this.element
+	);
 	const page = data?.page;
 	const head = data?.head;
 	if (!page || !head) return;
-	if (page.clientWidth !== 0) {
-		const nav = headNavOf(head);
-		if (!nav) return;
-		const item = lastNavItemOf(nav);
-		if (!item) return;
+	const pageRect = rect(page);
+	if (pageRect.width === 0) return;
+	const nav = headNavOf(head);
+	const item = lastNavItemOf(nav);
+	let left = 0;
+	if (nav && item) {
 		const nRect = rect(nav);
 		const iRect = rect(item);
-		const left = iRect.right - nRect.left;
-		head.style.left = `${left}px`;
+		left = iRect.right - nRect.left;
 	}
+	const available = Math.max(pageRect.width - left, 0);
+	head.style.cssText = `left:${left}px;width:${available}px`;
 };
 
 getListConfig(Scene.list).onCreate = function (this: typeof Scene, item: SceneItem) {
