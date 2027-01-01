@@ -32,6 +32,7 @@ export interface SandboxHostApi {
 
 export interface SandboxPluginApi {
 	invoke(method: string, args?: unknown): Promise<unknown>;
+	importModule(url: string): Promise<unknown>;
 	setRequestHandler(handler: (method: string, args?: unknown) => unknown): void;
 	notify(message: unknown): void;
 }

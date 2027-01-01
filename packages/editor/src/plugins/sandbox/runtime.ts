@@ -355,7 +355,7 @@ export async function start(initValue: SandboxPluginInit): Promise<void> {
 	const pluginApi = window.yamiPlugin;
 	if (!pluginApi) throw new Error('[yami] sandbox API is unavailable');
 	api = pluginApi;
-	vue = (await import(/* @vite-ignore */ init.sharedModules.vue)) as VueModule;
+	vue = (await api.importModule(init.sharedModules.vue)) as VueModule;
 	projectSummary = init.core.project;
 	settingsCache = init.settings ?? {};
 	currentLocale = init.locale || 'en-US';
@@ -369,7 +369,7 @@ export async function start(initValue: SandboxPluginInit): Promise<void> {
 		if (view && typeof view === 'object') views.push(view);
 	}
 	api.setRequestHandler(handleRequest);
-	const loaded = await import(/* @vite-ignore */ init.entryUrl);
+	const loaded = await api.importModule(init.entryUrl);
 	const candidate = (loaded as { default?: unknown }).default ?? loaded;
 	if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
 		throw new Error('[yami] plugin entry must export a plugin definition');

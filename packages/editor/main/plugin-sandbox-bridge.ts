@@ -56,6 +56,9 @@ function bootstrapCode(): string {
 						port.postMessage({ type: 'request', id, method, args });
 					});
 				},
+				importModule(url) {
+					return import(url);
+				},
 				setRequestHandler(handler) {
 					requestHandler = handler;
 				},
