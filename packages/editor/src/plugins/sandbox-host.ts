@@ -110,6 +110,15 @@ class SandboxedPlugin {
 		this.pluginId = installed.id;
 	}
 
+	private projectSummary(): SandboxPluginInit['core']['project'] {
+		if (!this.ctx.plugin.permissions.includes('project:read')) return null;
+		try {
+			return this.ctx.core.project.summary();
+		} catch {
+			return null;
+		}
+	}
+
 	async start(): Promise<void> {
 		ensureHostBridge();
 		const bridge = hostBridge();
@@ -135,7 +144,7 @@ class SandboxedPlugin {
 			plugin: this.ctx.plugin,
 			core: {
 				info: this.ctx.core.info,
-				project: this.ctx.core.project.summary()
+				project: this.projectSummary()
 			},
 			settings: initialSettings(this.ctx, this.installed.manifest),
 			locale: getYamiI18n().global.locale.value || 'zh-CN',
@@ -174,7 +183,7 @@ class SandboxedPlugin {
 
 	private async syncProject(): Promise<void> {
 		try {
-			await this.call('setProject', { summary: this.ctx.core.project.summary() });
+			await this.call('setProject', { summary: this.projectSummary() });
 		} catch {
 			return;
 		}
